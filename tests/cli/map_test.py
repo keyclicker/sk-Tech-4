@@ -213,7 +213,7 @@ class MapTest(Sk4Test):
         patch = call("patch", "create", "a", "mine/plain", "--columns", "3",
                      *points)["patch"]
         shown = call("patch", "get", "a", "#0", str(patch))
-        self.assertEqual(shown["texture"][-2:], [1, 1])
+        self.assertEqual(shown["texture"][-2:], [1, -1])
 
     def test_only_what_changed(self):
         """A map of the game keeps every other line."""
@@ -273,7 +273,7 @@ class MapTest(Sk4Test):
              "--lockTextures=false")
 
         call("brush", "set", "#0", "1", "--material", "textures/test/floor",
-             "--texture", "1 0 0", "--texture", "0 1 0", "--side", "0")
+             "--texture", "1 0 0", "--texture", "0 1 0", "--sides", "0")
         side = call("brush", "get", "#0", "1")["sides"][0]
         self.assertEqual((side["material"], side["texture"]),
                          ("textures/test/floor", [[1, 0, 0], [0, 1, 0]]))
@@ -290,7 +290,7 @@ class MapTest(Sk4Test):
         self.assertEqual(patch["patch"], 2)
         shown = call("patch", "get", "#0", "2")
         self.assertEqual((shown["points"], shown["rows"]), (points, 3))
-        self.assertEqual(shown["texture"][-2:], [0.25, 0.25])
+        self.assertEqual(shown["texture"][-2:], [0.25, -0.25])
 
         given = call("brush", "assign", "#0", "1", "2", "--to", "door")
         self.assertEqual([one["brush"] for one in given["brushes"]], [1, 2])
@@ -336,6 +336,125 @@ class MapTest(Sk4Test):
         self.assertEqual((info["entities"], info["brushes"], info["patches"]),
                          (2, 1, 1))
         self.assertEqual(call("map", "check")["findings"], [])
+
+    def test_textures(self):
+        """What lies on sides and patches, on the unedited rest nothing."""
+        project = self.create()
+        wall = "textures/test/wall"
+
+        def call(noun, verb, *arguments):
+            return self.result(noun, verb, "a", *arguments, cwd=project)
+
+        def texture(verb, *arguments):
+            return call("texture", verb, "#0", *arguments)
+
+        def side(number, brush=0):
+            return call("brush", "get", "#0", str(brush))["sides"][number]
+
+        def numbers(shown):
+            """Of each corner of a side whose normal is along z."""
+            return [[row[0] * x_axis + row[1] * y_axis + row[2]
+                     for row in shown["texture"]]
+                    for x, y, _ in shown["points"]
+                    for x_axis, y_axis in [(y, x)]]
+
+        def path():
+            return self.map_file(project, "a.map")
+
+        call("map", "create")
+        call("brush", "create", wall, "--min", "0 0 0", "--max", "128 64 64")
+        plain = {"horizontal": 1, "vertical": 1, "degrees": 0, "right": 0,
+                 "up": 0}
+        self.assertEqual(side(1)["layout"], plain)
+        before = path().read_bytes()
+
+        # what is set is what one sees, and the rest stays
+        texture("set", "0", "--sides", "1", "--right", "5", "--degrees", "30",
+                "--horizontal", "-2", "--up", "7")
+        self.assertEqual(side(1)["layout"], {
+            "horizontal": -2, "vertical": 1, "degrees": 30, "right": 5,
+            "up": 7})
+        self.assertEqual(side(0)["layout"], plain)
+        self.assertEqual(
+            sum(a != b for a, b in zip(before.splitlines(),
+                                       path().read_bytes().splitlines())), 1)
+
+        texture("reset", "0", "--sides", "1")
+        self.assertEqual(path().read_bytes(), before)
+
+        both = "--sides", "1", "--sides", "4"
+        texture("move", "0", *both, "--right", "8", "--up", "-4")
+        for number in 1, 4:
+            self.assertEqual(side(number)["layout"],
+                             plain | {"right": 8, "up": 60})
+        texture("move", "0", *both, "--right", "-8", "--up", "4")
+        self.assertEqual(path().read_bytes(), before)
+
+        # four quarters are nothing, and half a turn is a mirror both ways
+        texture("rotate", "0", "--degrees", "90")
+        texture("rotate", "0", "--degrees", "90")
+        self.assertEqual(side(1)["layout"], plain | {"degrees": 180})
+        texture("scale", "0", "--horizontal", "-1", "--vertical", "-1")
+        self.assertEqual(path().read_bytes(), before)
+
+        texture("scale", "0", "--vertical", "2")
+        self.assertEqual(side(2)["layout"]["vertical"], 2)
+
+        texture("fit", "0", "--horizontal", "2", "--vertical", "3")
+        corners = numbers(side(1))
+        for axis, times in enumerate((2, 3)):
+            on_axis = [corner[axis] for corner in corners]
+            self.assertAlmostEqual(min(on_axis), 0, 5)
+            self.assertAlmostEqual(max(on_axis), times, 5)
+
+        # over the edge: the front goes on where the top ends
+        texture("reset", "0")
+        texture("set", "0", "--sides", "1", "--degrees", "90")
+        call("brush", "set", "#0", "0", "--sides", "1",
+             "--material", "textures/test/floor")
+        texture("align", "0", "--sides", "3", "--from", "0", "--fromSide", "1")
+        self.assertEqual(side(3)["material"], "textures/test/floor")
+        self.assertEqual(side(3)["layout"]["degrees"], 90)
+
+        # patches
+        points = [part for x in (0, 64, 128) for z in (0, 8, 16)
+                  for part in ("--points", f"{x} 0 {z}")]
+        call("patch", "create", wall, "--columns", "3", *points)
+        natural = call("patch", "get", "#0", "1")["texture"]
+        self.assertEqual(natural[-2:], [2, -0.25])
+
+        def patch_texture():
+            return call("patch", "get", "#0", "1")["texture"]
+
+        texture("move", "1", "--right", "32")
+        self.assertEqual(patch_texture()[:2], [-0.5, 0])
+        texture("fit", "1", "--horizontal", "4")
+        self.assertEqual(patch_texture()[:2], [0, 1])
+        self.assertEqual(patch_texture()[-2:], [4, 0])
+        texture("reset", "1")
+        self.assertEqual(patch_texture(), natural)
+
+        before = path().read_bytes()
+        for exit, code, *arguments in (
+            (FAILED, "not-found", "move", "0", "--sides", "6"),
+            (FAILED, "not-found", "align", "0", "--from", "0", "--fromSide",
+             "9"),
+            (CALLED_WRONG, "invalid-parameter", "align", "0", "--from", "1",
+             "--fromSide", "0"),
+            (CALLED_WRONG, "invalid-parameter", "move", "1", "--sides", "0"),
+            (CALLED_WRONG, "invalid-parameter", "scale", "0", "--vertical",
+             "0"),
+            (CALLED_WRONG, "invalid-parameter", "fit", "0", "--vertical",
+             "-1"),
+            (CALLED_WRONG, "invalid-parameter", "set", "0", "--horizontal",
+             "0"),
+            (FAILED, "not-supported", "set", "1", "--degrees", "0"),
+        ):
+            with self.subTest(arguments):
+                error = self.error(exit, "texture", arguments[0], "a", "#0",
+                                   *arguments[1:], cwd=project)
+                self.assertEqual(error["code"], code)
+        self.assertEqual(path().read_bytes(), before)
 
     def test_level(self):
         """A level from nothing, which compiles and plays."""

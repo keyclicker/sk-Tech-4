@@ -204,6 +204,14 @@ public:
 	editResult_t<void> SetTexture(
 		int entity, int primitive, int side, const idVec3 texture[2] );
 
+	// Make it what Brush or Patch has returned, with changes. Only numbers and
+	// names that are others now are written, unless the file has no place for
+	// them: then the text is a new one
+	editResult_t<void> SetBrush(
+		int entity, int primitive, const editBrush_t &brush );
+	editResult_t<void> SetPatch(
+		int entity, int primitive, const editPatch_t &patch );
+
 protected:
 	editResult_t<void> Parse( const editHunks_t &hunks ) override;
 	const editIds_t *Ids() const override { return &ids; }
@@ -238,8 +246,15 @@ private:
 	// where the brushes of an entity are, without the origin
 	idMat3 Axis( int entity ) const;
 	editResult_t<std::string> MaterialToken( std::string_view material ) const;
+	// as the file has them, if it can
+	editResult_t<void> PrepareBrush(
+		editBrush_t &brush, bool checkPlanes ) const;
+	editResult_t<void> PreparePatch(
+		editPatch_t &patch, const idVec3 &origin ) const;
 
 	// The pieces of a larger change
+	void NumberHunk( size_t begin, const mapNumber_t &old, float number,
+		editHunks_t &hunks ) const;
 	editResult_t<void> TransformHunks( int entity, int primitive,
 		const editPlacement_t &placement, editHunks_t &hunks ) const;
 	void AddPrimitiveHunks( int entity, std::span<const std::string> texts,

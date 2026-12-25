@@ -6,6 +6,7 @@
 #include "../../edit/EditHistory.h"
 #include "../../edit/EditMap.h"
 #include "../../edit/EditMapCheck.h"
+#include "../../edit/EditTexture.h"
 #include "../Test.h"
 #include "MapCompare.h"
 
@@ -482,6 +483,108 @@ TEST( geometry, Defects ) {
 	patch = Sheet();
 	patch.points[3].xyz.x = idMath::INFINITY;
 	CHECK( !map->AddPatch( 0, patch ) == std::isinf( idMath::INFINITY ) );
+}
+
+/*
+==============================================================================
+
+    Textures over edges
+
+==============================================================================
+*/
+
+// two surfaces have the same texture wherever they touch
+static void CheckSeamless( const std::vector<corner_t> &corners, int numShared,
+	int sideA, int sideB ) {
+	int found = 0;
+
+	for ( const corner_t &a : corners ) {
+		for ( const corner_t &b : corners ) {
+			if ( a.side != sideA || b.side != sideB
+				|| std::hypot( a.xyz[0] - b.xyz[0], a.xyz[1] - b.xyz[1],
+					   a.xyz[2] - b.xyz[2] )
+					> 0.25 ) {
+				continue;
+			}
+			found++;
+			CHECK_NEAR( a.st[0], b.st[0], 0.01 );
+			CHECK_NEAR( a.st[1], b.st[1], 0.01 );
+		}
+	}
+	CHECK_EQ( found, numShared );
+}
+
+TEST( geometry, TextureOverEdges ) {
+	const idVec3 origin( 16, 8, 0 );
+
+	const auto map = MakeMap( "Version 2\n{\n\"classname\" \"worldspawn\"\n}\n"
+							  "{\n\"classname\" \"a\"\n\"name\" \"a\"\n"
+							  "\"origin\" \"16 8 0\"\n}\n" );
+	CHECK_EQ( *map->AddBrush( 1, Wedge() ), 0 );
+
+	// from the top around the wedge, side by side
+	const int numSides = static_cast<int>( map->Brush( 1, 0 )->sides.size() );
+	for ( int from = 0; from < numSides; from++ ) {
+		for ( int to = 0; to < numSides; to++ ) {
+			editBrush_t brush = *map->Brush( 1, 0 );
+			const auto  windings = EditBrush_Windings( brush );
+
+			brush.sides[from].texture[0].Set( 0.01f, 0.004f, 0.3f );
+			brush.sides[from].texture[1].Set( -0.003f, 0.02f, 0.1f );
+			EditTexture_Continue( brush.sides[to], origin,
+				EditTexture_Source(
+					brush.sides[from], origin, windings[from].GetCenter() ) );
+			CHECK( map->SetBrush( 1, 0, brush ).has_value() );
+
+			// neighbours have two corners in common
+			int numShared = 0;
+			for ( int i = 0; i < windings[from].GetNumPoints(); i++ ) {
+				for ( int j = 0; j < windings[to].GetNumPoints(); j++ ) {
+					numShared += windings[from][i].ToVec3().Compare(
+									 windings[to][j].ToVec3(), 0.25f )
+						? 1
+						: 0;
+				}
+			}
+			if ( numShared == 2 ) {
+				CheckSeamless( CornersOf( *map, 1, 0 ), 2, from, to );
+			}
+		}
+	}
+}
+
+TEST( geometry, TextureOntoPatch ) {
+	const editSide_t wall =
+		EditSide( idPlane( 0, -1, 0, 0 ), "textures/wall", {} );
+	const editTextureSource_t source =
+		EditTexture_Source( wall, vec3_origin, idVec3( -64, 0, 32 ) );
+
+	// a quarter of a tube, which leaves the wall where x is 0
+	editPatch_t patch = { .material = "textures/b", .width = 3, .height = 3 };
+	for ( const idVec3 &foot :
+		{ idVec3( 0, 0, 0 ), idVec3( 32, 0, 0 ), idVec3( 32, 32, 0 ) } ) {
+		for ( int row = 0; row < 3; row++ ) {
+			patch.points.push_back(
+				{ foot + idVec3( 0, 0, 32.0f * row ), idVec2( 0, 0 ) } );
+		}
+	}
+	EditTexture_Continue( patch, vec3_origin, source );
+
+	CHECK( patch.material == "textures/wall" );
+	for ( int column = 0; column < 3; column++ ) {
+		for ( int row = 0; row < 3; row++ ) {
+			const editPoint_t &point = patch.points[column * 3 + row];
+			CHECK_NEAR( point.st.x, column * 0.5, 1e-5 );
+			CHECK_NEAR( point.st.y, row * -0.5, 1e-5 );
+		}
+	}
+
+	// flat on the wall it is a part of it
+	for ( editPoint_t &point : patch.points ) {
+		point.xyz.y = 0.0f;
+	}
+	EditTexture_Continue( patch, vec3_origin, source );
+	CHECK_NEAR( patch.points.back().st.x, 0.5, 1e-5 );
 }
 
 /*
