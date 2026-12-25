@@ -64,6 +64,10 @@ void Sys_ShutdownInput() {}
 
 void Sys_GrabMouseCursor( bool grabIt ) {}
 
+bool Sys_GetMousePosition( float &x, float &y ) {
+	return false;
+}
+
 void Sys_PumpInput() {}
 
 char *Sys_GetClipboardData() {

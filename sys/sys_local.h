@@ -80,6 +80,7 @@ public:
 
 	sysEvent_t GenerateMouseButtonEvent( int button, bool down ) override;
 	sysEvent_t GenerateMouseMoveEvent( int deltax, int deltay ) override;
+	bool GetMousePosition( float &x, float &y ) override;
 
 	void OpenURL( const char *url, bool quit ) override;
 	void StartProcess( const char *exeName, bool quit ) override;

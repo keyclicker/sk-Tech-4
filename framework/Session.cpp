@@ -2723,9 +2723,10 @@ idSessionLocal::Frame
 ===============
 */
 void idSessionLocal::Frame() {
-	// if the console is down, we don't need to hold
-	// the mouse cursor
-	Sys_GrabMouseCursor( !console->Active() );
+	// The console leaves the cursor to the system, and so does a game that is
+	// played with it
+	const bool hasCursor = !guiActive && game && game->HasCursor();
+	Sys_GrabMouseCursor( !console->Active() && !hasCursor );
 
 	if ( aviCaptureMode ) {
 		CaptureAVIFrame();
