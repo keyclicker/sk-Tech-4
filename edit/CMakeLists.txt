@@ -19,6 +19,7 @@ add_library( edit STATIC
 	EditGame.cpp
 	EditGameCheck.cpp
 	EditGameOutput.cpp
+	EditHelper.cpp
 	EditHistory.cpp
 	EditLiveGame.cpp
 	EditMap.cpp

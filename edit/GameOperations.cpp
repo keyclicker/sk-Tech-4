@@ -3,6 +3,7 @@
 #include "precompiled.h"
 
 #include "EditGameCheck.h"
+#include "EditGameOutput.h"
 #include "EditSession.h"
 #include "Operations.h"
 

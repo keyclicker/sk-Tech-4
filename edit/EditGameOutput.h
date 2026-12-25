@@ -24,6 +24,12 @@
 
 class idEditGameOutput {
 public:
+	// `name` is for messages. Other programs with the engine in them print the
+	// same, and fail with a code of their own
+	explicit idEditGameOutput( std::string name = "the game",
+		editErrorCode_t                    failure = EDIT_GAME_FAILED )
+		: name( std::move( name ) ), failure( failure ) {}
+
 	void ReadLine( std::string_view line );
 	void ReadFile( const std::filesystem::path &log );
 
@@ -35,6 +41,8 @@ public:
 		const sysProcessResult_t &result ) const;
 
 private:
+	std::string              name;
+	editErrorCode_t          failure;
 	std::vector<std::string> warnings;
 	std::string              error; // the first one
 

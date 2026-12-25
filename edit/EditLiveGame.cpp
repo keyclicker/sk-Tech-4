@@ -6,9 +6,6 @@
 
 namespace fs = std::filesystem;
 
-// Seconds for a game that was told to quit, or to say where it hangs
-constexpr double GAME_PATIENCE = 10.0;
-
 /*
 ================
 idEditLiveGame::TakeFolder
@@ -84,8 +81,6 @@ editResult_t<std::unique_ptr<idEditLiveGame>> idEditLiveGame::Start(
 	if ( !folder ) {
 		return std::unexpected( folder.error() );
 	}
-	game->log = *folder / "log.txt";
-
 	const auto set = [&]( const editVariables_t &list ) {
 		for ( const auto &[name, value] : list ) {
 			command.insert( command.end(), { "+set", name, value } );
@@ -103,65 +98,19 @@ editResult_t<std::unique_ptr<idEditLiveGame>> idEditLiveGame::Start(
 	set( { { "fs_savepath", ( *folder / "save" ).string() } } );
 
 	// no window and no sound, even on a desktop
-	auto process = idSysProcess::Start( {
-		.command = command,
+	auto helper = idEditHelper::Start( {
+		.name = "the game",
+		.failure = EDIT_GAME_FAILED,
+		.command = std::move( command ),
 		.environment = { "SDL_VIDEO_DRIVER=offscreen",
 			"SDL_AUDIO_DRIVER=dummy" },
-		.log = game->log.string(),
+		.log = *folder / "log.txt",
 	} );
-	if ( !process ) {
-		return EditFail( EDIT_FILE_ERROR,
-			"can't start the game: " + process.error(), command[0] );
+	if ( !helper ) {
+		return std::unexpected( helper.error() );
 	}
-	game->process = *std::move( process );
+	game->helper = *std::move( helper );
 	return game;
-}
-
-idEditLiveGame::~idEditLiveGame() {
-	if ( process ) {
-		process->Channel().Finish();
-		process->Wait( GAME_PATIENCE );
-	}
-}
-
-/*
-================
-idEditLiveGame::Lost
-
-Why there won't be another answer. One that hangs is made to tell where
-================
-*/
-editError_t idEditLiveGame::Lost( bool isHanging ) {
-	if ( isHanging ) {
-		process->Abort();
-	}
-
-	auto result = process->Wait( GAME_PATIENCE );
-	process.reset();
-	if ( isHanging || !result ) {
-		result = { PROCESS_TIMED_OUT };
-	}
-
-	idEditGameOutput output;
-	output.ReadFile( log );
-
-	editError_t failure = output.Explain( *result ).value_or( editError_t{
-		.code = EDIT_GAME_FAILED, .message = "the game has quit" } );
-	if ( result->end == PROCESS_TIMED_OUT ) {
-		failure.message = "the game gave no answer in "
-			+ idJson( setup.timeout ).Write() + " seconds";
-		failure.hint = "`timeout` of `game.start` gives it more";
-	}
-	if ( failure.message.starts_with( "Unable to initialize the " ) ) {
-		failure.code = EDIT_NO_GPU;
-		failure.hint = "a game with `draw` \"none\" needs no GPU";
-	}
-
-	if ( failure.details.IsNull() ) {
-		failure.details = idJson::Object();
-	}
-	failure.details.Set( "log", idJson::FromUTF8( log.string() ) );
-	return failure;
 }
 
 /*
@@ -176,42 +125,19 @@ editResult_t<idJson> idEditLiveGame::Ask( std::string_view operation,
 		{ "parameters", parms },
 	} );
 
-	std::string  line;
-	channelEnd_t end = CHANNEL_CLOSED;
-	if ( process->Channel().Send( request.Write() ) ) {
-		end = process->Channel().Receive( line, setup.timeout );
-	}
-	if ( end != CHANNEL_LINE ) {
-		return std::unexpected( Lost( end == CHANNEL_TIMED_OUT ) );
+	auto answer = helper->Ask( request, setup.timeout, warnings );
+	if ( answer || IsRunning() ) {
+		return answer;
 	}
 
-	const auto answer = idJson::Parse( line );
-	if ( !answer ) {
-		return EditFail(
-			EDIT_GAME_FAILED, "the answer of the game is no JSON" );
+	// what to do about a game that has ended
+	editError_t failure = std::move( answer.error() );
+	if ( failure.code == EDIT_TIMEOUT ) {
+		failure.hint = "`timeout` of `game.start` gives it more";
 	}
-	for ( const idJson &warning : answer->Find( "warnings" )->GetArray() ) {
-		warnings.push_back( warning.Find( "message" )->GetText().value() );
+	if ( failure.message.starts_with( "Unable to initialize the " ) ) {
+		failure.code = EDIT_NO_GPU;
+		failure.hint = "a game with `draw` \"none\" needs no GPU";
 	}
-	if ( const idJson *error = answer->Find( "error" ) ) {
-		return std::unexpected(
-			EditError_FromJson( *error, EDIT_GAME_FAILED ) );
-	}
-	return *answer->Find( "result" );
-}
-
-/*
-================
-idEditLiveGame::Stop
-================
-*/
-editResult_t<void> idEditLiveGame::Stop() {
-	process->Channel().Finish();
-
-	const auto result = process->Wait( GAME_PATIENCE );
-	if ( !result || result->end != PROCESS_EXITED || result->code ) {
-		return std::unexpected( Lost( !result ) );
-	}
-	process.reset();
-	return {};
+	return std::unexpected( std::move( failure ) );
 }
