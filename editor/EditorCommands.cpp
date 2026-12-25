@@ -190,18 +190,28 @@ void idEditor::LookAtSelection() {
 ==============================================================================
 */
 
+// for what a face can't do
+void idEditor::AskForWhole() {
+	if ( selection.HasFaces() ) {
+		Say( "That needs whole brushes, not faces: the menu selects them" );
+	}
+}
+
 void idEditor::Delete() {
 	const editorSubject_t subject = EditorSubject( *level, selection );
-	if ( !subject.IsEmpty() ) {
-		Do( "Delete " + subject.Name(),
-			subject.Calls( "delete", idJson::Object() ) );
+	if ( subject.IsEmpty() ) {
+		AskForWhole();
+		return;
 	}
+	Do( "Delete " + subject.Name(),
+		subject.Calls( "delete", idJson::Object() ) );
 }
 
 // Beside the old ones, or nobody sees that there are two
 void idEditor::Duplicate() {
 	const editorSubject_t subject = EditorSubject( *level, selection );
 	if ( subject.IsEmpty() ) {
+		AskForWhole();
 		return;
 	}
 	const idVec3 by( grid.size, -grid.size, 0.0f );
@@ -216,10 +226,17 @@ void idEditor::Duplicate() {
 ================
 idEditor::Nudge
 
-By the grid, along the screen of the view that was used last
+By the grid, along the screen of the view that was used last. The arrows move
+the texture of a face
 ================
 */
 void idEditor::Nudge( int right, int up, int deep ) {
+	if ( selection.HasFaces() ) {
+		if ( deep == 0 ) {
+			MoveTexture( right, up );
+		}
+		return;
+	}
 	const editorSubject_t subject = EditorSubject( *level, selection );
 	const auto            viewport = viewports.find( lastArea );
 	if ( subject.IsEmpty() || viewport == viewports.end() ) {
@@ -261,10 +278,10 @@ void idEditor::Nudge( int right, int up, int deep ) {
 
 std::vector<editCall_t> idEditor::PaintCalls(
 	const idEditorSelection &painted, const std::string &material ) const {
-	editorSubject_t brushes = EditorSubject( *level, painted );
-	brushes.numEntities = 0;
-	return brushes.Calls( "set",
-		idJson::Object( { { "material", idJson::FromUTF8( material ) } } ) );
+	return EditorSurfaces( *level, painted )
+		.Calls( "brush.set",
+			idJson::Object(
+				{ { "material", idJson::FromUTF8( material ) } } ) );
 }
 
 void idEditor::SetMaterial( const std::string &material ) {

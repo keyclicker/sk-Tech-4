@@ -121,6 +121,7 @@ private:
 	idEditorSelection selection;
 	idEditorOutliner  outliner;
 	idEditorInspector inspector;
+	idEditorTexture   texture;
 	idEditorProblems  problems;
 	idEditorJobs      jobs;
 
@@ -215,6 +216,7 @@ private:
 	void ChooseClass(
 		std::string title, std::function<void( const std::string & )> choose );
 
+	editorDo_t StepMaker();
 	// One step of the history. The results of the operations if it was done
 	std::optional<idJson> Do(
 		const std::string &step, const std::vector<editCall_t> &calls );
@@ -226,12 +228,18 @@ private:
 	void FollowSelection();
 	void LookAtSelection();
 
+	void AskForWhole();
 	void Delete();
 	void Duplicate();
 	void Nudge( int right, int up, int deep );
 	std::vector<editCall_t> PaintCalls(
 		const idEditorSelection &painted, const std::string &material ) const;
 	void SetMaterial( const std::string &material );
+	void MoveTexture( int right, int up );
+	void SelectFaces( bool wantsFaces );
+	void AlignToFace( const idEditorViewport &viewport, kitVec_t pixel );
+	void DescribeFaceMenu( idKit &ui );
+	void DescribeFaceKeys( idKit &ui );
 	void MakeRoom();
 	float SnapStep( bool isFree = false ) const;
 	idVec3 PlaceIn(
@@ -296,6 +304,10 @@ private:
 	bool PointTool( idKitAreas::area_t area, const kitSignal_t &signal );
 	void Point( idKit &ui, idKitAreas::area_t area, const kitSignal_t &signal );
 	void PointMenu( const idEditorViewport &viewport, kitVec_t pixel );
+	// whether the tool is for faces there, and what it would select
+	bool HasFacesIn( const idEditorViewport &viewport ) const;
+	std::vector<editorItem_t> HitsAt(
+		const idEditorViewport &viewport, kitVec_t pixel ) const;
 	void DescribeBox( idKit &ui, const kitRect_t &rect ) const;
 	void DescribeStatus( idKit &ui );
 	void DescribeMessage( idKit &ui, std::string_view text );

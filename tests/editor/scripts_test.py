@@ -27,6 +27,7 @@ class EditorCase(unittest.TestCase):
         self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.project = self.folder / "studio"
         shutil.copytree(HERE / "studio", self.project)
+        self.before = (self.project / "studio/maps/studio.map").read_text()
 
     def start(self, script, map_name="studio"):
         return subprocess.run(
@@ -235,6 +236,78 @@ class EditorTest(EditorCase):
         text = (self.project / "studio/maps/studio.map").read_text()
         self.assertEqual(text.count('"studio_door"'), 1)
         self.assertIn("textures/studio/door", text)
+
+    def test_faces(self):
+        """Give a face a look, go on with it over an edge, and move a wall."""
+        self.use("""
+            size 1600 1000
+            key 5
+            click Camera > Camera @ 0.8 0.5
+            expect Inspector > a face
+            click Inspector > Degrees
+            key ctrl+A
+            type 90
+            key enter
+            expect Inspector > Degrees = 90
+            click Inspector > Copy
+
+            # around the corner, down to the floor
+            ctrl+click Camera > Camera @ 0.5 0.95
+            expect label:textures/studio/panel
+            expect no label:textures/studio/floor
+            key ctrl+Z
+            expect label:textures/studio/floor
+            key ctrl+V
+            expect label:textures/studio/panel
+
+            click Inspector > Fit
+            expect label:Fit the texture of a face
+            key right
+            expect label:Move the texture of a face by 8 0
+
+            key escape
+            click Camera > Camera @ 0.8 0.5
+            shift+click Camera > Camera @ 0.5 0.95
+            expect Inspector > 2 surfaces
+            menu Camera > Camera @ 0.5 0.95
+            click Align to the last face
+            expect label:Go on with the texture on a face
+
+            key delete
+            expect label:That needs whole brushes, not faces: the menu selects them
+            menu Camera > Camera @ 0.5 0.95
+            click Select whole brushes
+            expect Inspector > 2 brushes of the world
+            key ctrl+S
+            """)
+        text = (self.project / "studio/maps/studio.map").read_text()
+        self.assertEqual(text.count("textures/studio/floor"), self.before.count(
+            "textures/studio/floor") - 1)
+
+    def test_move_a_face(self):
+        self.use("""
+            size 1600 1000
+            key 5
+            click Camera > Camera @ 0.8 0.5
+            press Camera > Camera @ 0.8 0.5
+            move Camera > Camera @ 0.77 0.5
+            release
+
+            key ctrl+Z
+            hover Camera > Camera @ 0.8 0.5
+            key G
+            key 1
+            key 6
+            key enter
+            expect label:Move a face by -16 0 0   [16]
+            key R
+            expect label:A face can be moved, and nothing else
+            key ctrl+S
+            """)
+        text = (self.project / "studio/maps/studio.map").read_text()
+        changed = [line for line in text.splitlines()
+                   if line not in self.before.splitlines()]
+        self.assertEqual(len(changed), 1, changed)
 
     def test_add_and_delete(self):
         self.use("""
@@ -529,6 +602,21 @@ class AssetsTest(EditorCase):
             """)
         self.assertEqual(map_path.read_text().count("textures/studio/door"),
                          before + 6)
+
+    def test_drop_material_on_a_face(self):
+        self.use(self.BESIDE + """
+            key 5
+            press Assets > textures/studio/door
+            move Camera > Camera @ 0.5 0.95
+            release
+            expect label:Paint with textures/studio/door
+            click Camera > Camera @ 0.5 0.95
+            expect Material = textures/studio/door
+            key ctrl+S
+            """)
+        text = (self.project / "studio/maps/studio.map").read_text()
+        self.assertEqual(text.count("textures/studio/door"),
+                         self.before.count("textures/studio/door") + 1)
 
 
 class SafetyTest(EditorCase):

@@ -135,6 +135,7 @@ void idEditor::DescribeKeys( idKit &ui ) {
 			Select( {} );
 		}
 	}
+	DescribeFaceKeys( ui );
 	if ( ui.Shortcut( '[' ) ) {
 		grid.SetSize( grid.size * 0.5f );
 	}
@@ -173,9 +174,12 @@ void idEditor::DescribeKeyList( idKit &ui ) {
 		{ "    along one axis", "X Y Z" },
 		{ "    by a number", "Digits" },
 		{ "    done, or take it back", "Enter, Esc" },
-		{ "Tool: move, rotate, size, brush", "1 2 3 4" },
+		{ "Tool: move, rotate, size, brush, faces", "1 2 3 4 5" },
 		{ "Asset browser", "B" },
 		{ "What the selection is made of, in it", "Shift+B" },
+		{ "Move the texture of a face", "Arrows" },
+		{ "Go on with it over the edge to another face", "Ctrl + click" },
+		{ "Copy the look of a face, paste it", "Ctrl + C, Ctrl + V" },
 		{ "Off the grid while dragging", "Ctrl" },
 		{ "Smaller or larger grid, hide it", "[ ] 0" },
 		{ "Move by a step of the grid", "Arrows, Page up, Page down" },

@@ -11,9 +11,10 @@ static constexpr kitColor_t AXIS_COLORS[3] = { { 226, 80, 84, 255 },
 	{ 116, 186, 72, 255 }, { 76, 132, 240, 255 } };
 static constexpr kitColor_t HOT_COLOR = { 255, 214, 90, 255 };
 
+// what it does, for the history
 const char *EditorTool_Name( editorTool_t tool ) {
-	static constexpr const char *NAMES[] = { "Move", "Rotate", "Size",
-		"Brush" };
+	static constexpr const char *NAMES[] = { "Move", "Rotate", "Size", "Brush",
+		"Move" };
 	static_assert(
 		std::size( NAMES ) == static_cast<size_t>( editorTool_t::COUNT ) );
 	return NAMES[static_cast<int>( tool )];
@@ -164,7 +165,8 @@ std::optional<float> idEditorHandles::PixelsTo(
 			break;
 		}
 		case editorGrip_t::STRETCH:
-		case editorGrip_t::WHOLE: break;
+		case editorGrip_t::WHOLE:
+		case editorGrip_t::NORMAL: break;
 	}
 	return nearest <= reach ? std::optional( nearest ) : std::nullopt;
 }
@@ -223,7 +225,8 @@ void idEditorHandles::AddLines(
 				break;
 			}
 			case editorGrip_t::STRETCH:
-			case editorGrip_t::WHOLE: break;
+			case editorGrip_t::WHOLE:
+			case editorGrip_t::NORMAL: break;
 		}
 	}
 }
@@ -250,8 +253,9 @@ idEditorDrag::idEditorDrag( editorGrip_t grip, kitVec_t start,
 
 editorMotion_t idEditorDrag::To(
 	const idEditorCamera &camera, kitVec_t pixel, const editorSnap_t &snap ) {
-	const bool isMove =
-		grip.type == editorGrip_t::LINE || grip.type == editorGrip_t::PLANE;
+	const bool isMove = grip.type == editorGrip_t::LINE
+		|| grip.type == editorGrip_t::PLANE
+		|| grip.type == editorGrip_t::NORMAL;
 
 	if ( isMove ) {
 		MoveTo( camera, pixel, snap.grid );
@@ -290,7 +294,9 @@ idVec3 idEditorDrag::Slide(
 			by[grip.axis] = 0.0f;
 		}
 	} else {
-		const idVec3 axis = AxisVector( grip.axis );
+		const idVec3 axis = grip.type == editorGrip_t::NORMAL
+			? grip.direction
+			: AxisVector( grip.axis );
 		const auto   first = from.NearestOn( anchor, axis );
 		const auto   now = to.NearestOn( anchor, axis );
 		if ( first && now ) {
@@ -305,12 +311,23 @@ idVec3 idEditorDrag::Slide(
 idEditorDrag::MoveTo
 
 An axis that moves by less than half of the grid doesn't at all, so something
-that isn't on the grid can be moved along one side only
+that isn't on the grid can be moved along one side only. A slope has no lines of
+the grid to go to, it moves by the size of it
 ================
 */
 void idEditorDrag::MoveTo(
 	const idEditorCamera &camera, kitVec_t pixel, float grid ) {
 	motion.by = Slide( camera, pixel );
+
+	const bool isSlope = grip.type == editorGrip_t::NORMAL
+		&& std::ranges::none_of( std::array{ 0, 1, 2 }, [&]( int axis ) {
+			   return idMath::Fabs( grip.direction[axis] ) > 0.9999f;
+		   } );
+	if ( isSlope ) {
+		motion.by = grip.direction
+			* EditorSnap_Round( motion.by * grip.direction, grid );
+		return;
+	}
 	for ( int i = 0; i < 3 && grid > 0.0f; i++ ) {
 		motion.by[i] = idMath::Fabs( motion.by[i] ) < grid * 0.5f
 			? 0.0f
@@ -417,6 +434,7 @@ editorMotion_t idEditorDrag::ToNumber( float number ) const {
 			typed.about[grip.axis] = bounds[grip.side <= 0][grip.axis];
 			break;
 		case editorGrip_t::WHOLE: typed.factors *= number; break;
+		case editorGrip_t::NORMAL: typed.by = grip.direction * number; break;
 	}
 	return typed;
 }

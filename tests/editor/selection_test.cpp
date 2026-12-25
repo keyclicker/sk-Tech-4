@@ -61,6 +61,32 @@ TEST( selection, follows ) {
 	CHECK( selection.Primitives() == ( std::vector{ 4, 9 } ) );
 }
 
+// their brushes move like any other, and nothing else is selected with them
+TEST( selection, faces ) {
+	idEditorSelection  selection;
+	const editorItem_t side = { WORLD, 4, 2 };
+
+	selection.Add( std::array{ editorItem_t{ WORLD, 1 }, editorItem_t{ 5 } } );
+	CHECK( !selection.HasFaces() );
+	selection.Add( std::array{ side, editorItem_t{ 5, 0, 1 } } );
+	CHECK( selection.HasFaces() );
+	CHECK_EQ( selection.Items().size(), size_t( 2 ) );
+
+	// both belong to an entity, and neither is one
+	CHECK( selection.Primitives().empty() );
+	CHECK( selection.Entities().empty() );
+
+	selection.Follow( { .changed = { WORLD },
+		.removed = {},
+		.shifts = { { WORLD, 0, 1, 0 } } } );
+	CHECK( selection.Contains( editorItem_t{ WORLD, 3, 2 } ) );
+	CHECK( selection.Contains( editorItem_t{ 5, 0, 1 } ) );
+
+	selection.Toggle( { 6 } );
+	CHECK( !selection.HasFaces() );
+	CHECK_EQ( selection.Items().size(), size_t( 1 ) );
+}
+
 static idEditorCamera Top() {
 	idEditorCamera camera( editorViewKind_t::TOP );
 	camera.SetSize( 200.0f, 200.0f );

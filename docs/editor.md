@@ -69,8 +69,9 @@ editor needs beyond `sk4` is in `edit/`:
   the operation again with the whole distance. The result has no rounding of a
   hundred small steps, and is one step of undo. Escape takes it back.
 
-A selection has entities by id, and brushes and patches of the world by index.
-When brushes are added or removed the indices move with them.
+A selection has entities by id, brushes and patches of the world by index, or
+faces: sides of brushes, and patches again, of the world or of an entity. When
+brushes are added or removed the indices move with them.
 
 ## Saving
 
@@ -113,6 +114,9 @@ Areas of the toolkit, each shows what its user wants there. At the start:
   `class.show`, with type and help. An inherited value is grey and says where it
   comes from. Changing one sets it, a button takes it back. With several
   selected, a value is shown if they agree, and set for all.
+- **Texture**, a part of the inspector for faces, brushes and patches. It has the
+  scale, turn and place of the image as numbers, those of the face that was
+  selected last, and buttons: fit, turn, mirror, copy, paste, align.
 - **Problems**: `map.check` and what the compiler said. A click goes there.
 - **Assets**: the asset browser, see below.
 - **Keys**: every shortcut. The menus show them, too.
@@ -131,19 +135,22 @@ Nothing is only on a key, and nothing needs a mouse with more than two buttons.
 | middle drag, alt + left drag | orbit the selection (camera), pan |
 | wheel | closer, farther. While flying: speed |
 | G R S | move, rotate, scale at the mouse. Then X Y Z for an axis, digits for a distance, enter or click, escape |
-| 1 2 3 4 | tool: move, rotate, size, draw a brush |
+| 1 2 3 4 5 | tool: move, rotate, size, draw a brush, faces |
+| left with the faces tool | in the camera: select a face. Drag it: along its normal |
+| ctrl + left with it | go on with the texture of the selected face on this one |
+| ctrl + C, ctrl + V | copy the look of a face, paste it |
 | ctrl while dragging | the grid the other way: off, or on |
 | [ ] | grid smaller, larger |
 | F | look at the selection |
 | B, shift + B | the asset browser, instead of the lower views. What the selection is made of, in it |
 | shift + D, delete | duplicate, delete |
 | ctrl + Z, ctrl + shift + Z, ctrl + S | undo, redo, save |
-| arrows, page up, page down | nudge by the grid |
+| arrows, page up, page down | nudge by the grid, for faces their texture |
 | F5, F7, ctrl + F5 | play, compile, compile and play |
 | F1 | this list |
 
 G R S, X Y Z and shift + D are Blender's, the right button and the arrows are
-Radiant's, 1-4 follow neither.
+Radiant's, 1-5 follow neither.
 
 ## The asset browser
 

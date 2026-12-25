@@ -81,6 +81,20 @@ TEST( handles, onto_grid ) {
 		== idVec3( 13.0f, 0.0f, 0.0f ) );
 }
 
+// a slanted side goes along its normal, by steps of the grid on it
+TEST( handles, along_a_normal ) {
+	const float        half = idMath::SQRT_1OVER2;
+	const editorGrip_t grip = { .type = editorGrip_t::NORMAL,
+		.direction = idVec3( half, half, 0 ) };
+	idEditorDrag       drag = Drag( grip, { 200.0f, 200.0f } );
+
+	const editorMotion_t motion =
+		drag.To( FromAbove(), { 220.0f, 200.0f }, { .grid = 8.0f } );
+	CHECK_NEAR( motion.by * grip.direction, 16.0f, 0.01f );
+	CHECK_NEAR( motion.by.x, motion.by.y, 0.001f );
+	CHECK_NEAR( drag.ToNumber( -4.0f ).by * grip.direction, -4.0f, 0.001f );
+}
+
 TEST( handles, turn ) {
 	const idEditorCamera camera = FromAbove();
 	idEditorDrag drag = Drag( { editorGrip_t::RING, 2 }, { 280.0f, 200.0f } );

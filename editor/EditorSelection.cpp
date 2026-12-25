@@ -9,7 +9,7 @@
 std::vector<int> idEditorSelection::Entities() const {
 	std::vector<int> ids;
 	for ( const editorItem_t &item : items ) {
-		if ( !item.IsPrimitive() ) {
+		if ( item.IsEntity() ) {
 			ids.push_back( item.id );
 		}
 	}
@@ -38,6 +38,10 @@ void idEditorSelection::Set( std::span<const editorItem_t> wanted ) {
 }
 
 void idEditorSelection::Add( std::span<const editorItem_t> more ) {
+	if ( !more.empty() && !IsEmpty() && more.front().IsFace() != HasFaces() ) {
+		items.clear();
+		known.clear();
+	}
 	for ( const editorItem_t &item : more ) {
 		if ( known.insert( item ).second ) {
 			items.push_back( item );
@@ -81,7 +85,7 @@ void idEditorSelection::Follow( const editorChanges_t &changes ) {
 		bool isGone = removed.contains( item.id );
 
 		for ( const editorChanges_t::shift_t &shift : changes.shifts ) {
-			if ( !item.IsPrimitive() || shift.entityId != item.id
+			if ( item.IsEntity() || shift.entityId != item.id
 				|| item.primitive < shift.first ) {
 				continue;
 			}

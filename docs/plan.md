@@ -190,6 +190,8 @@ Outline:
             - [x] To look at, and to paint with (#137)
             - [x] Models, entities and particles into a view (#138)
             - [x] A field of the inspector takes an asset (#139)
+      - [ ] Later: a lit view of a whole large level draws 21 000 surfaces, 48 ms
+        a frame where the goal is 33
 - [ ] 3.4 Self-hosted web editor
 - [ ] Tag `stage-3-editor`
 

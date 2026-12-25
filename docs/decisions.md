@@ -713,6 +713,15 @@ corners outside of a bevel are filled the same way, towards the corner.
 Passed over: a cap that is a grid with two curved sides, as in Radiant, which
 needs another case for each shape and has thin triangles at its corners.
 
+## 112. Faces are in the one selection, never next to whole things
+
+A face is a brush and the number of its side, in the same list as entities and
+brushes. So the outliner, undo, the material field and "Paint" have one thing to
+ask. Selecting a face lets go of whole brushes and the other way around: with
+both in it nobody could say what "move" or "delete" means.
+Passed over: a mode for faces with a selection of its own, which one forgets that
+one is in.
+
 ## 120. A texture on a new brush has two texels in a unit
 
 So an image of 256 texels covers 128 units and one of 64 covers 32, along each
