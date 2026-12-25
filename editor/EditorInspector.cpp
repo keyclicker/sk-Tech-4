@@ -224,6 +224,7 @@ void idEditorInspector::SetKey(
 	keys.Set( key, idJson::FromUTF8( value ) );
 
 	std::vector<editCall_t> calls;
+	calls.reserve( entities.size() );
 	for ( const std::string &entity : entities ) {
 		calls.push_back(
 			EntityCall( "entity.set", *shown, entity, "keys", keys ) );
@@ -233,6 +234,7 @@ void idEditorInspector::SetKey(
 
 void idEditorInspector::RemoveKey( const std::string &key ) {
 	std::vector<editCall_t> calls;
+	calls.reserve( entities.size() );
 	for ( const std::string &entity : entities ) {
 		calls.push_back( EntityCall( "entity.unset", *shown, entity, "keys",
 			idJson::Array( { idJson::FromUTF8( key ) } ) ) );
