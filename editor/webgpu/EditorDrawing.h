@@ -20,9 +20,6 @@
 ==============================================================================
 */
 
-// Before the engine starts: it draws on this device
-void EditorDrawing_ShareDevice( const idKitDevice &device );
-
 // Wait until everything is drawn, to measure it
 void EditorDrawing_Finish( const idKitDevice &device );
 

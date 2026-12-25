@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "precompiled.h"
+#include "../edit/precompiled.h"
 
 #include "../framework/GameModule.h"
-#include "EditorEngine.h"
+#include "HostEngine.h"
 
 /*
 ================
-idEditorEngine::StartAll
+idHostEngine::StartAll
 
 In the order of idCommonLocal
 ================
 */
-void idEditorEngine::StartAll( const editVariables_t &variables ) {
+void idHostEngine::StartAll( const editVariables_t &variables ) {
 	// an entityDef would load the sounds and models of all that it names
 	com_editors |= EDITOR_TOOL;
 
@@ -34,7 +34,7 @@ void idEditorEngine::StartAll( const editVariables_t &variables ) {
 	game->Init();
 }
 
-std::expected<void, editError_t> idEditorEngine::Start(
+std::expected<void, editError_t> idHostEngine::Start(
 	editNeeds_t, const editVariables_t &variables ) {
 	if ( hasStarted ) {
 		return {};
@@ -51,7 +51,7 @@ std::expected<void, editError_t> idEditorEngine::Start(
 	return {};
 }
 
-idEditorEngine::~idEditorEngine() {
+idHostEngine::~idHostEngine() {
 	if ( !hasStarted ) {
 		return;
 	}

@@ -82,9 +82,9 @@ idEditorScene::MakeModel
 One surface for each material. Null if there is nothing to draw
 ================
 */
-idEditorScene::model_t idEditorScene::MakeModel( const char *name,
-	std::span<const editorShapePtr_t>                        shapes,
-	const idEditorGeometry                                  &geometry ) {
+hostModel_t idEditorScene::MakeModel( const char *name,
+	std::span<const editorShapePtr_t>             shapes,
+	const idEditorGeometry                       &geometry ) {
 	std::map<int, std::vector<const editorSurface_t *>> byMaterial;
 	for ( const editorShapePtr_t &shape : shapes ) {
 		for ( const editorSurface_t &surface : shape->surfaces ) {
@@ -100,7 +100,7 @@ idEditorScene::model_t idEditorScene::MakeModel( const char *name,
 		return nullptr;
 	}
 
-	model_t model( renderModelManager->AllocModel() );
+	hostModel_t model( renderModelManager->AllocModel() );
 	model->InitEmpty( name );
 
 	for ( const auto &[material, surfaces] : byMaterial ) {
@@ -213,59 +213,9 @@ static kitColor_t ToColor( const idVec3 &color ) {
 	return { part( 0 ), part( 1 ), part( 2 ), 255 };
 }
 
-/*
-================
-idEditorScene::Pose
-
-Somebody with a skeleton has to stand somehow. The renderer keeps nothing of
-it, so all of a class are one model
-================
-*/
-idRenderModel *idEditorScene::Pose( const idDict &args, idRenderModel *model ) {
-	const std::string className = args.GetString( "classname" );
-	model_t          &pose = posed[className + "\n" + model->Name()];
-	if ( pose ) {
-		return pose.get();
-	}
-
-	for ( const char *name :
-		{ args.GetString( "anim" ), "idle", "stand", "af_pose", "ik_pose" } ) {
-		if ( name[0] ) {
-			pose.reset( gameEdit->ANIM_CreateMeshForAnim(
-				model, className.c_str(), name, 0, false ) );
-		}
-		if ( pose ) {
-			return pose.get();
-		}
-	}
-	return nullptr;
-}
-
-// the pose that it was made in
-static std::vector<idJointMat> DefaultJoints( const idRenderModel &model ) {
-	const int               num = model.NumJoints();
-	const idMD5Joint       *skeleton = model.GetJoints();
-	std::vector<idJointMat> joints( num );
-
-	SIMDProcessor->ConvertJointQuatsToJointMats(
-		joints.data(), model.GetDefaultPose(), num );
-	for ( int i = 1; i < num; i++ ) {
-		joints[i] *= joints[skeleton[i].parent - skeleton];
-	}
-	return joints;
-}
-
 void idEditorScene::ShowModel(
 	const idDict &args, renderEntity_t &entity, shown_t &into ) {
-	if ( entity.hModel->NumJoints() > 0 ) {
-		if ( idRenderModel *pose = Pose( args, entity.hModel ) ) {
-			entity.hModel = pose;
-		} else {
-			into.joints = DefaultJoints( *entity.hModel );
-			entity.joints = into.joints.data();
-			entity.numJoints = static_cast<int>( into.joints.size() );
-		}
-	}
+	poses.Pose( args, entity, into.joints );
 	entity.bounds = entity.hModel->Bounds( &entity );
 	into.entity = world->AddEntityDef( &entity );
 
@@ -393,7 +343,7 @@ void idEditorScene::Clear( const idBounds &bounds ) {
 
 	cubes.clear();
 	shown.clear();
-	posed.clear();
+	poses.Clear();
 	problems.clear();
 }
 

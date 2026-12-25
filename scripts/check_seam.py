@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Check that no graphics API is used outside its backend, that the toolkit
-stays on its own, and that nothing needs the editor.
+stays on its own, and that nothing needs the editor or what hosts the engine.
 
 Everything but the backends has to work without OpenGL and without WebGPU,
 see docs/rendering.md. Comments and strings don't count.
@@ -26,7 +26,7 @@ APIS = {
     "WebGPU": (
         r"\b(wgpu[A-Z]|WGPU)",
         ("renderer/webgpu/", "toolkit/webgpu/", "toolkit/gallery/",
-            "editor/webgpu/", "tests/toolkit/pictures.cpp"),
+            "editor/webgpu/", "host/webgpu/", "tests/toolkit/pictures.cpp"),
     ),
 }
 
@@ -48,17 +48,22 @@ TOOLKIT_INCLUDES = re.compile(
 )
 
 
-# Nobody but its own tests knows the editor
-EDITOR_INCLUDE = re.compile(r"""\s*#\s*include\s*"(?:[^"]*/)?editor/""")
-EDITOR = ("editor/", "tests/editor/")
+# Modules on top of the engine, and who may include them besides themselves
+USERS = {
+    "editor": ("tests/editor/",),
+    "host": ("editor/",),
+}
+MODULE_INCLUDE = re.compile(
+    rf"""\s*#\s*include\s*"(?:[^"]*/)?({"|".join(USERS)})/"""
+)
 
 
-def editor_includes(name, text):
-    """Lines of other modules that include the editor."""
-    if name.startswith(EDITOR):
-        return
+def module_includes(name, text):
+    """Lines that include a module that they have to do without."""
     for number, line in enumerate(text.splitlines(), 1):
-        if EDITOR_INCLUDE.match(line):
+        match = MODULE_INCLUDE.match(line)
+        if match and not name.startswith(
+                (match[1] + "/",) + USERS[match[1]]):
             yield number, line.strip()
 
 
@@ -100,8 +105,8 @@ def main():
             print(f"{name}:{number}: not for the toolkit: {line}")
             found += 1
 
-        for number, line in editor_includes(name, text):
-            print(f"{name}:{number}: needs the editor: {line}")
+        for number, line in module_includes(name, text):
+            print(f"{name}:{number}: not for this module: {line}")
             found += 1
 
         for api, (pattern, allowed) in APIS.items():

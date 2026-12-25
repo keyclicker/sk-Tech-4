@@ -5,7 +5,7 @@
 #include <map>
 
 #include "../edit/Operations.h"
-#include "EditorEngine.h"
+#include "../host/HostEngine.h"
 #include "EditorInspector.h"
 #include "EditorLevel.h"
 #include "EditorOutliner.h"
@@ -77,7 +77,7 @@ public:
 private:
 	const idKitDevice         &device;
 	const idEditOperationTable table = EditOperations_All();
-	idEditorEngine             engine;
+	idHostEngine               engine;
 	idEditSession              session;
 
 	// from the start of the engine on

@@ -7,22 +7,22 @@
 /*
 ==============================================================================
 
-    The engine in the editor
+    The engine in a program that draws with it
 
     What sk4 starts, and with it the renderer and the code of the game: they
     know what an entity looks like. There is no session, no console, no input
     and no sound, and nothing of it has a window.
 
     Before it starts the renderer has to know the device, see
-    EditorDrawing_ShareDevice.
+    HostDevice_Share.
 
 ==============================================================================
 */
 
-class idEditorEngine final : public idToolEngine {
+class idHostEngine final : public idToolEngine {
 public:
-	explicit idEditorEngine( bool isVerbose ) : idToolEngine( isVerbose ) {}
-	~idEditorEngine() override;
+	explicit idHostEngine( bool isVerbose ) : idToolEngine( isVerbose ) {}
+	~idHostEngine() override;
 
 	// All of it at the first call, whatever is needed
 	std::expected<void, editError_t> Start(

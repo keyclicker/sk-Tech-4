@@ -20,7 +20,6 @@ add_subdirectory( webgpu )
 
 add_executable( sktech4-editor
 	Editor.cpp
-	EditorEngine.cpp
 	EditorInspector.cpp
 	EditorLevel.cpp
 	EditorOutliner.cpp
@@ -31,7 +30,6 @@ add_executable( sktech4-editor
 	webgpu/EditorView.cpp
 
 	../cli/Settings.cpp
-	../cli/ToolEngine.cpp
 	../sys/null/null_gl.cpp
 	../sys/null/null_platform.cpp
 	../sys/posix/posix_tool.cpp
@@ -47,6 +45,7 @@ target_link_libraries( sktech4-editor PRIVATE
 	arb-wgsl
 	editor
 	editor-webgpu
+	host-webgpu
 	miniz
 	SDL3::SDL3
 	stb
