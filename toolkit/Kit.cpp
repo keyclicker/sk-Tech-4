@@ -93,7 +93,7 @@ void idKit::Settle( const program_t &program ) {
 idKit::Handle
 
 One event: to who it is for, then to the shortcuts, then to what a key does
-if nobody wants it
+if nobody wants it. Escape closes a popup before a shortcut gets it
 ================
 */
 void idKit::Handle( const kitEvent_t &next, const program_t &program ) {
@@ -103,7 +103,8 @@ void idKit::Handle( const kitEvent_t &next, const program_t &program ) {
 	Describe( program, &next );
 
 	if ( next.type == kitEventType_t::KEY_DOWN ) {
-		if ( !used && hasShortcuts ) {
+		const bool closes = next.key == KIT_KEY_ESCAPE && HasPopup();
+		if ( !used && hasShortcuts && !closes ) {
 			onlyShortcuts = true;
 			Describe( program, &next );
 			onlyShortcuts = false;

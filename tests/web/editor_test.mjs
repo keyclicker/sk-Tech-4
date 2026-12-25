@@ -108,7 +108,8 @@ async function look() {
 	check( await robot.has( "menu-item", "Select nothing" )
 		|| await robot.has( "menu-item", "Duplicate" ),
 		"a click without a drag opens the menu" );
-	await robot.click( "label", opened );
+	await robot.press( "Escape" );
+	check( !await robot.has( "menu-item", "Duplicate" ), "Esc closes it" );
 
 	// nothing is drawn when nothing happens
 	await page.waitForTimeout( 1000 );

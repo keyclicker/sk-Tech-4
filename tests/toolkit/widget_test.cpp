@@ -375,6 +375,24 @@ TEST( menu, bar ) {
 	CHECK_EQ( done.c_str(), "save a undo shortcut " );
 }
 
+// what is open comes before a shortcut of the program
+TEST( menu, escape ) {
+	int      escapes = 0;
+	uiTest_t test( [&]( idKit &ui ) {
+		if ( const idKitMenu menu = KitMenu( ui, "File" ); menu ) {
+			KitMenuItem( ui, "Save" );
+		}
+		escapes += ui.Shortcut( KIT_KEY_ESCAPE );
+	} );
+
+	test.Do( "click File" );
+	test.Do( "key escape" );
+	CHECK( !test.Has( "Save" ) );
+	CHECK_EQ( escapes, 0 );
+	test.Do( "key escape" );
+	CHECK_EQ( escapes, 1 );
+}
+
 TEST( menu, submenuByMouse ) {
 	bool     found = false;
 	uiTest_t test( [&]( idKit &ui ) {
