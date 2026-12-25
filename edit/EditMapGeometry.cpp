@@ -84,10 +84,22 @@ static bool IsFinite( const float *numbers, int count ) {
 		[]( float number ) { return std::isfinite( number ); } );
 }
 
-editResult_t<int> idEditMap::AddBrush( int entity, const editBrush_t &brush ) {
-	editBrush_t inFile = brush;
+/*
+================
+idEditMap::PrepareBrush
 
-	for ( editSide_t &side : inFile.sides ) {
+From names of materials to what the file has. Fails for what can't be there
+================
+*/
+editResult_t<void> idEditMap::PrepareBrush(
+	editBrush_t &brush, bool checkPlanes ) const {
+	if ( checkPlanes ) {
+		if ( const auto defects = EditBrush_Check( brush ); !defects.empty() ) {
+			return DefectError( defects.front() );
+		}
+	}
+
+	for ( editSide_t &side : brush.sides ) {
 		editResult_t<std::string> material = MaterialToken( side.material );
 		if ( !material ) {
 			return std::unexpected( std::move( material.error() ) );
@@ -101,22 +113,12 @@ editResult_t<int> idEditMap::AddBrush( int entity, const editBrush_t &brush ) {
 				EDIT_INVALID_PARAMETER, "a number of the brush is infinite" );
 		}
 	}
-	if ( const auto defects = EditBrush_Check( brush ); !defects.empty() ) {
-		return DefectError( defects.front() );
-	}
-	return AddPrimitives( entity, std::vector{ EditBrush_ToText( inFile ) } );
+	return {};
 }
 
-editResult_t<int> idEditMap::AddPatch( int entity, const editPatch_t &patch ) {
-	editPatch_t  inFile = patch;
-	const idVec3 origin = Origin( entity );
-
-	editResult_t<std::string> material = MaterialToken( patch.material );
-	if ( !material ) {
-		return std::unexpected( std::move( material.error() ) );
-	}
-	inFile.material = std::move( *material );
-
+// The same, and the points of the file are in the world
+editResult_t<void> idEditMap::PreparePatch(
+	editPatch_t &patch, const idVec3 &origin ) const {
 	if ( const auto defects = EditPatch_Check( patch ); !defects.empty() ) {
 		return DefectError( defects.front() );
 	}
@@ -126,7 +128,13 @@ editResult_t<int> idEditMap::AddPatch( int entity, const editPatch_t &patch ) {
 			"a patch needs a point for each row and column" );
 	}
 
-	for ( editPoint_t &point : inFile.points ) {
+	editResult_t<std::string> material = MaterialToken( patch.material );
+	if ( !material ) {
+		return std::unexpected( std::move( material.error() ) );
+	}
+	patch.material = std::move( *material );
+
+	for ( editPoint_t &point : patch.points ) {
 		point.xyz += origin;
 		if ( !IsFinite( point.xyz.ToFloatPtr(), 3 )
 			|| !IsFinite( point.st.ToFloatPtr(), 2 ) ) {
@@ -134,7 +142,25 @@ editResult_t<int> idEditMap::AddPatch( int entity, const editPatch_t &patch ) {
 				EDIT_INVALID_PARAMETER, "a number of the patch is infinite" );
 		}
 	}
-	return AddPrimitives( entity, std::vector{ EditPatch_ToText( inFile ) } );
+	return {};
+}
+
+editResult_t<int> idEditMap::AddBrush( int entity, const editBrush_t &brush ) {
+	editBrush_t inFile = brush;
+
+	return PrepareBrush( inFile, true ).and_then( [&] {
+		return AddPrimitives(
+			entity, std::vector{ EditBrush_ToText( inFile ) } );
+	} );
+}
+
+editResult_t<int> idEditMap::AddPatch( int entity, const editPatch_t &patch ) {
+	editPatch_t inFile = patch;
+
+	return PreparePatch( inFile, Origin( entity ) ).and_then( [&] {
+		return AddPrimitives(
+			entity, std::vector{ EditPatch_ToText( inFile ) } );
+	} );
 }
 
 /*
@@ -710,15 +736,128 @@ editResult_t<void> idEditMap::SetTexture(
 			continue;
 		}
 		for ( int j = 0; j < 6; j++ ) {
-			const mapNumber_t &old = body.faces[i].matrix[j];
-			const float        number = texture[j / 3][j % 3];
+			NumberHunk(
+				begin, body.faces[i].matrix[j], texture[j / 3][j % 3], hunks );
+		}
+	}
+	return Change( std::move( hunks ) );
+}
 
-			if ( number != old.value ) {
-				std::string spelling;
-				EditText_AppendNumber( spelling, number );
-				hunks.push_back( Hunk( begin + old.range.begin,
-					begin + old.range.end, spelling ) );
+/*
+==============================================================================
+
+    All of a brush or a patch
+
+==============================================================================
+*/
+
+/*
+================
+idEditMap::NumberHunk
+================
+*/
+void idEditMap::NumberHunk( size_t begin, const mapNumber_t &old, float number,
+	editHunks_t &hunks ) const {
+	if ( number != old.value ) {
+		std::string spelling;
+		EditText_AppendNumber( spelling, number );
+		hunks.push_back(
+			Hunk( begin + old.range.begin, begin + old.range.end, spelling ) );
+	}
+}
+
+editResult_t<void> idEditMap::SetBrush(
+	int entity, int primitive, const editBrush_t &brush ) {
+	const editResult_t<editBrush_t> old = Brush( entity, primitive );
+	if ( !old ) {
+		return std::unexpected( old.error() );
+	}
+	const size_t numSides = brush.sides.size();
+	const bool   isSameSize = numSides == old->sides.size();
+
+	bool hasNewPlanes = !isSameSize;
+	bool hasNewTextures = !isSameSize;
+	for ( size_t i = 0; i < numSides && isSameSize; i++ ) {
+		const editSide_t &from = old->sides[i];
+		const editSide_t &to = brush.sides[i];
+
+		hasNewPlanes |= from.plane != to.plane;
+		hasNewTextures |= from.texture[0] != to.texture[0]
+			|| from.texture[1] != to.texture[1];
+	}
+
+	editBrush_t inFile = brush;
+	if ( editResult_t<void> done = PrepareBrush( inFile, hasNewPlanes );
+		!done ) {
+		return done;
+	}
+
+	const mapPrimitiveBody_t body = Body( PrimitiveText( entity, primitive ) );
+	if ( !isSameSize || ( hasNewPlanes && body.HasPoints() )
+		|| ( hasNewTextures && !body.HasMatrix() ) ) {
+		return ReplacePrimitive(
+			entity, primitive, EditBrush_ToText( inFile ) );
+	}
+
+	const size_t begin = PrimitiveOffset( entity, primitive );
+	editHunks_t  hunks;
+	for ( size_t i = 0; i < numSides; i++ ) {
+		const editSide_t &side = inFile.sides[i];
+		const mapFace_t  &face = body.faces[i];
+
+		for ( int j = 0; j < 4 && hasNewPlanes; j++ ) {
+			NumberHunk( begin, face.place[j], side.plane[j], hunks );
+		}
+		for ( int j = 0; j < 6 && hasNewTextures; j++ ) {
+			NumberHunk(
+				begin, face.matrix[j], side.texture[j / 3][j % 3], hunks );
+		}
+		if ( brush.sides[i].material != old->sides[i].material ) {
+			hunks.push_back( Hunk( begin + face.material.begin,
+				begin + face.material.end, "\"" + side.material + "\"" ) );
+		}
+	}
+	return Change( std::move( hunks ) );
+}
+
+editResult_t<void> idEditMap::SetPatch(
+	int entity, int primitive, const editPatch_t &patch ) {
+	const editResult_t<editPatch_t> old = Patch( entity, primitive );
+	if ( !old ) {
+		return std::unexpected( old.error() );
+	}
+
+	editPatch_t inFile = patch;
+	if ( editResult_t<void> done = PreparePatch( inFile, Origin( entity ) );
+		!done ) {
+		return done;
+	}
+	if ( patch.width != old->width || patch.height != old->height
+		|| patch.horzSubdivisions != old->horzSubdivisions
+		|| patch.vertSubdivisions != old->vertSubdivisions ) {
+		return ReplacePrimitive(
+			entity, primitive, EditPatch_ToText( inFile ) );
+	}
+
+	const mapPrimitiveBody_t body = Body( PrimitiveText( entity, primitive ) );
+	const size_t             begin = PrimitiveOffset( entity, primitive );
+	editHunks_t              hunks;
+
+	if ( patch.material != old->material ) {
+		hunks.push_back( Hunk( begin + body.material.begin,
+			begin + body.material.end, "\"" + inFile.material + "\"" ) );
+	}
+	for ( size_t i = 0; i < patch.points.size(); i++ ) {
+		const mapNumber_t *numbers = &body.points[i * 5];
+
+		// the way to the origin and back is not exact
+		for ( int j = 0; j < 3; j++ ) {
+			if ( patch.points[i].xyz[j] != old->points[i].xyz[j] ) {
+				NumberHunk( begin, numbers[j], inFile.points[i].xyz[j], hunks );
 			}
+		}
+		for ( int j = 0; j < 2; j++ ) {
+			NumberHunk( begin, numbers[3 + j], inFile.points[i].st[j], hunks );
 		}
 	}
 	return Change( std::move( hunks ) );

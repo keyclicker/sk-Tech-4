@@ -235,7 +235,7 @@ editBrush_t EditBrush_Hull( std::span<const idVec3> corners,
 EditPatch_SetNaturalTexture
 
 The longest of the parallel ways counts, so rows and columns of the texture
-stay straight
+stay straight. Rows go up as one looks at it, and an image begins at its top
 ================
 */
 void EditPatch_SetNaturalTexture(
@@ -266,7 +266,7 @@ void EditPatch_SetNaturalTexture(
 		}
 		t += step / size.height;
 		for ( int i = 0; i < patch.width; i++ ) {
-			point( i, j ).st.y = t;
+			point( i, j ).st.y = -t;
 		}
 	}
 }

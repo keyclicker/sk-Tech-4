@@ -26,6 +26,10 @@ editParm_t EntityParm();
 editParm_t EntitiesParm();
 // the `entity` that gets a new brush or patch, the world by default
 editParm_t OwnerParm();
+// numbers of brushes and patches in the entity
+editParm_t BrushesParm();
+// `sides` of these brushes, all of them if there are none
+editParm_t SidesParm();
 // `min` and `max` of a search
 editParm_t BoxMinParm();
 editParm_t BoxMaxParm();
@@ -60,6 +64,10 @@ editResult_t<editClassTest_t> MakeClassTest( idEditSession &session );
 // How large the texture of a material is on a new brush or patch
 editResult_t<editTextureSize_t> FindTextureSize(
 	idEditSession &session, const std::string &material );
+
+// The sides that `sides` names, or all, of a brush with so many
+editResult_t<std::vector<int>> FindSides(
+	const idEditParms &parms, size_t numSides );
 
 // Nothing without `min` and `max`. One of them alone leaves the other side open
 std::optional<idBounds> FindBox( const idEditParms &parms );

@@ -470,8 +470,8 @@ is the number in the entity, which holds until one of the entity is deleted.
 ## `brush.get`
 
 Show a brush with its sides. `normal`, `distance` and `points`, the corners of a
-side, are in the world. `texture` is the matrix that `brush.set` takes. Needs
-the files of the engine.
+side, are in the world. `texture` is the matrix that `brush.set` takes, and
+`layout` says the same as `texture.set` does. Needs the files of the engine.
 
 - `map` (string, required): like `game/a`, which is `maps/game/a.map`
 - `entity` (string, required): its name, or `#<number>` as results have it for
@@ -517,8 +517,8 @@ Needs the files of the engine. Changes files.
   "0 0.015625 0"` repeats it every 64 units. Without it a new brush has two
   texels of the image in a unit, as id's maps do. An option for each row on a
   command line
-- `--side` (integer): only this side of a brush, as `brush.get` numbers them.
-  All of them if there is none
+- `--sides` (list of integer): only these sides of each brush, as `brush.get`
+  numbers them. All of them if there are none
 
 ## `brush.assign`
 
@@ -652,6 +652,129 @@ patches, too. Needs the files of the engine. Changes files.
   leaves it to the engine
 - `--entity` (string, default `"#0"`): the entity that it is for, the world if
   there is none
+
+## `texture.set`
+
+Lay the texture of sides out. What isn't given stays as it is, and with another
+scale or angle the middle of the side keeps its place in the image. `layout` of
+`brush.get` has the same numbers. Not for patches. Needs the files of the
+engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `brushes` (list of integer, required): their numbers in the entity, from 0.
+  Patches count as well
+- `--sides` (list of integer): only these sides of each brush, as `brush.get`
+  numbers them. All of them if there are none
+- `--horizontal` (number): the scale, 1 as on a new brush: two texels in a unit.
+  A negative one mirrors
+- `--vertical` (number): the same from top to bottom
+- `--degrees` (number): how far it is turned, counterclockwise
+- `--right` (number): how far it is moved along its own edges, in units and less
+  than one image
+- `--up` (number): the same
+
+## `texture.move`
+
+Move the texture on sides and patches. Right and up are as you look at a side,
+and along the image on a patch. Needs the files of the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `brushes` (list of integer, required): their numbers in the entity, from 0.
+  Patches count as well
+- `--sides` (list of integer): only these sides of each brush, as `brush.get`
+  numbers them. All of them if there are none
+- `--right` (number, default `0`): how far, in units
+- `--up` (number, default `0`): the same
+
+## `texture.rotate`
+
+Turn the texture on sides and patches, around the middle of each. Needs the
+files of the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `brushes` (list of integer, required): their numbers in the entity, from 0.
+  Patches count as well
+- `--sides` (list of integer): only these sides of each brush, as `brush.get`
+  numbers them. All of them if there are none
+- `--degrees` (number, required): counterclockwise, as you look at it
+
+## `texture.scale`
+
+Make the texture on sides and patches larger or smaller, from the middle of
+each. Needs the files of the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `brushes` (list of integer, required): their numbers in the entity, from 0.
+  Patches count as well
+- `--sides` (list of integer): only these sides of each brush, as `brush.get`
+  numbers them. All of them if there are none
+- `--horizontal` (number, default `1`): how many times as wide, -1 mirrors it
+  from left to right
+- `--vertical` (number, default `1`): how many times as high, -1 mirrors it from
+  top to bottom
+
+## `texture.fit`
+
+Stretch the texture on sides and patches so that whole images fit onto each,
+turned as they are. Needs the files of the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `brushes` (list of integer, required): their numbers in the entity, from 0.
+  Patches count as well
+- `--sides` (list of integer): only these sides of each brush, as `brush.get`
+  numbers them. All of them if there are none
+- `--horizontal` (number, default `1`): how many side by side
+- `--vertical` (number, default `1`): how many one above the other
+
+## `texture.reset`
+
+Lay the texture on sides and patches out as on new ones: two texels in a unit,
+and on a patch along the length of its surface. Needs the files of the engine.
+Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `brushes` (list of integer, required): their numbers in the entity, from 0.
+  Patches count as well
+- `--sides` (list of integer): only these sides of each brush, as `brush.get`
+  numbers them. All of them if there are none
+
+## `texture.align`
+
+Go on with the material and the texture of a side on others, over the edges
+between them, as if all were one sheet that is folded there. A patch that begins
+at an edge of the side is unrolled from there. On a parallel side the texture is
+where it was. Needs the files of the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `brushes` (list of integer, required): their numbers in the entity, from 0.
+  Patches count as well
+- `--sides` (list of integer): only these sides of each brush, as `brush.get`
+  numbers them. All of them if there are none
+- `--from` (integer, required): the brush whose side it is
+- `--fromSide` (integer, required): the side, as `brush.get` numbers them
+- `--fromEntity` (string): the entity of that brush, the same one if there is
+  none
 
 ## `game.start`
 

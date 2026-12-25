@@ -48,15 +48,15 @@ double EditVector_Dot( const editVector_t &a, const editVector_t &b ) {
 	return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
-static editVector_t Add( const editVector_t &a, const editVector_t &b ) {
+editVector_t EditVector_Add( const editVector_t &a, const editVector_t &b ) {
 	return { a[0] + b[0], a[1] + b[1], a[2] + b[2] };
 }
 
-static editVector_t Multiply( const editVector_t &vector, double factor ) {
+editVector_t EditVector_Multiply( const editVector_t &vector, double factor ) {
 	return { vector[0] * factor, vector[1] * factor, vector[2] * factor };
 }
 
-static editVector_t Cross( const editVector_t &a, const editVector_t &b ) {
+editVector_t EditVector_Cross( const editVector_t &a, const editVector_t &b ) {
 	return { a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2],
 		a[0] * b[1] - a[1] * b[0] };
 }
@@ -106,7 +106,7 @@ idEditTransform idEditTransform::Rotate(
 
 	editVector_t n = EditVector( axis );
 	const double length = std::sqrt( EditVector_Dot( n, n ) );
-	n = Multiply( n, length > 0.0 ? 1.0 / length : 0.0 );
+	n = EditVector_Multiply( n, length > 0.0 ? 1.0 / length : 0.0 );
 
 	// Rodrigues
 	idEditTransform rotation;
@@ -114,9 +114,10 @@ idEditTransform idEditTransform::Rotate(
 		editVector_t unit = {};
 		unit[i] = 1.0;
 
-		const editVector_t turned =
-			Add( Add( Multiply( unit, c ), Multiply( Cross( n, unit ), s ) ),
-				Multiply( n, n[i] * ( 1.0 - c ) ) );
+		const editVector_t turned = EditVector_Add(
+			EditVector_Add( EditVector_Multiply( unit, c ),
+				EditVector_Multiply( EditVector_Cross( n, unit ), s ) ),
+			EditVector_Multiply( n, n[i] * ( 1.0 - c ) ) );
 		for ( int j = 0; j < 3; j++ ) {
 			rotation.rows[j][i] = turned[j];
 		}
@@ -158,7 +159,7 @@ editVector_t idEditTransform::Direction( const editVector_t &direction ) const {
 }
 
 editVector_t idEditTransform::Point( const editVector_t &point ) const {
-	return Add( Direction( point ), offset );
+	return EditVector_Add( Direction( point ), offset );
 }
 
 idEditTransform idEditTransform::Then( const idEditTransform &next ) const {
@@ -174,7 +175,7 @@ idEditTransform idEditTransform::Then( const idEditTransform &next ) const {
 }
 
 double idEditTransform::Determinant() const {
-	return EditVector_Dot( rows[0], Cross( rows[1], rows[2] ) );
+	return EditVector_Dot( rows[0], EditVector_Cross( rows[1], rows[2] ) );
 }
 
 bool idEditTransform::CanInvert() const {
@@ -192,11 +193,11 @@ determinant. The sign keeps the normal on its side
 */
 editVector_t idEditTransform::Normal( const editVector_t &normal ) const {
 	const editVector_t turned = {
-		EditVector_Dot( Cross( rows[1], rows[2] ), normal ),
-		EditVector_Dot( Cross( rows[2], rows[0] ), normal ),
-		EditVector_Dot( Cross( rows[0], rows[1] ), normal ),
+		EditVector_Dot( EditVector_Cross( rows[1], rows[2] ), normal ),
+		EditVector_Dot( EditVector_Cross( rows[2], rows[0] ), normal ),
+		EditVector_Dot( EditVector_Cross( rows[0], rows[1] ), normal ),
 	};
-	return Multiply( turned, IsMirror() ? -1.0 : 1.0 );
+	return EditVector_Multiply( turned, IsMirror() ? -1.0 : 1.0 );
 }
 
 idEditTransform idEditTransform::Inverse() const {
@@ -204,9 +205,9 @@ idEditTransform idEditTransform::Inverse() const {
 
 	const double                      scale = 1.0 / Determinant();
 	const std::array<editVector_t, 3> columns = {
-		Multiply( Cross( rows[1], rows[2] ), scale ),
-		Multiply( Cross( rows[2], rows[0] ), scale ),
-		Multiply( Cross( rows[0], rows[1] ), scale ),
+		EditVector_Multiply( EditVector_Cross( rows[1], rows[2] ), scale ),
+		EditVector_Multiply( EditVector_Cross( rows[2], rows[0] ), scale ),
+		EditVector_Multiply( EditVector_Cross( rows[0], rows[1] ), scale ),
 	};
 
 	idEditTransform inverse;
@@ -215,7 +216,7 @@ idEditTransform idEditTransform::Inverse() const {
 			inverse.rows[i][j] = columns[j][i];
 		}
 	}
-	inverse.offset = Multiply( inverse.Direction( offset ), -1.0 );
+	inverse.offset = EditVector_Multiply( inverse.Direction( offset ), -1.0 );
 	return inverse;
 }
 
@@ -338,10 +339,10 @@ void idEditPrimitiveTransform::TransformPlane( const mapFace_t &face ) {
 		return;
 	}
 	const editVector_t point =
-		placement.local.Point( Multiply( normal, -d / squared ) );
+		placement.local.Point( EditVector_Multiply( normal, -d / squared ) );
 
 	editVector_t newNormal = placement.local.Normal( normal );
-	newNormal = Multiply( newNormal,
+	newNormal = EditVector_Multiply( newNormal,
 		std::sqrt( squared / EditVector_Dot( newNormal, newNormal ) ) );
 
 	for ( int i = 0; i < 3; i++ ) {
@@ -400,7 +401,8 @@ void idEditPrimitiveTransform::TransformTexture( const mapFace_t &face ) {
 		if ( squared == 0.0 ) {
 			return;
 		}
-		newNormal = Multiply( newNormal, 1.0 / std::sqrt( squared ) );
+		newNormal =
+			EditVector_Multiply( newNormal, 1.0 / std::sqrt( squared ) );
 
 		for ( int i = 0; i < 3; i++ ) {
 			plane[i] = face.place[i].value;
@@ -416,9 +418,10 @@ void idEditPrimitiveTransform::TransformTexture( const mapFace_t &face ) {
 		newAxes[1] );
 
 	// a point of the side, as the file has points
-	editVector_t point = Multiply( EditVector( plane.Normal() ), -plane[3] );
+	editVector_t point =
+		EditVector_Multiply( EditVector( plane.Normal() ), -plane[3] );
 	if ( !body.HasPoints() ) {
-		point = Add( point, EditVector( placement.origin ) );
+		point = EditVector_Add( point, EditVector( placement.origin ) );
 	}
 	const editVector_t newPoint = inFile.Point( point );
 

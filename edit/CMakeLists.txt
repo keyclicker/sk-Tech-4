@@ -41,6 +41,7 @@ add_library( edit STATIC
 	EditSession.cpp
 	EditTest.cpp
 	EditText.cpp
+	EditTexture.cpp
 	EditTransform.cpp
 	AssetOperations.cpp
 	AssetPictures.cpp
@@ -60,6 +61,7 @@ add_library( edit STATIC
 	ProjectOperations.cpp
 	SoundOperations.cpp
 	TestOperations.cpp
+	TextureOperations.cpp
 )
 target_link_libraries( edit PUBLIC idlib sys-channel )
 

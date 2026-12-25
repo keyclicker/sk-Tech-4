@@ -63,6 +63,9 @@ using editVector_t = std::array<double, 3>;
 
 editVector_t EditVector( const idVec3 &vector );
 double EditVector_Dot( const editVector_t &a, const editVector_t &b );
+editVector_t EditVector_Cross( const editVector_t &a, const editVector_t &b );
+editVector_t EditVector_Add( const editVector_t &a, const editVector_t &b );
+editVector_t EditVector_Multiply( const editVector_t &vector, double factor );
 
 class idEditTransform {
 public:

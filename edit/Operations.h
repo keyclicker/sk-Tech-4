@@ -27,6 +27,7 @@ void Patch_AddOperations( idEditOperationTable &table );
 void Project_AddOperations( idEditOperationTable &table );
 void Sound_AddOperations( idEditOperationTable &table );
 void Test_AddOperations( idEditOperationTable &table );
+void Texture_AddOperations( idEditOperationTable &table );
 
 ID_INLINE idEditOperationTable EditOperations_All() {
 	idEditOperationTable table;
@@ -43,6 +44,7 @@ ID_INLINE idEditOperationTable EditOperations_All() {
 	Entity_AddOperations( table );
 	Brush_AddOperations( table );
 	Patch_AddOperations( table );
+	Texture_AddOperations( table );
 	Game_AddOperations( table );
 	Test_AddOperations( table );
 	Engine_AddOperations( table );

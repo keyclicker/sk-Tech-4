@@ -232,8 +232,8 @@ TEST( query, NaturalTexture ) {
 	EditPatch_SetNaturalTexture( patch );
 
 	CHECK( patch.points[0].st == idVec2( 0.0f, 0.0f ) );
-	CHECK( patch.points[2].st == idVec2( 0.0f, 1.0f ) );
-	CHECK( patch.points[8].st == idVec2( 2.0f, 1.0f ) );
+	CHECK( patch.points[2].st == idVec2( 0.0f, -1.0f ) );
+	CHECK( patch.points[8].st == idVec2( 2.0f, -1.0f ) );
 }
 
 TEST( query, Matches ) {

@@ -683,6 +683,17 @@ Passed over: the history as a journal, which is smaller and has to be replayed o
 exactly the same file; autosave into the file itself, which an agent, Git and the
 game would see half done.
 
+## 109. A texture goes on over an edge as if the faces were unfolded
+
+`texture.align` turns the face next to it into the plane of the first one, around
+the edge they have in common, and reads the coordinates there. So an image has no
+seam at any angle, and one can go around a room with it. Right and up are those of
+somebody in front of the face, and a scale of 1 is that of decision 120: the
+numbers mean the same on each face, unlike those of the map file.
+Passed over: the numbers of the first face as they are, which fit only faces that
+look the same way; a projection for several faces, which stretches the image on
+those that are slanted.
+
 ## 120. A texture on a new brush has two texels in a unit
 
 So an image of 256 texels covers 128 units and one of 64 covers 32, along each

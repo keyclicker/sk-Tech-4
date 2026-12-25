@@ -56,6 +56,9 @@ JSON to a result or an error. They are in one table.
   a file.
 - A brush is an index in its entity, valid until one of the entity is deleted.
   Patches are numbered with them, so `brush.move` and others work on both.
+- A side of a brush is an index in it, valid until the shape of the brush
+  changes. `texture.*` works on sides and patches, with right and up as one sees
+  a side from outside.
 - Places and directions are in the world, in parameters and in results, whatever
   the origin of the entity is. Only in the file brushes are relative to it.
 - A map is `game/a` or `maps/game/a.map`.

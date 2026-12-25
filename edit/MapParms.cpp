@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <numeric>
 
 #include "precompiled.h"
 
@@ -45,6 +46,23 @@ editParm_t OwnerParm() {
 	return { .name = "entity",
 		.help = "the entity that it is for, the world if there is none",
 		.defaultValue = "#0" };
+}
+
+editParm_t BrushesParm() {
+	return { .name = "brushes",
+		.help = "their numbers in the entity, from 0. Patches count as well",
+		.type = EDIT_LIST,
+		.required = true,
+		.positional = true,
+		.elements = EDIT_INTEGER };
+}
+
+editParm_t SidesParm() {
+	return { .name = "sides",
+		.help = "only these sides of each brush, as `brush.get` numbers them. "
+				"All of them if there are none",
+		.type = EDIT_LIST,
+		.elements = EDIT_INTEGER };
 }
 
 editParm_t BoxMinParm() {
@@ -120,6 +138,24 @@ editResult_t<std::vector<int>> FindEntities(
 	std::ranges::sort( entities );
 	entities.erase( std::ranges::unique( entities ).begin(), entities.end() );
 	return entities;
+}
+
+editResult_t<std::vector<int>> FindSides(
+	const idEditParms &parms, size_t numSides ) {
+	if ( !parms.Has( "sides" ) ) {
+		std::vector<int> all( numSides );
+		std::iota( all.begin(), all.end(), 0 );
+		return all;
+	}
+
+	std::vector<int> sides = parms.GetIntegers( "sides" );
+	for ( const int side : sides ) {
+		if ( side < 0 || side >= static_cast<int>( numSides ) ) {
+			return EditFail(
+				EDIT_NOT_FOUND, "there is no side " + std::to_string( side ) );
+		}
+	}
+	return sides;
 }
 
 editResult_t<editClassTest_t> MakeClassTest( idEditSession &session ) {

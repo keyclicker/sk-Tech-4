@@ -7,6 +7,7 @@
 
 #include "EditMapChanges.h"
 #include "EditMapQuery.h"
+#include "EditTexture.h"
 #include "ListParms.h"
 #include "MapParms.h"
 #include "Operations.h"
@@ -84,15 +85,45 @@ static editResult_t<idJson> BrushFind(
 
 /*
 ================
+LayoutToJson
+
+With the names of `texture.set`. Nothing for a texture without an extent
+================
+*/
+static idJson LayoutToJson( const editSide_t &side,
+	const idFixedWinding &winding, const editTextureSize_t &size ) {
+	if ( EditTexture_IsFlat( side ) ) {
+		return {};
+	}
+	const editTextureLayout_t layout =
+		idEditTexture( side, winding, vec3_origin, size ).Layout();
+
+	return idJson::Object( {
+		{ "horizontal", layout.scale[0] },
+		{ "vertical", layout.scale[1] },
+		{ "degrees", layout.degrees },
+		{ "right", layout.shift[0] },
+		{ "up", layout.shift[1] },
+	} );
+}
+
+/*
+================
 SidesToJson
 ================
 */
-static idJson SidesToJson( const editBrush_t &brush ) {
+static editResult_t<idJson> SidesToJson(
+	idEditSession &session, const editBrush_t &brush ) {
 	const std::vector<idFixedWinding> windings = EditBrush_Windings( brush );
 	idJson                            sides = idJson::Array();
 
 	for ( size_t i = 0; i < brush.sides.size(); i++ ) {
 		const editSide_t &side = brush.sides[i];
+
+		const auto size = FindTextureSize( session, side.material );
+		if ( !size ) {
+			return std::unexpected( size.error() );
+		}
 
 		idJson points = idJson::Array();
 		for ( int j = 0; j < windings[i].GetNumPoints(); j++ ) {
@@ -106,6 +137,7 @@ static idJson SidesToJson( const editBrush_t &brush ) {
 			{ "material", side.material },
 			{ "texture",
 				idJson::Array( { side.texture[0], side.texture[1] } ) },
+			{ "layout", LayoutToJson( side, windings[i], *size ) },
 			{ "points", points },
 		} ) );
 	}
@@ -123,11 +155,14 @@ static editResult_t<idJson> BrushGet(
 		const int primitive = parms.GetInteger( "brush" );
 
 		return EditMap_BrushInWorld( map, entity, primitive )
-			.transform( [&]( const editBrush_t &brush ) {
+			.and_then( [&]( const editBrush_t &brush ) {
+				return SidesToJson( session, brush );
+			} )
+			.transform( [&]( const idJson &sides ) {
 				idJson json = Summary( map, entity, primitive );
 
 				json.Set( "line", map.PlaceOf( entity, primitive ).line );
-				json.Set( "sides", SidesToJson( brush ) );
+				json.Set( "sides", sides );
 				return json;
 			} )
 			.transform_error( [&]( editError_t error ) {
@@ -301,18 +336,49 @@ static editResult_t<idJson> BrushAssign(
 
 /*
 ================
+SetLook
+
+`material` and the rows of `texture`, of one brush or patch
+================
+*/
+static editResult_t<void> SetLook( idEditMap &map, int entity, int primitive,
+	const idEditParms &parms, const std::vector<idVec3> &texture ) {
+	std::vector<int> sides = { -1 };
+
+	if ( parms.Has( "sides" ) ) {
+		const auto brush = map.Brush( entity, primitive );
+		if ( !brush ) {
+			return std::unexpected( brush.error() );
+		}
+		const auto found = FindSides( parms, brush->sides.size() );
+		if ( !found ) {
+			return std::unexpected( found.error() );
+		}
+		sides = *found;
+	}
+
+	editResult_t<void> done;
+	for ( const int side : sides ) {
+		if ( done && parms.Has( "material" ) ) {
+			done = map.SetMaterial(
+				entity, primitive, side, parms.GetString( "material" ) );
+		}
+		if ( done && !texture.empty() ) {
+			done = map.SetTexture( entity, primitive, side, texture.data() );
+		}
+	}
+	return done;
+}
+
+/*
+================
 BrushSet
 ================
 */
 static editResult_t<idJson> BrushSet(
 	idEditSession &session, const idEditParms &parms ) {
-	const int  side = parms.Has( "side" ) ? parms.GetInteger( "side" ) : -1;
 	const auto texture = FindTexture( parms );
 
-	if ( parms.Has( "side" ) && side < 0 ) {
-		return EditFail(
-			EDIT_INVALID_PARAMETER, "\"side\" can't be less than 0" );
-	}
 	if ( !texture ) {
 		return std::unexpected( texture.error() );
 	}
@@ -326,17 +392,9 @@ static editResult_t<idJson> BrushSet(
 			const std::vector<int> brushes = parms.GetIntegers( "brushes" );
 
 			for ( const int brush : brushes ) {
-				editResult_t<void> done;
-
-				if ( parms.Has( "material" ) ) {
-					done = map.SetMaterial(
-						entity, brush, side, parms.GetString( "material" ) );
-				}
-				if ( done && !texture->empty() ) {
-					done =
-						map.SetTexture( entity, brush, side, texture->data() );
-				}
-				if ( !done ) {
+				if ( editResult_t<void> done =
+						 SetLook( map, entity, brush, parms, *texture );
+					!done ) {
 					return std::unexpected( done.error() );
 				}
 			}
@@ -424,15 +482,6 @@ static editParm_t TextureParm() {
 		.elements = EDIT_VECTOR };
 }
 
-static editParm_t BrushesParm() {
-	return { .name = "brushes",
-		.help = "their numbers in the entity, from 0. Patches count as well",
-		.type = EDIT_LIST,
-		.required = true,
-		.positional = true,
-		.elements = EDIT_INTEGER };
-}
-
 /*
 ================
 Brush_AddOperations
@@ -463,7 +512,8 @@ void Brush_AddOperations( idEditOperationTable &table ) {
 		.name = "brush.get",
 		.help = "Show a brush with its sides. `normal`, `distance` and "
 				"`points`, the corners of a side, are in the world. `texture` "
-				"is the matrix that `brush.set` takes.",
+				"is the matrix that `brush.set` takes, and `layout` says the "
+				"same as `texture.set` does.",
 		.parms = { MapParm(), EntityParm(),
 			{ .name = "brush",
 				.help = "its number in the entity, from 0",
@@ -508,10 +558,7 @@ void Brush_AddOperations( idEditOperationTable &table ) {
 				"material of patches.",
 		.parms = { MapParm(), EntityParm(), BrushesParm(),
 			{ .name = "material", .help = "the new one" }, TextureParm(),
-			{ .name = "side",
-				.help = "only this side of a brush, as `brush.get` numbers "
-						"them. All of them if there is none",
-				.type = EDIT_INTEGER } },
+			SidesParm() },
 		.needs = EDIT_NEEDS_FILES,
 		.changes = true,
 		.function = BrushSet,
