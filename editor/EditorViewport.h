@@ -36,18 +36,25 @@ public:
 	const idEditorLineBuffer &Marks() const { return marks; }
 	const idEditorLineBuffer &Selected() const { return selected; }
 
+	// the way out of a level that isn't closed
+	void SetLeak( std::vector<idVec3> points ) {
+		leak = std::move( points );
+		selectionRevision = -1;
+	}
+
 	// another number is another look
 	int Revision() const { return revision; }
 
 private:
-	idEditorLineBuffer wire;         // every edge
-	size_t             numLines = 0; // of it, the last time
-	idEditorLineBuffer marks;        // of what the engine shows nothing
-	idEditorLineBuffer selected;
-	int                levelRevision = -1;
-	int                selectionRevision = -1;
-	const kitTheme_t  *theme = nullptr;
-	int                revision = 0;
+	std::vector<idVec3> leak;
+	idEditorLineBuffer  wire;         // every edge
+	size_t              numLines = 0; // of it, the last time
+	idEditorLineBuffer  marks;        // of what the engine shows nothing
+	idEditorLineBuffer  selected;
+	int                 levelRevision = -1;
+	int                 selectionRevision = -1;
+	const kitTheme_t   *theme = nullptr;
+	int                 revision = 0;
 
 	void UpdateLevel( const idEditorLevel &level );
 	void UpdateSelection(

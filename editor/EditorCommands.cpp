@@ -340,11 +340,12 @@ idVec3 idEditor::PlaceIn(
 	idVec3                point;
 
 	if ( camera.IsFlat() ) {
-		// as deep as what the user works on
-		const idBounds near =
-			selection.IsEmpty() ? level->Bounds() : level->Bounds( selection );
+		// As deep as what the user works on. The middle of a level can be far
+		// out of it, a side of a brush may have no end
 		const idVec3 view = camera.Axis()[0];
-		const idVec3 middle = near.GetCenter();
+		const idVec3 middle = selection.IsEmpty()
+			? tool.LastMiddle()
+			: level->Bounds( selection ).GetCenter();
 		point = ray.start + view * ( ( middle - ray.start ) * view );
 	} else {
 		const auto distance = level->Distance( ray );
@@ -363,7 +364,7 @@ static std::string KeyText( const idVec3 &vector ) {
 }
 
 void idEditor::AddEntity( const std::string &className ) {
-	idVec3 place = level->Bounds().GetCenter();
+	idVec3 place = tool.LastMiddle();
 	if ( menuPlace ) {
 		place = *menuPlace;
 	} else if ( const auto found = viewports.find( lastArea );

@@ -143,6 +143,22 @@ void idEditorTool::Start( const view_t &view, editorTool_t what,
 	}
 }
 
+// What is in front there, and in a flat view all of its rectangle
+bool idEditorTool::IsOnSelection( const view_t &view, kitVec_t pixel ) {
+	if ( view.selection.IsEmpty() ) {
+		return false;
+	}
+
+	const std::vector<editorItem_t> under =
+		view.level.Pick( { view.camera, view.camera.IsFlat(), true }, pixel );
+	if ( !under.empty() && view.selection.Contains( under[0] ) ) {
+		return true;
+	}
+	const auto rect = EditorPicking_RectOf( view.camera,
+		view.level.Bounds( view.selection ), vec3_origin, mat3_identity );
+	return view.camera.IsFlat() && rect && rect->Contains( pixel );
+}
+
 /*
 ================
 idEditorTool::Press
@@ -170,18 +186,7 @@ bool idEditorTool::Press( const view_t &view, kitVec_t pixel ) {
 		return isDrawing;
 	}
 
-	if ( subject.IsEmpty() ) {
-		return false;
-	}
-
-	const std::vector<editorItem_t> under =
-		view.level.Pick( { view.camera, view.camera.IsFlat(), true }, pixel );
-	const bool isOnIt = !under.empty() && view.selection.Contains( under[0] );
-	const auto rect = EditorPicking_RectOf( view.camera,
-		view.level.Bounds( view.selection ), vec3_origin, mat3_identity );
-	const bool isInside =
-		view.camera.IsFlat() && rect && rect->Contains( pixel );
-	if ( !isOnIt && !isInside ) {
+	if ( !IsOnSelection( view, pixel ) ) {
 		return false;
 	}
 
@@ -456,6 +461,12 @@ std::optional<idVec3> idEditorTool::PointUnder(
 void idEditorTool::WorkAt( const idBounds &bounds, bool isBrush ) {
 	constexpr float WHOLE = 8.0f;
 
+	if ( bounds.IsCleared() ) {
+		return;
+	}
+	if ( !IsBusy() ) {
+		lastMiddle = bounds.GetCenter();
+	}
 	if ( isBrush || IsBusy() ) {
 		lastBrush = isBrush && !IsBusy() ? bounds : lastBrush;
 		return;

@@ -181,7 +181,7 @@ Outline:
       - [x] 3.3.2 The scene in viewports, cameras, grid (#119-#122)
       - [x] 3.3.3 Selection, outliner, inspector (#124)
       - [x] 3.3.4 Tools: move, rotate, scale, create, undo, save (#129)
-      - [ ] 3.3.5 Problems, compile, run
+      - [x] 3.3.5 Problems, compile, run (#132)
       - [ ] 3.3.6 Faces, textures, points of patches
       - [ ] 3.3.7 Asset browser
 - [ ] 3.4 Self-hosted web editor

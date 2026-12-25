@@ -8,8 +8,10 @@
 #include "../edit/Operations.h"
 #include "../host/HostEngine.h"
 #include "EditorInspector.h"
+#include "EditorJobs.h"
 #include "EditorLevel.h"
 #include "EditorOutliner.h"
+#include "EditorProblems.h"
 #include "EditorTool.h"
 #include "EditorViewport.h"
 
@@ -37,6 +39,7 @@ public:
 		SIDE,
 		OUTLINER,
 		INSPECTOR,
+		PROBLEMS,
 		HISTORY,
 		NUM_CONTENTS
 	};
@@ -55,6 +58,7 @@ public:
 	// something new to see
 	bool Rest( double now );
 	double NextRest() const; // when it wants to be called
+	bool HasJob() const { return jobs.IsRunning(); }
 
 	// Draw the viewports whose picture is another one now
 	struct picture_t {
@@ -108,6 +112,8 @@ private:
 	idEditorSelection selection;
 	idEditorOutliner  outliner;
 	idEditorInspector inspector;
+	idEditorProblems  problems;
+	idEditorJobs      jobs;
 
 	int                followedSelection = -1;
 	idEditorTool       tool;
@@ -144,8 +150,10 @@ private:
 	int    unsavedRevision = -1;
 	int    savedSteps = 0;     // the first of the history, when it was saved
 	bool   isConflict = false; // somebody else has written the file, and we
+	bool   runsAfter = false;  // the game, when the compiler is done
 	double nextCopy = 0.0;
 	double nextLook = 0.0;
+	double nextPoll = 0.0;
 
 	std::string           status;
 	bool                  hasFailed = false; // status is an error
@@ -217,6 +225,15 @@ private:
 		std::string title, std::string text, std::vector<answer_t> answers );
 	void DescribeConflict( idKit &ui );
 	void DescribeQuestion( idKit &ui );
+
+	bool StartJob(
+		const std::string &name, std::vector<std::string> arguments );
+	bool FollowJob();
+	void Compile( bool andRun );
+	void RunGame();
+	void CheckLevel();
+	void DescribeJob( idKit &ui );
+	void DescribeProblems( idKit &ui );
 
 	void DescribeMenus( idKit &ui );
 	void DescribeKeys( idKit &ui );

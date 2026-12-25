@@ -249,6 +249,21 @@ class EditorTest(EditorCase):
             key ctrl+Z
             expect Outliner > Entities > light_2
 
+            # with nothing selected it is as deep as the last thing was, and
+            # not in the middle of a level that goes far down
+            click Outliner > Entities > lamp_blue
+            click Inspector > Z
+            key ctrl+A
+            type -60000
+            key enter
+            click Outliner > Entities > lamp
+            key escape
+            menu Top > Top @ 0.7 0.5
+            click Light
+            expect Inspector > Z = 128
+            key ctrl+Z
+            key ctrl+Z
+
             # what was done, and back to before all of it
             click Edit
             click History
@@ -384,6 +399,47 @@ class SafetyTest(EditorCase):
         text = (self.project / self.MAP).read_text()
         self.assertIn("light_1", text)
         self.assertNotIn("lamp_theirs", text)
+
+
+@unittest.skipUnless(shutil.which("sk4", path=os.path.dirname(os.path.abspath(sys.argv[1]))),
+                     "no sk4 beside the editor")
+class JobsTest(EditorCase):
+    """What sk4 does for the editor."""
+
+    def test_compile(self):
+        self.use("""
+            key F7
+            finish
+            expect label:Compiling is done
+            """)
+        self.assertTrue((self.project / "studio/maps/studio.proc").exists())
+
+    def test_leak(self):
+        """A wall less: the compiler says where it leaks."""
+        self.use("""
+            size 1600 1000
+            areas x0.7(0,6)
+            click Camera > Camera @ 0.5 0.95
+            key delete
+            key F7
+            finish
+            expect label:the map leaks, so nothing was compiled
+            expect label:1 error, 0 warnings
+            click start: the map leaks, so nothing was compiled
+            expect label:1 selected
+            """)
+
+    def test_check(self):
+        self.use("""
+            click Outliner > Entities > light
+            click lamp
+            click Inspector > classname
+            key ctrl+A
+            type nonsense
+            key enter
+            click Problems > Check
+            expect label:0 errors, 1 warning
+            """)
 
 
 if __name__ == "__main__":

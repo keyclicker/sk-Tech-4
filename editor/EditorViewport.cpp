@@ -87,6 +87,10 @@ void idEditorOverlay::UpdateSelection(
 	const idEditorGeometry &geometry = level.Geometry();
 	idEditorLines           lines;
 
+	for ( size_t i = 1; i < leak.size(); i++ ) {
+		lines.Line( leak[i - 1], leak[i], theme->bad, 2.0f * WIDTH );
+	}
+
 	for ( const editorItem_t &item : selection.Items() ) {
 		const int index = geometry.IndexOf( item.id );
 		if ( index == -1 ) {
