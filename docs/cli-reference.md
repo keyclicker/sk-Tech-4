@@ -670,19 +670,30 @@ world. Needs the files of the engine.
 
 ## `patch.create`
 
-Add a patch, a curved surface. It is seen from one side: if columns go to the
-right and rows go up, from where you look at it. A patch doesn't close the
-world, it needs a brush behind it. `brush.find`, `brush.set`, `brush.move`,
-`brush.rotate`, `brush.scale`, `brush.assign` and `brush.delete` work on
-patches, too. Needs the files of the engine. Changes files.
+Add a patch, a curved surface: one of the usual shapes in a box, or any by its
+points. It is seen from one side: if columns go to the right and rows go up,
+from where you look at it. A patch doesn't close the world, it needs a brush
+behind it. `brush.find`, `brush.set`, `brush.move`, `brush.reshape` and others
+of `brush` work on patches, too. Needs the files of the engine. Changes files.
 
 - `map` (string, required): like `game/a`, which is `maps/game/a.map`
 - `material` (string, required): like `textures/common/caulk`
-- `--columns` (integer, required): how many columns of points it has. Columns
-  and rows are odd numbers from 3
-- `--points` (list of vector, required): all points in the world, column by
-  column. The curve goes through every other one, those between pull it. On a
-  command line one `--points "x y z"` for each
+- `--shape` (`flat` or `bevel` or `endcap` or `cylinder`): what fills the box
+  from `min` to `max`. A bevel is a quarter of a tube, an endcap half of one
+  with legs
+- `--min` (vector): the lowest corner of the box
+- `--max` (vector): the highest corner of the box
+- `--axis` (`x` or `y` or `z`, default `"z"`): along the tube, or where a flat
+  one looks. That lies on the lower side of the box
+- `--turn` (integer, default `0`): degrees around the axis, counterclockwise if
+  it points at you: 0, 90, 180 or 270
+- `--inside` (boolean, default `false`): the shape is seen from inside, as an
+  arch is
+- `--columns` (integer): instead of a shape, how many columns of points it has.
+  Columns and rows are odd numbers from 3
+- `--points` (list of vector): all points in the world, column by column. The
+  curve goes through every other one, those between pull it. On a command line
+  one `--points "x y z"` for each
 - `--texture` (list of number): texture coordinates, two numbers for each point.
   Without them the texture follows the length of the surface, as large as on a
   new brush
@@ -692,6 +703,48 @@ patches, too. Needs the files of the engine. Changes files.
   leaves it to the engine
 - `--entity` (string, default `"#0"`): the entity that it is for, the world if
   there is none
+
+## `patch.cap`
+
+Close both ends of patches that are tubes, with new patches that look out of
+them. Needs the files of the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `patches` (list of integer, required): their numbers in the entity, from 0.
+  Brushes count as well
+- `--corners` (boolean, default `false`): fill what is between the curve and the
+  corners of its box instead, as beside an arch
+- `--material` (string): for the new ones, that of the patch if there is none
+
+## `patch.flip`
+
+Let patches be seen from the other side. Needs the files of the engine. Changes
+files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `patches` (list of integer, required): their numbers in the entity, from 0.
+  Brushes count as well
+
+## `patch.resize`
+
+Give patches more or fewer columns and rows of points. With more the surface
+stays exactly as it is, with fewer it is as near to it as it can be. Needs the
+files of the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `patches` (list of integer, required): their numbers in the entity, from 0.
+  Brushes count as well
+- `--columns` (integer): how many, an odd number from 3 to 63
+- `--rows` (integer): the same
 
 ## `texture.set`
 

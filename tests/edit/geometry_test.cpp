@@ -7,6 +7,7 @@
 #include "../../edit/EditHistory.h"
 #include "../../edit/EditMap.h"
 #include "../../edit/EditMapCheck.h"
+#include "../../edit/EditPatchShape.h"
 #include "../../edit/EditShape.h"
 #include "../../edit/EditTexture.h"
 #include "../Test.h"
@@ -761,6 +762,121 @@ TEST( geometry, Cut ) {
 
 	const idPlane aside( 1, 0, 0, -32 );
 	CHECK( EditBrush_TestCut( Cube(), aside ) == editCut_t::BEHIND );
+}
+
+/*
+==============================================================================
+
+    Shapes of patches
+
+==============================================================================
+*/
+
+// where the surface is, with columns and rows from 0 to 1
+static idVec3 PointAt( const editPatch_t &patch, float column, float row ) {
+	const auto bend = []( const idVec3 &a, const idVec3 &b, const idVec3 &c,
+						  float part ) {
+		const float rest = 1.0f - part;
+		return a * rest * rest + b * 2.0f * rest * part + c * part * part;
+	};
+	const auto segment = []( float &part, int size ) {
+		const int num = ( size - 1 ) / 2;
+		const int index = std::min( static_cast<int>( part * num ), num - 1 );
+		part = part * num - index;
+		return index * 2;
+	};
+	const int c = segment( column, patch.width );
+	const int r = segment( row, patch.height );
+
+	idVec3 across[3];
+	for ( int i = 0; i < 3; i++ ) {
+		const editPoint_t *points = &patch.points[( c + i ) * patch.height + r];
+		across[i] = bend( points[0].xyz, points[1].xyz, points[2].xyz, row );
+	}
+	return bend( across[0], across[1], across[2], column );
+}
+
+static idVec3 NormalAt( const editPatch_t &patch, float column, float row ) {
+	constexpr float STEP = 0.01f;
+
+	const idVec3 at = PointAt( patch, column, row );
+	idVec3       normal = ( PointAt( patch, column + STEP, row ) - at )
+						.Cross( PointAt( patch, column, row + STEP ) - at );
+	normal.Normalize();
+	return normal;
+}
+
+TEST( geometry, PatchShapes ) {
+	const idBounds box( idVec3( -32, -32, -32 ), idVec3( 32, 32, 32 ) );
+
+	for ( int axis = 0; axis < 3; axis++ ) {
+		for ( int quarters = 0; quarters < 4; quarters++ ) {
+			for ( const auto shape :
+				{ editPatchShape_t::FLAT, editPatchShape_t::BEVEL,
+					editPatchShape_t::ENDCAP, editPatchShape_t::CYLINDER } ) {
+				editPatch_t patch = EditPatch_InBox( { .shape = shape,
+														 .bounds = box,
+														 .axis = axis,
+														 .quarters = quarters },
+					"textures/a" );
+				CHECK( EditPatch_Check( patch ).empty() );
+
+				if ( shape == editPatchShape_t::FLAT ) {
+					CHECK_NEAR( NormalAt( patch, 0.4f, 0.4f )[axis], 1, 1e-3 );
+					CHECK( EditPatch_Caps( patch, false, vec3_origin, "a" )
+							.empty() );
+					continue;
+				}
+
+				// away from the middle of the box
+				idVec3 out = PointAt( patch, 0.4f, 0.4f );
+				out[axis] = 0.0f;
+				CHECK( NormalAt( patch, 0.4f, 0.4f ) * out > 0.0f );
+				EditPatch_Flip( patch );
+				CHECK( NormalAt( patch, 0.4f, 0.4f ) * out < 0.0f );
+
+				// one or more for each end, and they look out of it
+				for ( const bool isCorner : { false, true } ) {
+					const auto caps = EditPatch_Caps(
+						patch, isCorner, vec3_origin, "textures/b" );
+					const size_t num = !isCorner            ? 1
+						: shape == editPatchShape_t::BEVEL  ? 1
+						: shape == editPatchShape_t::ENDCAP ? 2
+															: 4;
+					CHECK_EQ( caps.size(), num * 2 );
+					for ( const editPatch_t &cap : caps ) {
+						const float end = cap.points[0].xyz[axis];
+						CHECK_NEAR( idMath::Fabs( end ), 32, 0 );
+						CHECK_NEAR( NormalAt( cap, 0.4f, 0.4f )[axis],
+							end > 0 ? 1 : -1, 1e-3 );
+					}
+				}
+			}
+		}
+	}
+}
+
+TEST( geometry, ResizePatch ) {
+	editPatch_t patch = EditPatch_InBox(
+		{ .shape = editPatchShape_t::ENDCAP,
+			.bounds = idBounds( idVec3( 0, 0, 0 ), idVec3( 64, 48, 96 ) ) },
+		"textures/a" );
+	const editPatch_t before = patch;
+	patch.points[7].xyz += idVec3( 3, 5, 7 );
+	const editPatch_t bent = patch;
+
+	// the surface is the same, and the way back is exact
+	EditPatch_Resize( patch, 9, 7 );
+	CHECK_EQ( patch.width * patch.height, 63 );
+	for ( const float row : { 0.0f, 1.0f } ) {
+		CHECK( PointAt( patch, 0.5f, row )
+				.Compare( PointAt( bent, 0.5f, row ), 0.01f ) );
+	}
+	EditPatch_Resize( patch, 5, 3 );
+	for ( size_t i = 0; i < patch.points.size(); i++ ) {
+		CHECK( patch.points[i].xyz.Compare( bent.points[i].xyz, 0.01f ) );
+		CHECK( patch.points[i].st.Compare( before.points[i].st, 0.001f ) );
+	}
 }
 
 /*
