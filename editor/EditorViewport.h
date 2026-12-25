@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include <deque>
+
 #include "EditorLevel.h"
 #include "EditorTool.h"
 #include "webgpu/EditorDrawing.h"
@@ -27,12 +29,16 @@ enum class editorShading_t : uint8_t {
 class idEditorOverlay {
 public:
 	explicit idEditorOverlay( const idKitDevice &device )
-		: wire( device ), marks( device ), selected( device ) {}
+		: device( device ),
+		  things( device ),
+		  marks( device ),
+		  selected( device ) {}
 
 	void Update( const idEditorLevel &level, const idEditorSelection &selection,
 		const kitTheme_t &theme );
 
-	const idEditorLineBuffer &Wire() const { return wire; }
+	// every edge
+	void AddWire( std::vector<editorLayer_t> &layers ) const;
 	const idEditorLineBuffer &Marks() const { return marks; }
 	const idEditorLineBuffer &Selected() const { return selected; }
 
@@ -46,16 +52,26 @@ public:
 	int Revision() const { return revision; }
 
 private:
+	const idKitDevice  &device;
 	std::vector<idVec3> leak;
-	idEditorLineBuffer  wire;         // every edge
-	size_t              numLines = 0; // of it, the last time
-	idEditorLineBuffer  marks;        // of what the engine shows nothing
+
+	// a part of the world
+	struct block_t {
+		explicit block_t( const idKitDevice &device ) : lines( device ) {}
+
+		std::vector<editorShapePtr_t> shapes;
+		idEditorLineBuffer            lines;
+	};
+	std::deque<block_t> blocks;
+	idEditorLineBuffer  things; // edges of all but the world
+	idEditorLineBuffer  marks;  // of what the engine shows nothing
 	idEditorLineBuffer  selected;
 	int                 levelRevision = -1;
 	int                 selectionRevision = -1;
 	const kitTheme_t   *theme = nullptr;
 	int                 revision = 0;
 
+	void UpdateWorld( const editorEntity_t &world );
 	void UpdateLevel( const idEditorLevel &level );
 	void UpdateSelection(
 		const idEditorLevel &level, const idEditorSelection &selection );

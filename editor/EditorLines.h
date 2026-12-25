@@ -45,8 +45,6 @@ public:
 		triangles.clear();
 	}
 
-	void Reserve( size_t numLines ) { lines.reserve( numLines ); }
-
 	void Line( const idVec3 &from, const idVec3 &to, kitColor_t color,
 		float width = 1.0f ) {
 		lines.push_back( { from, color, to, width } );

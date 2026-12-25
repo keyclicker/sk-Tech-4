@@ -2,6 +2,9 @@
 
 #include "precompiled.h"
 
+#include <algorithm>
+#include <ranges>
+
 #include "EditorPicking.h"
 #include "EditorViewport.h"
 
@@ -60,6 +63,9 @@ void idEditorOverlay::Update( const idEditorLevel &level,
 		levelRevision == level.Revision() && theme == &newTheme;
 	if ( isLevelSame && selectionRevision == selection.Revision() ) {
 		return;
+	}
+	if ( theme != &newTheme ) {
+		blocks.clear();
 	}
 	levelRevision = level.Revision();
 	selectionRevision = selection.Revision();
@@ -122,30 +128,76 @@ void idEditorOverlay::UpdateSelection(
 	selected.Set( lines );
 }
 
+/*
+================
+idEditorOverlay::UpdateWorld
+
+The world has most of the lines, and a drag changes few of them. So they are in
+blocks, and one with the same shapes as before stays
+================
+*/
+void idEditorOverlay::UpdateWorld( const editorEntity_t &world ) {
+	constexpr uint8_t ALPHA = 130; // there is so much of it
+	constexpr size_t  SMALLEST = 256;
+	constexpr size_t  MAX_BLOCKS = 32; // see idEditorDrawing::MAX_LAYERS
+
+	const size_t size = std::max(
+		SMALLEST, ( world.shapes.size() + MAX_BLOCKS - 1 ) / MAX_BLOCKS );
+
+	size_t numBlocks = 0;
+	for ( const auto &shapes : world.shapes | std::views::chunk( size ) ) {
+		if ( numBlocks == blocks.size() ) {
+			blocks.emplace_back( device );
+		}
+		block_t &block = blocks[numBlocks++];
+		if ( std::ranges::equal( block.shapes, shapes ) ) {
+			continue;
+		}
+		block.shapes.assign( shapes.begin(), shapes.end() );
+
+		idEditorLines lines;
+		for ( const editorShapePtr_t &shape : shapes ) {
+			lines.Segments( shape->edges, theme->muted.WithAlpha( ALPHA ) );
+		}
+		block.lines.Set( lines );
+	}
+	while ( blocks.size() > numBlocks ) {
+		blocks.pop_back();
+	}
+}
+
 void idEditorOverlay::UpdateLevel( const idEditorLevel &level ) {
-	constexpr uint8_t WORLD_ALPHA = 130; // there is so much of it
+	const auto entities = level.Geometry().Entities();
+	UpdateWorld( entities[0] );
 
 	idEditorLines all;
 	idEditorLines unseen;
-	all.Reserve( numLines );
-	for ( const editorEntity_t &entity : level.Geometry().Entities() ) {
+	for ( const editorEntity_t &entity : entities.subspan( 1 ) ) {
 		const editorLook_t *look = level.Scene().Look( entity.id );
+		if ( !look ) {
+			continue;
+		}
 
-		AddShapes( all, entity,
-			look ? look->color : theme->muted.WithAlpha( WORLD_ALPHA ) );
-		if ( look && look->isGhost ) {
+		AddShapes( all, entity, look->color );
+		if ( look->isGhost ) {
 			AddShapes( unseen, entity, look->color );
 		}
-		if ( look && ( entity.shapes.empty() || look->isLight ) ) {
+		if ( entity.shapes.empty() || look->isLight ) {
 			AddEntity( all, *look );
 			if ( look->isPoint || look->isLight ) {
 				AddEntity( unseen, *look );
 			}
 		}
 	}
-	numLines = all.Lines().size();
-	wire.Set( all );
+	things.Set( all );
 	marks.Set( unseen );
+}
+
+void idEditorOverlay::AddWire( std::vector<editorLayer_t> &layers ) const {
+	for ( const block_t &block : blocks ) {
+		layers.push_back( { .lines = &block.lines, .onTop = true } );
+	}
+	layers.push_back( { .lines = &things, .onTop = true } );
 }
 
 /*
@@ -378,7 +430,7 @@ bool idEditorViewport::Draw( idEditorDrawing &drawing, const scene_t &scene ) {
 	// what is selected can be told behind a wall, but not as well
 	std::vector<editorLayer_t> layers = { { .lines = &gridLines } };
 	if ( isWire ) {
-		layers.push_back( { .lines = &scene.overlay.Wire(), .onTop = true } );
+		scene.overlay.AddWire( layers );
 		layers.push_back(
 			{ .lines = &scene.overlay.Selected(), .onTop = true } );
 	} else {
