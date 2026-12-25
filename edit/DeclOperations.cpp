@@ -198,7 +198,8 @@ static editResult_t<idJson> DeclShow(
 ================
 DeclCheck
 
-That a decl is damaged is a result and not an error: this operation has worked
+That a decl is damaged is a result and not an error: this operation has worked.
+What is missing doesn't make one invalid, as shipped ones miss things, too
 ================
 */
 static editResult_t<idJson> DeclCheck(
@@ -244,7 +245,26 @@ static editResult_t<idJson> DeclCheck(
 	}
 
 	const editDeclCheck_t result = check.Take();
-	idJson                problems = idJson::Array();
+	const idEditAssets    assets( session.Documents(), **decls );
+	idJson                missing = idJson::Array();
+
+	for ( const editDeclPlace_t &place : result.checked ) {
+		for ( const editReference_t &reference : assets.MissingOf(
+				  EditAssets_InDecl( *place.source->file, *place.decl ) ) ) {
+			// the brushes of an entity are a model by its name
+			if ( place.decl->type == DECL_SKIN
+				&& reference.asset.type == "model" ) {
+				continue;
+			}
+			missing.Append( idJson::Object( {
+				{ "type", reference.asset.type },
+				{ "name", reference.asset.name },
+				{ "usedBy", place.decl->name },
+			} ) );
+		}
+	}
+
+	idJson problems = idJson::Array();
 
 	for ( const editWarning_t &problem : result.problems ) {
 		problems.Append( EditWarning_ToJson( problem ) );
@@ -254,6 +274,7 @@ static editResult_t<idJson> DeclCheck(
 		{ "problems", std::move( problems ) },
 		{ "damaged", ToJson( result.damaged ) },
 		{ "notParsed", ToJson( result.notParsed ) },
+		{ "missing", std::move( missing ) },
 	} );
 }
 

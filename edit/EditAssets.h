@@ -91,6 +91,11 @@ public:
 	// a sound file. Everything else is what it is
 	editAsset_t Resolve( const editAsset_t &asset ) const;
 
+	// The references of a type to what the engine wouldn't find. Images that
+	// only an editor shows don't count
+	std::vector<editReference_t> MissingOf(
+		const editReferences_t &references ) const;
+
 	// Files with the name of an asset in them, and where
 	editResult_t<std::vector<editUser_t>> UsersOf(
 		const editAsset_t &asset ) const;

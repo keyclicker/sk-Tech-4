@@ -37,6 +37,36 @@ static constexpr classKeyType_t classKeyTypes[] = {
 	{ "mat", "material" },
 };
 
+// ParseSpawnArgsToRenderLight reads them, and no entityDef describes them
+struct lightKey_t {
+	const char *key;
+	const char *type;
+	const char *help;
+};
+
+static constexpr lightKey_t lightKeys[] = {
+	{ "_color", "color",
+		"red, green and blue of the light from 0 to 1, not `color`" },
+	{ "light_radius", "vector",
+		"how far a point light reaches along each axis, 300 300 300 if there "
+		"is none" },
+	{ "light_center", "vector",
+		"where a point light shines from, relative to its middle" },
+	{ "light_target", "vector",
+		"makes a projected light with `light_right` and `light_up`: the "
+		"middle of its far end, relative to the origin" },
+	{ "light_right", "vector",
+		"from the middle of the far end to its right edge" },
+	{ "light_up", "vector",
+		"from the middle of the far end to its upper edge" },
+	{ "light_start", "vector", "where a projected light begins" },
+	{ "light_end", "vector",
+		"where a projected light ends, `light_target` if there is none" },
+	{ "parallel", "bool", "shines in one direction, like the sun" },
+	{ "noshadows", "bool", "nothing throws a shadow in it" },
+	{ "nospecular", "bool", "makes no highlights" },
+};
+
 struct classKey_t {
 	std::string key;
 	std::string type;
@@ -44,6 +74,11 @@ struct classKey_t {
 
 	const editInheritedKey_t *value = nullptr;
 	const editInheritedKey_t *described = nullptr;
+
+	// "engine" if no entityDef has it
+	std::string From() const {
+		return value ? value->from : described ? described->from : "engine";
+	}
 };
 
 static bool HasPrefix( const std::string &key, std::string_view prefix ) {
@@ -133,18 +168,32 @@ static editResult_t<idJson> ClassShow(
 		}
 	}
 
+	const auto spawnClass =
+		std::ranges::find( keys, "spawnclass", &classKey_t::key );
+	if ( spawnClass != keys.end() && spawnClass->value
+		&& spawnClass->value->value == "idLight" ) {
+		for ( const lightKey_t &light : lightKeys ) {
+			classKey_t &key = keyNamed( light.key );
+
+			if ( key.type.empty() ) {
+				key.type = light.type;
+				key.help = light.help;
+			}
+		}
+	}
+
 	idJson list = idJson::Array();
 	for ( const classKey_t &key : keys ) {
 		idJson entry = idJson::Object( { { "key", key.key } } );
 
-		if ( key.described ) {
+		if ( !key.type.empty() ) {
 			entry.Set( "type", key.type );
 			entry.Set( "help", key.help );
 		}
 		if ( key.value ) {
 			entry.Set( "value", key.value->value );
 		}
-		entry.Set( "from", key.value ? key.value->from : key.described->from );
+		entry.Set( "from", key.From() );
 		list.Append( std::move( entry ) );
 	}
 
@@ -173,7 +222,8 @@ void Class_AddOperations( idEditOperationTable &table ) {
 		.name = "class.show",
 		.help = "What can be set on an entity of a class: the keys of its "
 				"entityDef and of those it inherits from, with their types "
-				"and help. A key that nobody has described has no type.",
+				"and help. A key that nobody has described has no type. "
+				"`from` is `engine` for one that only the engine knows.",
 		.parms = {
 			{ .name = "name",
 				.help = "the classname, like `light`",

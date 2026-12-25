@@ -154,6 +154,8 @@ class CliTest(Sk4Test):
             (["file"], "file read"),
             (["file", "read"], "usage: sk4 file read <path>"),
             (["project", "run"], "--headless"),
+            (["batch"], "usage: sk4 batch"),
+            (["describe"], "usage: sk4 describe"),
         ):
             run = self.start(*words, "--help", data=False)
             self.assertEqual((run.returncode, run.stderr), (DONE, ""))

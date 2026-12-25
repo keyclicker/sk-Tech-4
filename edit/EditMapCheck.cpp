@@ -219,6 +219,7 @@ bool EditFinding_IsError( const editFinding_t &finding ) {
 		"dead-target",
 		"duplicate-key",
 		"duplicate-side",
+		"missing-asset",
 		"no-material",
 		"unknown-class",
 		"unused-side",

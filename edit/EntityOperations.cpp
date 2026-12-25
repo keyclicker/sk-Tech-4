@@ -72,7 +72,12 @@ static editResult_t<idJson> EntityFind(
 
 		idJson list = idJson::Array();
 		for ( size_t i = 0; i < CountWithin( parms, found.size() ); i++ ) {
-			list.Append( Summary( *map, found[i] ) );
+			idJson entity = Summary( *map, found[i] );
+			if ( parms.Has( "key" ) ) {
+				entity.Set(
+					"value", map->Value( found[i], parms.GetString( "key" ) ) );
+			}
+			list.Append( std::move( entity ) );
 		}
 		return idJson::Object( {
 			{ "total", found.size() },
@@ -374,7 +379,9 @@ void Entity_AddOperations( idEditOperationTable &table ) {
 		.parms = { MapParm(),
 			{ .name = "class", .help = "a pattern, like `light*`" },
 			{ .name = "name", .help = "a pattern" },
-			{ .name = "key", .help = "a key that they have, like `target0`" },
+			{ .name = "key",
+				.help = "a key that they have, like `target0`. The answer has "
+						"its `value`" },
 			{ .name = "value",
 				.help = "a pattern for the value of `key`, or of any key if "
 						"there is none" },

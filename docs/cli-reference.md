@@ -167,7 +167,8 @@ Changes files.
 
 What can be set on an entity of a class: the keys of its entityDef and of those
 it inherits from, with their types and help. A key that nobody has described has
-no type. Needs the files of the engine.
+no type. `from` is `engine` for one that only the engine knows. Needs the files
+of the engine.
 
 - `name` (string, required): the classname, like `light`
 
@@ -257,7 +258,8 @@ files of the engine.
 - `map` (string, required): like `game/a`, which is `maps/game/a.map`
 - `--class` (string): a pattern, like `light*`
 - `--name` (string): a pattern
-- `--key` (string): a key that they have, like `target0`
+- `--key` (string): a key that they have, like `target0`. The answer has its
+  `value`
 - `--value` (string): a pattern for the value of `key`, or of any key if there
   is none
 - `--min` (vector): the lowest corner of a box that they touch, in the world
@@ -436,6 +438,10 @@ engine. Changes files.
 - `--max` (vector): the highest corner of the box
 - `--points` (list of vector): the corners instead of a box, 4 to 64 in any
   order. On a command line one `--points "x y z"` for each
+- `--texture` (list of vector): the matrix from places on a side to the texture,
+  two rows of three numbers: a scale and a shear, and a shift. `"0.015625 0 0"
+  "0 0.015625 0"` repeats it every 64 units, as a new brush does. An option for
+  each row on a command line
 - `--entity` (string, default `"#0"`): the entity that it is for, the world if
   there is none
 
@@ -453,8 +459,8 @@ Needs the files of the engine. Changes files.
 - `--material` (string): the new one
 - `--texture` (list of vector): the matrix from places on a side to the texture,
   two rows of three numbers: a scale and a shear, and a shift. `"0.015625 0 0"
-  "0 0.015625 0"` repeats it every 64 units. An option for each row on a command
-  line
+  "0 0.015625 0"` repeats it every 64 units, as a new brush does. An option for
+  each row on a command line
 - `--side` (integer): only this side of a brush, as `brush.get` numbers them.
   All of them if there is none
 
@@ -614,7 +620,10 @@ named is let go, the view stays.
 - `--forward` (number, default `0`): from -1, back, to 1
 - `--right` (number, default `0`): from -1, left, to 1
 - `--up` (number, default `0`): jump with 1, crouch with -1
-- `--at` (string): look at the middle of this entity, once
+- `--at` (string): look at the screen of this entity, or at the middle of one
+  without, once
+- `--toward` (vector): look at this place, once. With `forward` the player walks
+  there
 - `--yaw` (number): look in this direction, 0 is along x and 90 along y
 - `--pitch` (number): look up, below 0, or down, above it
 - `--attack` (boolean, default `false`): fire, or press what is in front on a
@@ -641,7 +650,8 @@ fit.
 ## `game.get`
 
 Show the state of an entity: place, health, what a door, a light, a mover or the
-player does, animations, variables of its script, spawn arguments.
+player does, animations, variables of its script, spawn arguments. `screens` is
+where its GUIs are.
 
 - `entity` (string, required): the name of an entity, or `player`
 - `--physics` (boolean, default `false`): its bodies too

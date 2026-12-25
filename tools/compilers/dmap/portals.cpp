@@ -673,7 +673,9 @@ static side_t *FindSideForPortal( uPortal_t *p ) {
 						continue;
 					}
 					common->Warning(
-						"brush has multiple area portal sides at %s",
+						"Entity %i, Brush %i: brush has multiple area portal "
+						"sides at %s",
+						orig->entitynum, orig->brushnum,
 						s2->visibleHull->GetCenter().ToString() );
 					delete s2->visibleHull;
 					s2->visibleHull = nullptr;

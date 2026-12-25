@@ -92,7 +92,7 @@ class DeclTest(Sk4Test):
         project = self.create()
         self.write(project, "def/mine.def", """\
 entityDef mine_base {
-    "spawnclass"            "idLight"
+    "spawnclass"            "idMover"
     "editor_color"          "0 1 0"
     "editor_usage2"         "in three."
     "editor_usage"          "A text"
@@ -113,11 +113,18 @@ entityDef mine {
         self.assertEqual(mine["keys"], [
             {"key": "delay", "type": "number", "help": "seconds",
              "value": "2", "from": "mine"},
-            {"key": "spawnclass", "value": "idLight", "from": "mine_base"},
+            {"key": "spawnclass", "value": "idMover", "from": "mine_base"},
             {"key": "snd_on", "type": "sound", "help": "when it goes on",
              "from": "mine_base"},
         ])
         self.error(FAILED, "class", "show", "nix")
+
+        # keys that only the engine knows
+        light = {key["key"]: key for key in
+                 self.result("class", "show", "light")["keys"]}
+        self.assertEqual((light["light_radius"]["type"],
+                          light["light_radius"]["from"]), ("vector", "engine"))
+        self.assertEqual(light["spawnclass"]["from"], "light")
 
     # ------------------------------------------------------------ checking
 
@@ -131,7 +138,8 @@ entityDef mine {
                            ("particle", "test_smoke"), ("fx", "test_fx"),
                            ("articulatedFigure", "cart")):
             self.assertEqual(check(kind, name), {
-                "valid": True, "problems": [], "damaged": [], "notParsed": []})
+                "valid": True, "problems": [], "damaged": [], "notParsed": [],
+                "missing": []})
 
         broken = check("material", "test/syntax_error")
         self.assertFalse(broken["valid"])
@@ -180,6 +188,31 @@ mine/broken
             self.error(FAILED, "decl", "check", "--file", "default.cfg")
             ["code"], "not-found")
         self.error(CALLED_WRONG, "decl", "check", "--name", "mine/broken")
+
+    def test_check_missing(self):
+        """What a decl uses and nobody has made is told, but no mistake."""
+        project = self.create()
+        self.write(project, "materials/mine.mtr", """\
+mine/wall
+{
+    qer_editorimage textures/mine/editor.tga
+    diffusemap      textures/mine/wall.tga
+}
+""")
+        self.write(project, "def/mine.def", """\
+entityDef mine
+{
+    "model"     "models/mine/box.ase"
+    "mtr_wall"  "mine/wall"
+}
+""")
+        result = self.result("decl", "check", cwd=project)
+        self.assertTrue(result["valid"])
+        self.assertCountEqual(result["missing"], [
+            {"type": "image", "name": "textures/mine/wall",
+             "usedBy": "mine/wall"},
+            {"type": "file", "name": "models/mine/box.ase", "usedBy": "mine"},
+        ])
 
     def test_check_unsaved(self):
         """The engine started before the change and gets the new text."""

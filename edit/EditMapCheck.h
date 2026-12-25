@@ -55,6 +55,8 @@ using editMaterialTest_t = std::function<bool( const std::string & )>;
 //   open-brush      a side is missing
 //   empty-brush     nothing is inside
 //   bad-patch       an even number of rows or columns, or less than 3
+// Whoever has the assets of the game adds one more:
+//   missing-asset   what a key or a material uses isn't there
 std::vector<editFinding_t> EditMap_Check( const idEditMap &map,
 	const editClassTest_t                                 &isClass = {},
 	const editMaterialTest_t                              &isMaterial = {} );
