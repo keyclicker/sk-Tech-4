@@ -231,8 +231,8 @@ const WGPUTextureFormat SCENE_COLOR_FORMAT = WGPUTextureFormat_RGBA8Unorm;
 const WGPUTextureFormat SCENE_DEPTH_FORMAT =
 	WGPUTextureFormat_Depth24PlusStencil8;
 
-texture_t CreateTexture(
-	int width, int height, WGPUTextureFormat format, WGPUTextureUsage usage );
+texture_t CreateTexture( int width, int height, WGPUTextureFormat format,
+	WGPUTextureUsage usage, int samples = 1 );
 
 // The GPU may still use it in the open commands.
 void FreeTexture( texture_t &texture );
@@ -378,6 +378,7 @@ struct pipelineKey_t {
 	vertexLayout_t layout = vertexLayout_t::NONE;
 	target_t       target = target_t::SCENE;
 	bool           mirror = false; // swaps the sides of a volume
+	int            samples = 1;    // of each pixel of the target
 
 	bool operator==( const pipelineKey_t & ) const = default;
 };
@@ -517,10 +518,12 @@ private:
 	// What a frame is drawn to
 	struct targets_t {
 		texture_t       color;
+		texture_t       samples; // of color, if there are several in a pixel
 		texture_t       depth;
 		WGPUTextureView depthOnly = nullptr; // without the stencil
 		texture_t       filtered;            // made when it is needed
-		bool            filterable = false;  // allows FilterScene
+		int             numSamples = 1;
+		bool            filterable = false; // allows FilterScene
 	};
 
 	static void FreeTargets( targets_t &targets );

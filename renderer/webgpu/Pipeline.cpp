@@ -469,7 +469,7 @@ struct pipelineHash_t {
 			key.depthTest | key.lines << 1 | key.mirror << 2
 				| static_cast<int>( key.stencil ) << 4
 				| static_cast<int>( key.layout ) << 8
-				| static_cast<int>( key.target ) << 12,
+				| static_cast<int>( key.target ) << 12 | key.samples << 16,
 		};
 		return HashBytes( members, sizeof( members ) );
 	}
@@ -548,6 +548,7 @@ static WGPURenderPipeline CreatePipeline(
 		: WGPUPrimitiveTopology_TriangleList;
 	descriptor.primitive.frontFace = WGPUFrontFace_CW;
 	descriptor.primitive.cullMode = key.cull;
+	descriptor.multisample.count = key.samples;
 
 	WGPUDepthStencilState depth = WGPU_DEPTH_STENCIL_STATE_INIT;
 	if ( key.target == target_t::SCENE ) {
