@@ -73,6 +73,7 @@ if( EMSCRIPTEN )
 endif()
 
 target_sources( sktech4-editor PRIVATE
+	EditorProcessJobs.cpp
 	EditorScript.cpp
 	main.cpp
 

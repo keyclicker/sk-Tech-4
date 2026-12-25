@@ -6,6 +6,7 @@ html, body {
 	overflow: hidden;
 	background: #121615;
 	color: #e4e7e2;
+	font: 1rem/1.5 system-ui, sans-serif;
 }
 
 canvas {
@@ -26,7 +27,6 @@ canvas {
 	margin: auto;
 	width: min(32rem, 90%);
 	height: fit-content;
-	font: 1rem/1.5 system-ui, sans-serif;
 }
 
 #title {
@@ -39,6 +39,14 @@ canvas {
 	margin: 0.5rem 0 1.25rem;
 	white-space: pre-line;
 	overflow-wrap: anywhere;
+}
+
+#game {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	border: 0;
 }
 
 #banner {

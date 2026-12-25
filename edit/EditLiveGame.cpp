@@ -2,6 +2,7 @@
 
 #include "precompiled.h"
 
+#include "EditGame.h"
 #include "EditLiveGame.h"
 
 namespace fs = std::filesystem;
@@ -89,7 +90,7 @@ editResult_t<std::unique_ptr<idEditLiveGame>> idEditLiveGame::Start(
 
 	set( GameVariables( setup ) );
 	if ( !setup.map.empty() ) {
-		command.insert( command.end(), { "+map", setup.map } );
+		command.append_range( EditGame_MapArguments( setup.map ) );
 	}
 
 	// The last one of a name counts. They are set twice, before the engine

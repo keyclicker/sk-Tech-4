@@ -3,6 +3,7 @@
 
 import createEditor from "./sktech4-editor.mjs";
 import { ServerFiles } from "./files.js";
+import { Jobs } from "./jobs.js";
 import { Session, TakenError } from "./session.js";
 
 const $ = ( id ) => document.getElementById( id );
@@ -11,6 +12,7 @@ const map = new URLSearchParams( location.search ).get( "map" ) ?? "";
 const session = new Session;
 const log = [];
 let isOver = false;
+let jobs = null;
 
 function show( title, text = "" ) {
 	$( "message" ).hidden = false;
@@ -21,6 +23,7 @@ function show( title, text = "" ) {
 // Nothing goes on after that
 function end( title, text ) {
 	isOver = true;
+	jobs?.stop();
 	$( "canvas" ).hidden = true;
 	$( "banner" ).hidden = true;
 	$( "again" ).hidden = false;
@@ -94,7 +97,8 @@ function followServer( files ) {
 // Closing a page is so easy that it has to ask, and it may just vanish
 function followEditor( editor ) {
 	addEventListener( "beforeunload", ( event ) => {
-		if ( !isOver && editor._Editor_HasUnsaved() ) {
+		// ctrl-w is a step forward while crouching
+		if ( !isOver && ( editor._Editor_HasUnsaved() || jobs.isPlaying ) ) {
 			event.preventDefault();
 		}
 	} );
@@ -162,6 +166,7 @@ async function start() {
 	if ( isOver ) {
 		return;
 	}
+	jobs = editor.jobs = new Jobs( session, files, $( "canvas" ) );
 	files.mount( editor.FS );
 	$( "message" ).hidden = true;
 	editor.callMain( map ? [ map ] : [] );

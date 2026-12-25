@@ -7,7 +7,7 @@
 //   --address <127.0.0.1> another one needs the token that is printed
 //   --origin <https://…>  what a proxy in front of us shows to browsers
 //   --tools <folder>      the build with sk4, build/linux-release
-//   --page <folder>       the page, build/web-release/editor-www
+//   --pages <folder>      the build of the web, build/web-release
 //
 // A browser gives WebGPU only to https:// and to this machine itself. From
 // another one use a tunnel, `ssh -L 8090:localhost:8090 <host>`, or a proxy.
@@ -61,15 +61,17 @@ const { values, positionals } = parseArgs( {
 		address: { type: "string", default: "127.0.0.1" },
 		origin: { type: "string" },
 		tools: { type: "string", default: join( BUILD, "linux-release" ) },
-		page: { type: "string", default: join( BUILD, "web-release/editor-www" ) },
+		pages: { type: "string", default: join( BUILD, "web-release" ) },
 	},
 } );
 
 const sk4 = join( resolve( values.tools ), "sk4" );
+const page = join( resolve( values.pages ), "editor-www" );
+const engine = join( resolve( values.pages ), "www" );
 for ( const [ file, how ] of [
 	[ sk4, "build the preset linux-release, or use --tools" ],
-	[ join( values.page, "index.html" ),
-		"build the preset web-release, or use --page" ],
+	...[ page, engine ].map( ( folder ) => [ join( folder, "index.html" ),
+		"build the preset web-release, or use --pages" ] ),
 ] ) {
 	if ( !existsSync( file ) ) {
 		fail( `There is no ${ file }: ${ how }` );
@@ -82,7 +84,9 @@ const { data, project } =
 const server = await EditorServer.start( {
 	data,
 	project,
-	page: resolve( values.page ),
+	page,
+	engine,
+	sk4,
 	address: values.address,
 	port: Number( values.port ),
 	origin: values.origin,
@@ -94,4 +98,12 @@ for ( const [ name, { outside } ] of Object.entries( server.folders ) ) {
 			+ `${ name }/${ path }` );
 	}
 }
+// a compiler that is running goes with us
+for ( const signal of [ "SIGINT", "SIGTERM", "SIGHUP" ] ) {
+	process.on( signal, () => {
+		server.close();
+		process.exit();
+	} );
+}
+
 console.log( `${ project.name } on ${ server.url }` );

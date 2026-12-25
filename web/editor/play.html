@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>The game</title>
+	<link rel="stylesheet" href="style.css">
+	<link rel="stylesheet" href="play.css">
+	<script type="module" src="play.js"></script>
+</head>
+<body>
+	<canvas id="canvas"></canvas>
+	<div id="message" role="status">
+		<h1 id="title">Starting the game</h1>
+	</div>
+
+	<!-- over the canvas while the browser has the mouse -->
+	<button id="capture" hidden>
+		<b>Click to take control</b>
+		<span>Esc gives you the mouse back</span>
+	</button>
+	<button id="leave">Back to the editor</button>
+</body>
+</html>

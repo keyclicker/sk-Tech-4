@@ -18,6 +18,9 @@ import { Robot } from "./robot.mjs";
 const TESTS = join( import.meta.dirname, ".." );
 const [ www, pictures ] = process.argv.slice( 2 );
 
+// the server has the native programs, the page only has a test
+const sk4 = join( www, "../../linux-release/sk4" );
+
 const folder = mkdtempSync( join( tmpdir(), "sktech4-" ) );
 process.on( "exit", () => rmSync( folder, { recursive: true } ) );
 const project = join( folder, "studio" );
@@ -27,6 +30,8 @@ const settings = {
 	data: join( TESTS, "data" ),
 	project: { path: project, content: "studio" },
 	page: www,
+	engine: join( www, "../www" ),
+	sk4,
 	address: "127.0.0.1",
 	port: 0,
 };
@@ -147,6 +152,42 @@ async function save() {
 	check( !readMap().includes( '"studio_door"' ), "unless one says so" );
 }
 
+// F7 compiles, F5 plays
+async function play() {
+	if ( !existsSync( sk4 ) ) {
+		console.log( "no sk4 in build/linux-release, nothing is compiled" );
+		return;
+	}
+
+	const { page } = robot;
+	await robot.press( "F7" );
+	await robot.see( "label", "Compiling is done" );
+	check( existsSync( mapFile.replace( ".map", ".proc" ) ), "it compiles" );
+
+	await robot.press( "F5" );
+	const game = page.frameLocator( "#game" );
+	const inGame = ( test ) => page.waitForFunction( test, null,
+		{ timeout: 60_000 } );
+	await inGame( () => document.getElementById( "game" )
+		?.contentDocument.pointerLockElement );
+	await page.waitForTimeout( 1000 );
+	const before = await page.screenshot();
+	await page.mouse.move( 900, 400, { steps: 8 } );
+	await robot.settle();
+	await robot.takePicture( "play" );
+	check( !before.equals( await page.screenshot() ), "the level is played" );
+
+	// as Esc of the browser does, which a robot can't press
+	await page.evaluate( () => document.getElementById( "game" )
+		.contentDocument.exitPointerLock() );
+	await game.locator( "#capture" ).waitFor();
+	await robot.takePicture( "pause" );
+	await game.locator( "#leave" ).click();
+	await robot.see( "label", "Playing is done" );
+	check( await page.locator( "#game" ).count() === 0,
+		"the editor is back after it" );
+}
+
 async function recover() {
 	await removeAll( "light" );
 	const copy = join( project, ".sk4/unsaved/index.json" );
@@ -210,6 +251,7 @@ async function reconnect() {
 let failed = false;
 try {
 	await look();
+	await play();
 	await save();
 	await recover();
 	await share();

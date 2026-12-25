@@ -61,7 +61,7 @@ public:
 	// something new to see
 	bool Rest( double now );
 	double NextRest() const; // when it wants to be called
-	bool HasJob() const { return jobs.IsRunning(); }
+	bool HasJob() const { return jobs->IsRunning(); }
 
 	// Draw the viewports whose picture is another one now
 	struct picture_t {
@@ -129,7 +129,8 @@ private:
 	idEditorTexture   texture;
 	idEditorPatch     patch;
 	idEditorProblems  problems;
-	idEditorJobs      jobs;
+
+	std::unique_ptr<idEditorJobs> jobs;
 
 	int                followedSelection = -1;
 	idEditorTool       tool;
@@ -268,8 +269,7 @@ private:
 	void DescribeConflict( idKit &ui );
 	void DescribeQuestion( idKit &ui );
 
-	bool StartJob(
-		const std::string &name, std::vector<std::string> arguments );
+	bool StartJob( const std::string &name, editorJobKind_t kind );
 	bool FollowJob();
 	void Compile( bool andRun );
 	void RunGame();

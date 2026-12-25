@@ -396,11 +396,11 @@ EM_BOOL idToolkitWindowWeb::OnKey(
 		return false;
 	}
 
-	// The browser's own: reload, full screen, its tools, its tabs. And a paste,
-	// which it answers with an event of its own
+	// The browser's own: reload with ctrl, full screen, its tools, its tabs.
+	// And a paste, which it answers with an event of its own
 	const bool command = modifiers & KIT_CTRL;
 	const bool shift = modifiers & KIT_SHIFT;
-	if ( key == KIT_KEY_F1 + 4 || key == KIT_KEY_F1 + 10 || key == KIT_KEY_F12
+	if ( key == KIT_KEY_F1 + 10 || key == KIT_KEY_F12
 		|| ( command
 			&& ( key == 'V' || key == 'R' || key == 'T' || key == 'W'
 				|| key == 'N' || key == 'L'

@@ -1,0 +1,32 @@
+/* The game in a frame over the editor, with what style.css has */
+
+#capture {
+	position: fixed;
+	inset: 0;
+	margin: auto;
+	width: fit-content;
+	height: fit-content;
+	padding: 1rem 1.5rem;
+	background: #121615e0;
+	color: #e4e7e2;
+	cursor: pointer;
+}
+
+/* the whole canvas is the button */
+#capture::before {
+	content: "";
+	position: fixed;
+	inset: 0;
+}
+
+#capture span {
+	display: block;
+	font-size: 0.875rem;
+}
+
+#leave {
+	position: fixed;
+	top: 0.75rem;
+	right: 0.75rem;
+	z-index: 1;
+}

@@ -33,8 +33,7 @@ idEditor::idEditor(
 	  inspector( session, StepMaker() ),
 	  texture( session, StepMaker() ),
 	  patch( StepMaker() ),
-	  jobs( session.GetSettings().programs,
-		  session.GetSettings().project / idEditProject::LOCAL_FOLDER ),
+	  jobs( idEditorJobs::Make( session ) ),
 	  tool( session ) {
 	HostDevice_Share( device );
 	ResetAreas();
@@ -816,7 +815,7 @@ void idEditor::DescribeMenus( idKit &ui ) {
 		const auto add = [&]( std::string_view label, std::string_view shortcut,
 							 std::function<void()> function ) {
 			if ( KitMenuItem( ui, label, { .shortcut = shortcut },
-					 { .disabled = jobs.IsRunning() } ) ) {
+					 { .disabled = jobs->IsRunning() } ) ) {
 				soon.push_back( std::move( function ) );
 			}
 		};

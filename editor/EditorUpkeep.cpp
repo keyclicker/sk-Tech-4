@@ -46,7 +46,7 @@ bool idEditor::Rest( double now ) {
 	}
 
 	bool isNew = false;
-	if ( jobs.IsRunning() && now >= nextPoll ) {
+	if ( jobs->IsRunning() && now >= nextPoll ) {
 		nextPoll = now + POLL_AFTER;
 		isNew |= FollowJob();
 	}
@@ -79,7 +79,7 @@ double idEditor::NextRest() const {
 		return NEVER;
 	}
 	const double next = std::min( nextLook, nextCopy );
-	return jobs.IsRunning() ? std::min( next, nextPoll ) : next;
+	return jobs->IsRunning() ? std::min( next, nextPoll ) : next;
 }
 
 /*
@@ -254,8 +254,7 @@ void idEditor::Quit() {
 ==============================================================================
 */
 
-bool idEditor::StartJob(
-	const std::string &name, std::vector<std::string> arguments ) {
+bool idEditor::StartJob( const std::string &name, editorJobKind_t kind ) {
 	if ( session.GetSettings().project.empty() ) {
 		Fail( { .code = EDIT_NO_PROJECT,
 			.message = "this needs a project",
@@ -267,11 +266,8 @@ bool idEditor::StartJob(
 		return false;
 	}
 
-	arguments.append_range( std::vector<std::string>{ "--project",
-		session.GetSettings().project.string(), "--data",
-		session.GetSettings().data.string() } );
-	if ( !jobs.Start( { name, std::move( arguments ) } ) ) {
-		Fail( { .code = EDIT_FILE_ERROR, .message = jobs.Error() } );
+	if ( !jobs->Start( { name, kind, level->Path() } ) ) {
+		Fail( { .code = EDIT_FILE_ERROR, .message = jobs->Error() } );
 		return false;
 	}
 	Say( name );
@@ -280,12 +276,11 @@ bool idEditor::StartJob(
 }
 
 void idEditor::Compile( bool andRun ) {
-	runsAfter =
-		StartJob( "Compiling", { "map", "compile", level->Path() } ) && andRun;
+	runsAfter = StartJob( "Compiling", editorJobKind_t::COMPILE ) && andRun;
 }
 
 void idEditor::RunGame() {
-	StartJob( "Playing", { "project", "run", "--map", level->Path() } );
+	StartJob( "Playing", editorJobKind_t::PLAY );
 }
 
 void idEditor::CheckLevel() {
@@ -296,7 +291,7 @@ void idEditor::CheckLevel() {
 
 // true if it is over
 bool idEditor::FollowJob() {
-	const auto end = jobs.Poll();
+	const auto end = jobs->Poll();
 	if ( !end ) {
 		return true; // what it says is another thing now
 	}
@@ -325,15 +320,15 @@ bool idEditor::FollowJob() {
 }
 
 void idEditor::DescribeJob( idKit &ui ) {
-	if ( !jobs.IsRunning() ) {
+	if ( !jobs->IsRunning() ) {
 		return;
 	}
-	KitLabel( ui, ui.Keep( jobs.Progress() ),
+	KitLabel( ui, ui.Keep( jobs->Progress() ),
 		{ .key = "Progress", .tone = kitTone_t::MUTED } );
 	if ( KitButton( ui, "Stop" ) ) {
 		soon.emplace_back( [this] {
-			const std::string name = jobs.Job().name;
-			jobs.Stop();
+			const std::string name = jobs->Job().name;
+			jobs->Stop();
 			runsAfter = false;
 			Say( name + " was stopped" );
 		} );

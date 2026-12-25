@@ -20,6 +20,15 @@ import { Session } from "../../web/server/session.mjs";
 const TESTS = join( import.meta.dirname, ".." );
 const SECRET = "nobody may read this";
 
+// Tells how it was started, and takes its time for one map
+const SK4 = `#!/bin/sh
+echo "working" >&2
+case "$3" in
+	*slow*) echo $$ > "$5/pid"; sleep 60 ;;
+esac
+printf '%s|' "$@"
+`;
+
 let folder, project, data, server;
 
 // `server` with other settings
@@ -27,6 +36,8 @@ const start = ( settings ) => EditorServer.start( {
 	data,
 	project: { path: project, content: "studio" },
 	page: join( TESTS, "../web/editor" ),
+	engine: join( TESTS, "../web/page" ),
+	sk4: join( folder, "sk4" ),
 	address: "127.0.0.1",
 	port: 0,
 	...settings,
@@ -40,6 +51,7 @@ before( async () => {
 	await cp( join( TESTS, "editor/studio" ), project, { recursive: true } );
 	await cp( join( TESTS, "data" ), data, { recursive: true } );
 
+	await writeFile( join( folder, "sk4" ), SK4, { mode: 0o755 } );
 	await writeFile( join( folder, "secret.txt" ), SECRET );
 	await writeFile( join( project, "secret.txt" ), SECRET );
 	await writeFile( join( data, "base/doomkey" ), SECRET );
@@ -634,6 +646,71 @@ test( "a page hears what others do to the files", async () => {
 	await rm( inProject( path ) );
 	assert.deepEqual( ( await page.hear( "files" ) ).removed, [ path ] );
 	await page.close();
+} );
+
+/*
+ * Jobs
+ */
+
+const job = ( question, session = ME, options ) =>
+	ask( `/api/jobs?session=${ session }`,
+		{ method: "POST", body: JSON.stringify( question ), ...options } );
+
+test( "a map is compiled by sk4", async () => {
+	await take( ME, { insists: true } );
+	for ( const map of [ "maps/studio.map", "maps/a b/$(id);`id`&.map" ] ) {
+		const { status, text } = await job( { kind: "compile", map } );
+		assert.equal( status, 200 );
+		assert.equal( text, "working\n" + [ "map", "compile", map,
+			"--project", project, "--data", data, "" ].join( "|" ) );
+	}
+} );
+
+test( "nothing else is started", async () => {
+	await take( ME, { insists: true } );
+	for ( const question of [
+		{}, { kind: "compile" }, { kind: "run", map: "maps/a.map" },
+		{ kind: "constructor", map: "maps/a.map" },
+		{ kind: "compile", map: "--help" }, { kind: "compile", map: "a.map" },
+		{ kind: "compile", map: "maps/../../a.map" },
+		{ kind: "compile", map: "/maps/a.map" },
+		{ kind: "compile", map: "maps/a.txt" },
+		{ kind: "compile", map: "maps/a\n.map" },
+		{ kind: "compile", map: [ "maps/a.map" ] },
+	] ) {
+		const { status } = await job( question );
+		assert.equal( status, 400, JSON.stringify( question ) );
+	}
+
+	const good = { kind: "compile", map: "maps/a.map" };
+	assert.equal( ( await job( good, OTHER ) ).status, 410 );
+	assert.equal( ( await job( good, ME,
+		{ headers: { Origin: "http://evil.example" } } ) ).status, 403 );
+	assert.equal( ( await ask( `/api/jobs?session=${ ME }` ) ).status, 404 );
+} );
+
+test( "a job ends when nobody waits for it", async () => {
+	await take( ME, { insists: true } );
+	const { port } = server.access;
+	const slow = { kind: "compile", map: "maps/slow.map" };
+	const abort = new AbortController;
+	const answer = await fetch(
+		`http://127.0.0.1:${ port }/api/jobs?session=${ ME }`, {
+			method: "POST", body: JSON.stringify( slow ), signal: abort.signal,
+			headers: { Origin: `http://127.0.0.1:${ port }` } } );
+	const { value } = await answer.body.getReader().read();
+	assert.equal( Buffer.from( value ).toString(), "working\n" );
+	assert.equal( ( await job( slow ) ).status, 409, "one at a time" );
+
+	const pause = () => new Promise( ( done ) => setTimeout( done, 300 ) );
+	await pause();
+	const pid = Number( await contentOf( "pid" ) );
+	process.kill( pid, 0 );
+	abort.abort();
+	await pause();
+	assert.throws( () => process.kill( pid, 0 ), { code: "ESRCH" } );
+	const { status } = await job( { kind: "compile", map: "maps/a.map" } );
+	assert.equal( status, 200 );
 } );
 
 /*

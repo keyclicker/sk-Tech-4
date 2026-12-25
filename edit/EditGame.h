@@ -25,6 +25,10 @@
 editResult_t<std::vector<std::string>> EditGame_Command(
 	idEditSession &session, const char *program );
 
+// What starts it on a map, which may be `game/a` as in the console or a file,
+// `maps/game/a.map`
+std::vector<std::string> EditGame_MapArguments( std::string_view map );
+
 // true for a line that says nothing to anybody else
 using editReadLine_t = std::function<bool( std::string_view line )>;
 

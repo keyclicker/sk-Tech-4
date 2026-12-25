@@ -216,9 +216,9 @@ view menu. An editor that nobody touches does nothing.
 
 ## Compile and run
 
-`sk4 map compile` and `sk4 project run` in a process of their own, with JSON as
-the answer. The window goes on, shows that something runs and puts the problems
-into their panel. The compiler reads files, so the map is saved before.
+`idEditorJobs`: `sk4 map compile` and `sk4 project run` in a process of their own,
+with JSON as the answer. The window goes on, shows that something runs and puts the
+problems into their panel. The compiler reads files, so the map is saved before.
 
 ## How fast
 
@@ -284,6 +284,9 @@ the same editor from the same code, compiled to WebAssembly.
  |                                |  saves  |                           |
  | web/editor/session.js          | <------ | one page at a time, what  |
  |                                |  events | others change             |
+ | web/editor/jobs.js             | <-----> | sk4 map compile           |
+ |   play.html, in a frame: the   |  a job  |                           |
+ |   engine of the web build      |         |                           |
  +--------------------------------+         +---------------------------+
 ```
 
@@ -306,9 +309,18 @@ the same editor from the same code, compiled to WebAssembly.
 - **One page at a time** has a project. The next one is told since when, and can take
   over: the first one can't save from then on (decision 134). If the server goes
   away the page says so and goes on when it is back.
+- **Compile.** The server starts `sk4 map compile` and sends what it prints as it
+  comes. The answer of the request is the job: if the page goes away or presses
+  Stop, the compiler is killed. The check of a map is the same operation in the
+  page itself, which sees what isn't saved.
+- **Play** opens the engine of the web build in a frame over the editor, with the
+  arguments that `sk4 project run` would give, and the blocks of files that the
+  editor has already (decision 135). Its saves and settings stay in the browser.
+  Esc frees the mouse and shows the way back to the editor.
 - **Flying** and every other drag with the camera takes the mouse with the pointer
   lock of the browser, so it doesn't end at the screen: `idKitPlatform::HoldMouse`.
-- **Keys** of the browser stay with it: reload, full screen, its tabs and tools.
+- **Keys** of the browser stay with it: its tabs, its tools, full screen, and
+  Ctrl+R to reload. F5 plays, as in a window.
 
 With `game/demo_mars_city1`, on the reference machine with the browser on it:
 
@@ -317,10 +329,12 @@ With `game/demo_mars_city1`, on the reference machine with the browser on it:
 | The first start, 148 MB of the 461 MB of the demo | 5.6 s |
 | The next ones, nothing is loaded | 3.7 s |
 | The same in a window | 1.6 s |
+| From F5 until one plays, 6 s of it is the level | 7 s |
+| A frame while flying, at 1600x1000, median and 95 % | 16.6 ms, 18 ms |
 
 ### Who may use it
 
-The server reads and writes files, and later starts programs, so (decision 132):
+The server reads and writes files and starts programs, so (decision 132):
 
 - It listens on 127.0.0.1. For another `--address`, or behind a proxy with
   `--origin`, it makes a token and prints it in the address to open. A cookie has
@@ -336,6 +350,8 @@ The server reads and writes files, and later starts programs, so (decision 132):
   library and runs `autoexec.cfg` from the same content, so a page that could write
   any file could start any program. What a path really is, after all links, has to
   be such a file as well.
+- It starts `sk4` and nothing else, without a shell. A page chooses a line of a table,
+  which is `map compile` so far, and a map, whose path has to begin with `maps/`.
 - There is no encryption of its own. Browsers have WebGPU only for `https://` and
   for the machine itself, so from elsewhere it is a tunnel, `ssh -L
   8090:localhost:8090 <host>`, or a proxy with a certificate.

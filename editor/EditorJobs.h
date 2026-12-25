@@ -2,60 +2,67 @@
 
 #pragma once
 
-#include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
-#include <vector>
+#include <string_view>
 
-#include "../idlib/Json.h"
-#include "../sys/sys_process.h"
+#include "../edit/EditSession.h"
 
 /*
 ==============================================================================
 
     What takes long
 
-    An operation that somebody else does while the window goes on: `sk4`, in a
-    process of its own with files as the only thing in common. One at a time.
+    Something that another program does while the window goes on, with files as
+    the only thing in common. One at a time.
+
+    `sk4` does it on a desktop. In a page the server starts it, and the game is
+    another page.
 
 ==============================================================================
 */
 
+enum class editorJobKind_t {
+	COMPILE,
+	PLAY
+};
+
 struct editorJob_t {
-	std::string              name;      // for the user, `Compile`
-	std::vector<std::string> arguments; // of sk4
+	std::string     name; // for the user, `Compiling`
+	editorJobKind_t kind = editorJobKind_t::COMPILE;
+	std::string     map;
 };
 
 class idEditorJobs {
 public:
-	// The folder of sk4, and one for what it prints
-	idEditorJobs( std::filesystem::path programs, std::filesystem::path logs )
-		: programs( std::move( programs ) ), logs( std::move( logs ) ) {}
+	static std::unique_ptr<idEditorJobs> Make( idEditSession &session );
+
+	virtual ~idEditorJobs() = default;
 
 	// False if it can't be started, Error says why
-	bool Start( editorJob_t newJob );
-	void Stop();
+	virtual bool Start( editorJob_t newJob ) = 0;
+	virtual void Stop() = 0;
 
-	bool IsRunning() const { return process != nullptr; }
-	const editorJob_t &Job() const { return job; }
-	const std::string &Error() const { return error; }
+	virtual bool IsRunning() const = 0;
 	// the last thing that it has printed
-	std::string Progress() const;
+	virtual std::string Progress() const = 0;
 
-	// What sk4 has answered, once and when it is over. Null if it was no answer
+	// What the job has answered, as sk4 does, once and when it is over. Null if
+	// it was no answer
 	struct end_t {
 		editorJob_t job;
 		idJson      answer;
 	};
-	std::optional<end_t> Poll();
+	virtual std::optional<end_t> Poll() = 0;
 
-private:
-	std::filesystem::path         programs;
-	std::filesystem::path         logs;
-	editorJob_t                   job;
-	std::unique_ptr<idSysProcess> process;
-	std::string                   error;
+	const editorJob_t &Job() const { return job; }
+	const std::string &Error() const { return error; }
 
-	std::filesystem::path LogFile() const { return logs / "editor-job.log"; }
-	std::string LastLine( std::streamoff most ) const;
+protected:
+	editorJob_t job;
+	std::string error;
+
+	// of a line of the output, the answer of sk4 is none
+	static std::string ProgressOf( std::string_view line );
 };
