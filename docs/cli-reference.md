@@ -520,6 +520,46 @@ Needs the files of the engine. Changes files.
 - `--sides` (list of integer): only these sides of each brush, as `brush.get`
   numbers them. All of them if there are none
 
+## `brush.reshape`
+
+Move sides or corners of brushes, and control points of patches. A side goes
+along its normal and the others grow and shrink with it. A corner takes the
+edges along, and corners that come together become one. What would break a brush
+is refused. The sides of a brush get new numbers if a corner makes others of
+them. Needs the files of the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `brushes` (list of integer, required): their numbers in the entity, from 0.
+  Patches count as well
+- `--sides` (list of integer): only these sides of each brush, as `brush.get`
+  numbers them. All of them if there are none
+- `--points` (list of vector): instead of sides the places of corners and
+  control points, as `brush.get` and `patch.get` show them. All that are there
+  move: two for an edge
+- `--by` (vector, required): how far, in the world
+
+## `brush.clip`
+
+Cut brushes in two along a plane. Those that it misses stay as they are.
+`brushes` are the parts: the one behind the plane has the old number, the one in
+front of it a new one. Needs the files of the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `brushes` (list of integer, required): their numbers in the entity, from 0.
+  Patches count as well
+- `--normal` (vector, required): where the plane looks, in the world
+- `--through` (vector, required): a point of the plane
+- `--keep` (`both` or `behind` or `front`, default `"both"`): the parts that
+  stay
+- `--material` (string): for the sides where it was cut. They go on with the
+  side that looks most into their direction if there is none
+
 ## `brush.assign`
 
 Give brushes and patches to another entity. They stay where they are in the

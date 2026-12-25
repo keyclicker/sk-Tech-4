@@ -694,6 +694,17 @@ Passed over: the numbers of the first face as they are, which fit only faces tha
 look the same way; a projection for several faces, which stretches the image on
 those that are slanted.
 
+## 110. A corner of a brush is named by its place
+
+The file has planes and no corners, so a number for one would change with any
+other edit. `brush.reshape` takes places in the world: brushes that touch have
+the corner in common and move together, and so do the points of patches there.
+Planes are made again from the corners that moved, the others stay to the bit.
+What would be no convex brush any more is refused with the reason, and nothing
+is repaired behind the user's back.
+Passed over: numbers of corners; the hull of the new corners, as in some
+editors, which loses the corners that went inside without a word.
+
 ## 120. A texture on a new brush has two texels in a unit
 
 So an image of 256 texels covers 128 units and one of 64 covers 32, along each

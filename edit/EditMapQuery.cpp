@@ -7,6 +7,7 @@
 #include "EditFiles.h"
 #include "EditMapQuery.h"
 #include "EditReferences.h"
+#include "EditShape.h"
 
 /*
 ================
@@ -174,7 +175,8 @@ idBounds EditMap_PrimitiveBounds(
 	}
 
 	if ( const auto brush = EditMap_BrushInWorld( map, entity, primitive ) ) {
-		for ( const idFixedWinding &winding : EditBrush_Windings( *brush ) ) {
+		for ( const idFixedWinding &winding :
+			EditBrush_SharpWindings( *brush ) ) {
 			for ( int i = 0; i < winding.GetNumPoints(); i++ ) {
 				bounds.AddPoint( winding[i].ToVec3() );
 			}

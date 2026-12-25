@@ -59,6 +59,10 @@ JSON to a result or an error. They are in one table.
 - A side of a brush is an index in it, valid until the shape of the brush
   changes. `texture.*` works on sides and patches, with right and up as one sees
   a side from outside.
+- A corner of a brush and a control point of a patch are named by their place,
+  not by a number: brushes that touch have one in common, and `brush.reshape`
+  moves it for all of them. An edge is two places. What would leave a brush with
+  a dent, or with nothing in it, is refused, never repaired.
 - Places and directions are in the world, in parameters and in results, whatever
   the origin of the entity is. Only in the file brushes are relative to it.
 - A map is `game/a` or `maps/game/a.map`.

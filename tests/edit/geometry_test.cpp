@@ -1,11 +1,13 @@
 #include <algorithm>
 #include <map>
+#include <numeric>
 
 #include "../../edit/precompiled.h"
 
 #include "../../edit/EditHistory.h"
 #include "../../edit/EditMap.h"
 #include "../../edit/EditMapCheck.h"
+#include "../../edit/EditShape.h"
 #include "../../edit/EditTexture.h"
 #include "../Test.h"
 #include "MapCompare.h"
@@ -585,6 +587,180 @@ TEST( geometry, TextureOntoPatch ) {
 	}
 	EditTexture_Continue( patch, vec3_origin, source );
 	CHECK_NEAR( patch.points.back().st.x, 0.5, 1e-5 );
+}
+
+/*
+==============================================================================
+
+    Other shapes
+
+==============================================================================
+*/
+
+// of pyramids from the middle to each side
+static double VolumeOf( const editBrush_t &brush ) {
+	const editCorners_t corners = EditBrush_Corners( brush );
+	double              volume = 0.0;
+
+	for ( size_t i = 0; i < corners.sides.size(); i++ ) {
+		const std::vector<int> &side = corners.sides[i];
+		for ( size_t j = 2; j < side.size(); j++ ) {
+			volume += std::fabs( EditVector_Dot( corners.places[side[0]],
+						  EditVector_Cross( corners.places[side[j - 1]],
+							  corners.places[side[j]] ) ) )
+				/ 6.0;
+		}
+	}
+	return volume;
+}
+
+// around the origin, as VolumeOf wants it
+static editBrush_t Cube() {
+	return EditBrush_Box(
+		idBounds( idVec3( -32, -32, -32 ), idVec3( 32, 32, 32 ) ),
+		"textures/a" );
+}
+
+static int CornerAt( const editBrush_t &brush, const editVector_t &place ) {
+	return EditBrush_Corners( brush ).Find( place, 0.01 );
+}
+
+TEST( geometry, MoveCorners ) {
+	const editBrush_t cube = Cube();
+	const int         corner = CornerAt( cube, { 32, 32, 32 } );
+
+	// three sides are folded, and each half has the texture of the whole
+	const auto pulled =
+		EditBrush_MoveCorners( cube, vec3_origin, { corner }, { 8, 8, 8 } );
+	CHECK_EQ( pulled->sides.size(), 9 );
+	CHECK( CornerAt( *pulled, { 40, 40, 40 } ) != -1 );
+	CHECK_NEAR( VolumeOf( *pulled ), 64.0 * 64 * 64 + 3 * 8 * 64 * 64 / 3, 1 );
+
+	const auto pushed = EditBrush_MoveCorners(
+		cube, vec3_origin, { corner }, { -16, -16, -16 } );
+	CHECK_EQ( pushed->sides.size(), 9 );
+	CHECK( !EditBrush_MoveCorners(
+		cube, vec3_origin, { corner }, { -32, -32, -32 } ) );
+	CHECK( !EditBrush_MoveCorners(
+		cube, vec3_origin, { corner }, { 0, 0, -65 } ) );
+
+	// onto its neighbour: the side is a triangle, and nothing else is new
+	const auto joined =
+		EditBrush_MoveCorners( cube, vec3_origin, { corner }, { 0, 0, -64 } );
+	CHECK_EQ( EditBrush_Corners( *joined ).places.size(), 7 );
+
+	// an edge of the top goes down: a wedge with the sides it had
+	const std::vector<int> edge = { corner, CornerAt( cube, { 32, -32, 32 } ) };
+	const auto             ramp =
+		EditBrush_MoveCorners( cube, vec3_origin, edge, { 0, 0, -32 } );
+	CHECK_EQ( ramp->sides.size(), 6 );
+	CHECK_NEAR( VolumeOf( *ramp ), 64.0 * 64 * 48, 1 );
+	CHECK( ramp->sides[0].plane == cube.sides[0].plane );
+
+	const auto wedge =
+		EditBrush_MoveCorners( cube, vec3_origin, edge, { 0, 0, -64 } );
+	CHECK_EQ( wedge->sides.size(), 5 );
+
+	// all of them is a move, and none is nothing
+	std::vector<int> all( 8 );
+	std::iota( all.begin(), all.end(), 0 );
+	const auto moved =
+		EditBrush_MoveCorners( cube, vec3_origin, all, { 1.5, 2, 3 } );
+	CHECK_EQ( moved->sides.size(), 6 );
+	CHECK( CornerAt( *moved, { 33.5, 34, 35 } ) != -1 );
+}
+
+// Whatever comes out is a brush with the corners it should have
+// a ramp is as high as one made it, and not 64.008
+TEST( geometry, SharpWindings ) {
+	const editBrush_t box = EditBrush_Box(
+		idBounds( idVec3( 40, 24, 0 ), idVec3( 168, 104, 64 ) ), "a" );
+	const editCorners_t    corners = EditBrush_Corners( box );
+	const std::vector<int> edge = { corners.Find( { 40, 24, 64 }, 0.01 ),
+		corners.Find( { 40, 104, 64 }, 0.01 ) };
+	const auto             ramp =
+		EditBrush_MoveCorners( box, vec3_origin, edge, { 0, 0, -48 } );
+	CHECK( ramp.has_value() );
+
+	idBounds bounds;
+	bounds.Clear();
+	for ( const idFixedWinding &winding : EditBrush_SharpWindings( *ramp ) ) {
+		for ( int i = 0; i < winding.GetNumPoints(); i++ ) {
+			bounds.AddPoint( winding[i].ToVec3() );
+		}
+	}
+	CHECK( bounds == idBounds( idVec3( 40, 24, 0 ), idVec3( 168, 104, 64 ) ) );
+}
+
+TEST( geometry, MoveCornersAtRandom ) {
+	idRandom random( 7 );
+	int      numDone = 0;
+
+	editBrush_t brush = Cube();
+	for ( int i = 0; i < 3000; i++ ) {
+		const editCorners_t before = EditBrush_Corners( brush );
+		const int           corner = random.RandomInt( before.places.size() );
+		const auto number = [&] { return random.RandomInt( 33 ) - 16.0; };
+		const editVector_t by = { number(), number(), number() };
+
+		const auto moved =
+			EditBrush_MoveCorners( brush, vec3_origin, { corner }, by );
+		if ( !moved ) {
+			continue;
+		}
+		numDone++;
+		CHECK( EditBrush_Check( *moved ).empty() );
+
+		const editCorners_t after = EditBrush_Corners( *moved );
+		CHECK( after.places.size() <= before.places.size() );
+		for ( const editVector_t &place : after.places ) {
+			const editVector_t old =
+				EditVector_Add( place, EditVector_Multiply( by, -1.0 ) );
+			CHECK( before.Find( place, 0.1 ) != -1
+				|| before.Find( old, 0.1 ) == corner );
+		}
+		brush = after.places.size() > 6 && moved->sides.size() < 30 ? *moved
+																	: Cube();
+	}
+	CHECK( numDone > 500 );
+}
+
+TEST( geometry, MoveSides ) {
+	const editBrush_t cube = Cube();
+
+	// the second one is the top, and sideways is no way for it
+	const auto higher = EditBrush_MoveSides( cube, { 1 }, { 5, 0, 16 } );
+	CHECK_NEAR( VolumeOf( *higher ), 64.0 * 64 * 80, 1 );
+	CHECK( !EditBrush_MoveSides( cube, { 1 }, { 0, 0, -64 } ) );
+}
+
+TEST( geometry, Cut ) {
+	idRandom random( 5 );
+
+	for ( int i = 0; i < 300; i++ ) {
+		idVec3 normal( random.CRandomFloat(), random.CRandomFloat(),
+			random.CRandomFloat() );
+		normal.Normalize();
+		const idPlane     plane( normal, random.CRandomFloat() * 40.0f );
+		const editBrush_t cube = Cube();
+		if ( EditBrush_TestCut( cube, plane ) != editCut_t::CUT ) {
+			continue;
+		}
+
+		const auto behind = EditBrush_Cut( cube, vec3_origin, plane );
+		const auto front = EditBrush_Cut( cube, vec3_origin, -plane );
+		CHECK( behind && front );
+
+		const editCorners_t corners = EditBrush_Corners( *behind );
+		for ( const editVector_t &place : corners.places ) {
+			CHECK( EditVector_Dot( EditVector( normal ), place ) + plane[3]
+				< 0.01 );
+		}
+		CHECK( EditBrush_TestCut( *front, plane ) == editCut_t::FRONT );
+	}
+
+	const idPlane aside( 1, 0, 0, -32 );
+	CHECK( EditBrush_TestCut( Cube(), aside ) == editCut_t::BEHIND );
 }
 
 /*

@@ -7,6 +7,7 @@
 
 #include "EditMapChanges.h"
 #include "EditMapQuery.h"
+#include "EditShape.h"
 #include "EditTexture.h"
 #include "ListParms.h"
 #include "MapParms.h"
@@ -465,6 +466,294 @@ static editResult_t<idJson> BrushDuplicate(
 /*
 ==============================================================================
 
+    Other shapes
+
+==============================================================================
+*/
+
+/*
+================
+FromWorld
+
+Into the space of an entity
+================
+*/
+static editResult_t<idEditTransform> FromWorld(
+	const idEditMap &map, int entity ) {
+	const idEditTransform toWorld = map.ToWorld( entity );
+	if ( !toWorld.CanInvert() ) {
+		return EditFail( EDIT_INVALID_PARAMETER,
+			"the \"rotation\" of the entity is no rotation" );
+	}
+	return toWorld.Inverse();
+}
+
+/*
+================
+idPointMove
+
+Whatever has a corner or a control point at one of the places goes along
+================
+*/
+class idPointMove {
+public:
+	idPointMove( idEditMap &map, int entity, const idEditTransform &local,
+		const std::vector<idVec3> &points, const idVec3 &way )
+		: map( map ),
+		  entity( entity ),
+		  by( local.Direction( EditVector( way ) ) ) {
+		for ( const idVec3 &point : points ) {
+			places.push_back( local.Point( EditVector( point ) ) );
+		}
+		isFound.resize( places.size(), false );
+	}
+
+	editResult_t<void> Move( int primitive ) {
+		return map.IsPatch( entity, primitive ) ? MovePatch( primitive )
+												: MoveBrush( primitive );
+	}
+
+	// the first that nothing has, -1 if there is none
+	int FindLost() const {
+		const auto lost = std::ranges::find( isFound, false );
+		return lost == isFound.end()
+			? -1
+			: static_cast<int>( lost - isFound.begin() );
+	}
+
+private:
+	// what one reads in an answer is a rounded place
+	static constexpr double NEAR = 0.1;
+
+	idEditMap                &map;
+	int                       entity;
+	editVector_t              by;
+	std::vector<editVector_t> places; // in the space of the entity
+	std::vector<bool>         isFound;
+
+	std::vector<int> CornersAt( const editCorners_t &corners ) {
+		std::vector<int> found;
+		for ( size_t i = 0; i < places.size(); i++ ) {
+			const int corner = corners.Find( places[i], NEAR );
+			if ( corner != -1 ) {
+				found.push_back( corner );
+				isFound[i] = true;
+			}
+		}
+		return found;
+	}
+
+	editResult_t<void> MoveBrush( int primitive ) {
+		return map.Brush( entity, primitive )
+			.and_then( [&]( const editBrush_t &brush ) {
+				const std::vector<int> corners =
+					CornersAt( EditBrush_Corners( brush ) );
+				if ( corners.empty() ) {
+					return editResult_t<void>();
+				}
+				return EditBrush_MoveCorners(
+					brush, map.Origin( entity ), corners, by )
+					.and_then( [&]( const editBrush_t &moved ) {
+						return map.SetBrush( entity, primitive, moved );
+					} );
+			} );
+	}
+
+	editResult_t<void> MovePatch( int primitive ) {
+		editPatch_t patch = *map.Patch( entity, primitive );
+
+		for ( editPoint_t &point : patch.points ) {
+			const editCorners_t one = { { EditVector( point.xyz ) }, {} };
+			if ( !CornersAt( one ).empty() ) {
+				point.xyz += idVec3( static_cast<float>( by[0] ),
+					static_cast<float>( by[1] ), static_cast<float>( by[2] ) );
+			}
+		}
+		return map.SetPatch( entity, primitive, patch );
+	}
+};
+
+static editResult_t<void> MovePoints( idEditMap &map, int entity,
+	const idEditTransform &local, const idEditParms &parms ) {
+	const std::vector<idVec3> points = parms.GetVectors( "points" );
+	idPointMove move( map, entity, local, points, parms.GetVector( "by" ) );
+
+	for ( const int primitive : parms.GetIntegers( "brushes" ) ) {
+		if ( editResult_t<void> done = move.Move( primitive ); !done ) {
+			return done;
+		}
+	}
+	if ( const int lost = move.FindLost(); lost != -1 ) {
+		return EditFail( EDIT_NOT_FOUND,
+			std::string( "none of the brushes has a corner at " )
+				+ points[lost].ToString() );
+	}
+	return {};
+}
+
+static editResult_t<void> MoveSides( idEditMap &map, int entity,
+	const idEditTransform &local, const idEditParms &parms ) {
+	const editVector_t by =
+		local.Direction( EditVector( parms.GetVector( "by" ) ) );
+
+	for ( const int primitive : parms.GetIntegers( "brushes" ) ) {
+		editResult_t<void> done =
+			map.Brush( entity, primitive )
+				.and_then( [&]( const editBrush_t &brush ) {
+					return FindSides( parms, brush.sides.size() )
+						.and_then( [&]( const std::vector<int> &sides ) {
+							return EditBrush_MoveSides( brush, sides, by );
+						} );
+				} )
+				.and_then( [&]( const editBrush_t &moved ) {
+					return map.SetBrush( entity, primitive, moved );
+				} );
+		if ( !done ) {
+			return done;
+		}
+	}
+	return {};
+}
+
+/*
+================
+BrushReshape
+================
+*/
+static editResult_t<idJson> BrushReshape(
+	idEditSession &session, const idEditParms &parms ) {
+	if ( parms.Has( "points" ) == parms.Has( "sides" ) ) {
+		return EditFail( EDIT_INVALID_PARAMETER,
+			"either \"points\" or \"sides\" say what moves" );
+	}
+
+	return WithEntity( session, parms, [&]( idEditMap &map, int entity ) {
+		return FromWorld( map, entity )
+			.and_then( [&]( const idEditTransform &local ) {
+				return parms.Has( "points" )
+					? MovePoints( map, entity, local, parms )
+					: MoveSides( map, entity, local, parms );
+			} )
+			.transform( [&] {
+				return ListToJson(
+					map, entity, parms.GetIntegers( "brushes" ) );
+			} );
+	} );
+}
+
+/*
+================
+FindCut
+
+The plane that `normal` and `through` describe, in the space of the entity
+================
+*/
+static editResult_t<idPlane> FindCut(
+	const idEditMap &map, int entity, const idEditParms &parms ) {
+	idVec3 normal = parms.GetVector( "normal" );
+	if ( normal.Normalize() == 0.0f ) {
+		return EditFail(
+			EDIT_INVALID_PARAMETER, "\"normal\" has no direction" );
+	}
+
+	return FromWorld( map, entity )
+		.transform( [&]( const idEditTransform &local ) {
+			const editVector_t turned = local.Normal( EditVector( normal ) );
+			const editVector_t point =
+				local.Point( EditVector( parms.GetVector( "through" ) ) );
+
+			return idPlane( static_cast<float>( turned[0] ),
+				static_cast<float>( turned[1] ),
+				static_cast<float>( turned[2] ),
+				static_cast<float>( -EditVector_Dot( turned, point ) ) );
+		} );
+}
+
+/*
+================
+BrushClip
+================
+*/
+static editResult_t<idJson> BrushClip(
+	idEditSession &session, const idEditParms &parms ) {
+	const std::string keep = parms.GetString( "keep" );
+
+	return WithEntity( session, parms,
+		[&]( idEditMap &map, int entity ) -> editResult_t<idJson> {
+			const editResult_t<idPlane> plane = FindCut( map, entity, parms );
+			if ( !plane ) {
+				return std::unexpected( plane.error() );
+			}
+
+			// a material of its own
+			std::optional<editSide_t> look;
+			if ( parms.Has( "material" ) ) {
+				const std::string material = parms.GetString( "material" );
+				const auto        size = FindTextureSize( session, material );
+				if ( !size ) {
+					return std::unexpected( size.error() );
+				}
+				look = EditSide( *plane, material, *size );
+			}
+			const auto cut = [&]( const editBrush_t &brush,
+								 const idPlane      &towards ) {
+				return EditBrush_Cut( brush, map.Origin( entity ), towards,
+					look ? &*look : nullptr );
+			};
+
+			std::vector<int> parts;
+			for ( const int primitive : parms.GetIntegers( "brushes" ) ) {
+				if ( map.IsPatch( entity, primitive ) ) {
+					return EditFail( EDIT_NOT_SUPPORTED,
+						"a patch can't be cut, only brushes can" );
+				}
+				const auto brush = map.Brush( entity, primitive );
+				if ( !brush ) {
+					return std::unexpected( brush.error() );
+				}
+				if ( EditBrush_TestCut( *brush, *plane ) != editCut_t::CUT ) {
+					continue;
+				}
+
+				editResult_t<int> done = primitive;
+				if ( keep != "both" ) {
+					done =
+						cut( *brush, keep == "front" ? -*plane : *plane )
+							.and_then( [&]( const editBrush_t &part ) {
+								return map.SetBrush( entity, primitive, part );
+							} )
+							.transform( [&] { return primitive; } );
+				} else {
+					done =
+						cut( *brush, *plane )
+							.and_then( [&]( const editBrush_t &part ) {
+								return map.SetBrush( entity, primitive, part );
+							} )
+							.and_then( [&] { return cut( *brush, -*plane ); } )
+							.and_then( [&]( const editBrush_t &part ) {
+								return map.AddBrush( entity, part );
+							} );
+				}
+				if ( !done ) {
+					return std::unexpected( done.error() );
+				}
+				parts.push_back( primitive );
+				if ( *done != primitive ) {
+					parts.push_back( *done );
+				}
+			}
+
+			if ( parts.empty() ) {
+				return EditFail( EDIT_INVALID_PARAMETER,
+					"the plane goes through none of the brushes" );
+			}
+			return ListToJson( map, entity, parts );
+		} );
+}
+
+/*
+==============================================================================
+
     The table
 
 ==============================================================================
@@ -562,6 +851,58 @@ void Brush_AddOperations( idEditOperationTable &table ) {
 		.needs = EDIT_NEEDS_FILES,
 		.changes = true,
 		.function = BrushSet,
+	} );
+
+	table.Add( {
+		.name = "brush.reshape",
+		.help = "Move sides or corners of brushes, and control points of "
+				"patches. A side goes along its normal and the others grow and "
+				"shrink with it. A corner takes the edges along, and corners "
+				"that come together become one. What would break a brush is "
+				"refused. The sides of a brush get new numbers if a corner "
+				"makes others of them.",
+		.parms = { MapParm(), EntityParm(), BrushesParm(), SidesParm(),
+			{ .name = "points",
+				.help = "instead of sides the places of corners and control "
+						"points, as `brush.get` and `patch.get` show them. All "
+						"that are there move: two for an edge",
+				.type = EDIT_LIST,
+				.elements = EDIT_VECTOR },
+			{ .name = "by",
+				.help = "how far, in the world",
+				.type = EDIT_VECTOR,
+				.required = true } },
+		.needs = EDIT_NEEDS_FILES,
+		.changes = true,
+		.function = BrushReshape,
+	} );
+
+	table.Add( {
+		.name = "brush.clip",
+		.help = "Cut brushes in two along a plane. Those that it misses stay "
+				"as they are. `brushes` are the parts: the one behind the "
+				"plane has the old number, the one in front of it a new one.",
+		.parms = { MapParm(), EntityParm(), BrushesParm(),
+			{ .name = "normal",
+				.help = "where the plane looks, in the world",
+				.type = EDIT_VECTOR,
+				.required = true },
+			{ .name = "through",
+				.help = "a point of the plane",
+				.type = EDIT_VECTOR,
+				.required = true },
+			{ .name = "keep",
+				.help = "the parts that stay",
+				.type = EDIT_ENUM,
+				.defaultValue = "both",
+				.values = { "both", "behind", "front" } },
+			{ .name = "material",
+				.help = "for the sides where it was cut. They go on with the "
+						"side that looks most into their direction if there "
+						"is none" } },
+		.needs = EDIT_NEEDS_FILES,
+		.changes = true,
+		.function = BrushClip,
 	} );
 
 	table.Add( {
