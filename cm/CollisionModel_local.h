@@ -355,7 +355,7 @@ struct cm_procNode_t {
 class idCollisionModelManagerLocal : public idCollisionModelManager {
 public:
 	// load collision models from a map file
-	void LoadMap( const idMapFile *mapFile ) override;
+	void LoadMap( const idMapFile *mapFile, bool isCompiling ) override;
 	// frees all the collision models
 	void FreeMap() override;
 
@@ -570,7 +570,7 @@ private: // CollisionModel_translate.cpp
 	void RemapEdges( cm_node_t *node, int *edgeRemap );
 	void OptimizeArrays( cm_model_t *model );
 	void FinishModel( cm_model_t *model );
-	void BuildModels( const idMapFile *mapFile );
+	void BuildModels( const idMapFile *mapFile, bool isCompiling );
 	cmHandle_t FindModel( const char *name );
 
 	// brush/patch model from .map

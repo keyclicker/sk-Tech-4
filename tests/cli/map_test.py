@@ -5,6 +5,7 @@
 """
 
 import json
+import re
 import struct
 import unittest
 
@@ -659,6 +660,14 @@ class MapTest(Sk4Test):
                          {("maps/level.proc", True), ("maps/level.cm", True)})
         self.assertTrue((maps / "level.proc").exists())
 
+        # its checksum misses some changes, so an old one is never kept
+        collision = (maps / "level.cm").read_text()
+        old = re.sub(r"\t\( (-?\d+) ", "\t( 7 ", collision)
+        self.assertNotEqual(old, collision)
+        (maps / "level.cm").write_text(old)
+        self.result("map", "compile", "level", cwd=project)
+        self.assertEqual((maps / "level.cm").read_text(), collision)
+
         # one side of a portal makes it, the others are in its way
         portal = self.result("brush", "create", "level",
                              "textures/editor/visportal", "--min",
@@ -714,7 +723,8 @@ class DemoMapTest(DemoTest):
         done = self.result("map", "compile", "game/demo_mars_city1",
                            "--noAAS", cwd=project)
         self.assertEqual([file["path"] for file in done["files"]],
-                         ["maps/game/demo_mars_city1.proc"])
+                         ["maps/game/demo_mars_city1.cm",
+                          "maps/game/demo_mars_city1.proc"])
         self.assertTrue(
             (project / "my_project" / done["files"][0]["path"]).exists())
 

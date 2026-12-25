@@ -987,7 +987,7 @@ void idGameLocal::LoadMap( const char *mapName, int randseed ) {
 	wholeMapFile.reset();
 
 	// load the collision map
-	collisionModelManager->LoadMap( mapFile );
+	collisionModelManager->LoadMap( mapFile, false );
 
 	numClients = 0;
 

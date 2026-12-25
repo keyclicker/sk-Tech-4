@@ -3318,15 +3318,18 @@ void idCollisionModelManagerLocal::ListModels() {
 idCollisionModelManagerLocal::BuildModels
 ================
 */
-void idCollisionModelManagerLocal::BuildModels( const idMapFile *mapFile ) {
+void idCollisionModelManagerLocal::BuildModels(
+	const idMapFile *mapFile, bool isCompiling ) {
 	int                i;
 	const idMapEntity *mapEnt;
 
 	idTimer timer;
 	timer.Start();
 
-	if ( !LoadCollisionModelFile(
-			 mapFile->GetName(), mapFile->GetGeometryCRC() ) ) {
+	// the CRC misses some changes, so a compiler doesn't ask for it
+	if ( isCompiling
+		|| !LoadCollisionModelFile(
+			mapFile->GetName(), mapFile->GetGeometryCRC() ) ) {
 		if ( !mapFile->GetNumEntities() ) {
 			return;
 		}
@@ -3376,7 +3379,8 @@ void idCollisionModelManagerLocal::BuildModels( const idMapFile *mapFile ) {
 idCollisionModelManagerLocal::LoadMap
 ================
 */
-void idCollisionModelManagerLocal::LoadMap( const idMapFile *mapFile ) {
+void idCollisionModelManagerLocal::LoadMap(
+	const idMapFile *mapFile, bool isCompiling ) {
 	if ( mapFile == nullptr ) {
 		common->Error( "idCollisionModelManagerLocal::LoadMap: NULL mapFile" );
 	}
@@ -3409,7 +3413,7 @@ void idCollisionModelManagerLocal::LoadMap( const idMapFile *mapFile ) {
 	SetupTrmModelStructure();
 
 	// build collision models
-	BuildModels( mapFile );
+	BuildModels( mapFile, isCompiling );
 
 	// save name and time stamp
 	mapName = mapFile->GetName();
