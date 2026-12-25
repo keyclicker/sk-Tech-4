@@ -3,7 +3,6 @@
 #include "precompiled.h"
 
 #include <algorithm>
-#include <functional>
 
 #include "EditDeclFile.h"
 #include "EditDocuments.h"
@@ -34,10 +33,6 @@ std::unique_ptr<idEditDocument> EditDocument_ForPath( std::string_view path ) {
 		return std::make_unique<idEditDeclFile>();
 	}
 	return std::make_unique<idEditPlainText>();
-}
-
-static size_t HashOf( const std::string &bytes ) {
-	return std::hash<std::string>()( bytes );
 }
 
 /*
@@ -108,7 +103,7 @@ bool idEditDocuments::IsChanged( const entry_t &entry ) {
 	const idEditText &text = entry.document->Text();
 
 	return entry.isNew
-		|| ( entry.isOutside ? HashOf( text.Bytes() ) != entry.sourceHash
+		|| ( entry.isOutside ? EditText_Hash( text.Bytes() ) != entry.sourceHash
 							 : text.IsModified() );
 }
 
@@ -198,7 +193,7 @@ editResult_t<idEditDocuments::entry_t> idEditDocuments::Read(
 		if ( !bytes ) {
 			return std::unexpected( bytes.error() );
 		}
-		entry.sourceHash = HashOf( *bytes );
+		entry.sourceHash = EditText_Hash( *bytes );
 		text = idEditText( std::move( *bytes ) );
 	}
 

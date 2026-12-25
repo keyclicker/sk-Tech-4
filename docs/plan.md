@@ -194,7 +194,7 @@ Outline:
         a frame where the goal is 33
 - [ ] 3.4 Self-hosted web editor: [editor.md](editor.md), "In a page"
       - [x] The editor in a page, to look at (#146)
-      - [ ] Save, recover, one user at a time
+      - [x] Save, recover, one user at a time (#147)
       - [ ] Compile and play
 - [ ] Tag `stage-3-editor`
 

@@ -809,5 +809,25 @@ framework, for a dozen addresses.
 By the names that the browser sends, `Host`, `Origin` and `Sec-Fetch-Site`, for
 every request. A token is needed from the outside: on the machine itself it would
 only protect from other users of it.
+Whoever gets in all the same can change maps and nothing else: the server has a
+list of what may be written. The engine takes the game's library, configuration
+and scripts from the content of the project, so to write those is to run a program.
 Passed over: a password, which people choose and use again; CORS, which keeps a
-stranger from the answer, but not from the request.
+stranger from the answer, but not from the request; a list of what may not be
+written, which has to know all that an engine ever loads.
+
+## 133. A save names the version that it was made from
+
+The server compares it with the file and replaces that in one step, one request
+after another. The page waits for the answer as for a disk, so `edit/` and the
+editor save as always, and what they call saved is on the disk of the server.
+Passed over: to save in the background, where an error comes when the editor has
+said that all is well; to lock files, which `sk4` and other editors don't know of.
+
+## 134. One page has the project, and another can take it over
+
+Two that save over each other are worse than one that has to ask. A stream from the
+server to the page is the sign that it is there, so a tab that is closed or has
+crashed frees the project by itself.
+Passed over: a file as a lock, which stays after a crash; to refuse the second one
+for good, as the first page may be open on another machine.

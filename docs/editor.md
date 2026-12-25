@@ -280,7 +280,10 @@ the same editor from the same code, compiled to WebAssembly.
  +--------------------------------+         +---------------------------+
  | sktech4-editor.wasm            |  blocks | Host, Origin, token       |
  |   /data, /project: web/editor/ | <------ | the game: read            |
- |   files.js                     |         | the project: read         |
+ |   files.js                     | ------> | the project: read, write  |
+ |                                |  saves  |                           |
+ | web/editor/session.js          | <------ | one page at a time, what  |
+ |                                |  events | others change             |
  +--------------------------------+         +---------------------------+
 ```
 
@@ -292,6 +295,17 @@ the same editor from the same code, compiled to WebAssembly.
   with a request that blocks the page (decision 130). What the last start has read
   is loaded before the start, all at once. The address of a block has the version
   of its file, so the browser keeps it for good and nothing is loaded twice.
+- **Saving.** A file is written when it is closed or renamed, with the version that
+  the page knows, and the page waits for the answer. If somebody else has written
+  it meanwhile the server refuses, and the editor asks whose it should be, as in a
+  window (decision 133). Within two seconds it hears of what others change.
+- **After a crash** or a closed tab the copies in `.sk4/unsaved` are offered, by the
+  next page or by the editor in a window: it is the same `idEditRecovery`. They are
+  made every ten seconds and when the tab is hidden. A tab with changes asks before
+  it closes.
+- **One page at a time** has a project. The next one is told since when, and can take
+  over: the first one can't save from then on (decision 134). If the server goes
+  away the page says so and goes on when it is back.
 - **Flying** and every other drag with the camera takes the mouse with the pointer
   lock of the browser, so it doesn't end at the screen: `idKitPlatform::HoldMouse`.
 - **Keys** of the browser stay with it: reload, full screen, its tabs and tools.
@@ -306,8 +320,7 @@ With `game/demo_mars_city1`, on the reference machine with the browser on it:
 
 ### Who may use it
 
-The server reads files and later writes them and starts programs, so (decision
-132):
+The server reads and writes files, and later starts programs, so (decision 132):
 
 - It listens on 127.0.0.1. For another `--address`, or behind a proxy with
   `--origin`, it makes a token and prints it in the address to open. A cookie has
@@ -318,6 +331,11 @@ The server reads files and later writes them and starts programs, so (decision
 - It serves a file only if it has found it in the folders `base`, `d3xp` and `demo`
   of the game or in the content of the project. Nothing that begins with a dot, no
   key of the game, and no link that leads out: the server names those at the start.
+- It writes only what the editor saves: `maps/**/*.map` of the content, and the
+  copies of them in `.sk4/unsaved` with their `index.json`. The engine loads a
+  library and runs `autoexec.cfg` from the same content, so a page that could write
+  any file could start any program. What a path really is, after all links, has to
+  be such a file as well.
 - There is no encryption of its own. Browsers have WebGPU only for `https://` and
   for the machine itself, so from elsewhere it is a tunnel, `ssh -L
   8090:localhost:8090 <host>`, or a proxy with a certificate.

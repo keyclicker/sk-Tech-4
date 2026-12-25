@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -88,8 +89,8 @@ private:
 	// What a file had in it. Contents, not times: a clock is too coarse for
 	// two writes in a row, and a touched file is no conflict
 	struct stamp_t {
-		size_t size;
-		size_t hash;
+		size_t   size;
+		uint64_t hash;
 
 		bool operator==( const stamp_t & ) const = default;
 	};
@@ -101,6 +102,9 @@ private:
 	static stamp_t StampOf( const std::string &bytes );
 	editResult_t<void> Write( const std::string &file );
 };
+
+// The same on every machine, so that a file can keep it
+uint64_t EditText_Hash( std::string_view text );
 
 // Where the line of an offset begins, and where the next one does
 size_t EditText_LineStart( std::string_view text, size_t offset );

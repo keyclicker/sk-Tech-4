@@ -58,7 +58,7 @@ private:
 
 	struct copy_t {
 		editUnsaved_t unsaved;
-		size_t        hash = 0; // of the text
+		uint64_t      hash = 0; // of the text
 	};
 	std::vector<copy_t> written;
 

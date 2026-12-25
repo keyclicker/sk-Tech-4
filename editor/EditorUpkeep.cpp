@@ -56,12 +56,20 @@ bool idEditor::Rest( double now ) {
 	}
 	if ( now >= nextCopy ) {
 		nextCopy = now + COPY_AFTER;
-		if ( const auto copied = recovery->Write(); !copied ) {
-			Fail( copied.error() );
-			isNew = true;
-		}
+		isNew |= !KeepCopy();
 	}
 	return isNew;
+}
+
+bool idEditor::KeepCopy() {
+	if ( !recovery || IsChanging() ) {
+		return true;
+	}
+	const auto copied = recovery->Write();
+	if ( !copied ) {
+		Fail( copied.error() );
+	}
+	return copied.has_value();
 }
 
 double idEditor::NextRest() const {

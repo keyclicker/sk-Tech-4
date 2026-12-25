@@ -116,8 +116,8 @@ private:
 		std::unique_ptr<idEditDocument> document;
 
 		// it isn't in the project yet, and this is what it was read as
-		bool   isOutside = false;
-		size_t sourceHash = 0;
+		bool     isOutside = false;
+		uint64_t sourceHash = 0;
 
 		bool isHeld = false;    // by a pointer
 		bool isNew = false;     // the engine has no such file

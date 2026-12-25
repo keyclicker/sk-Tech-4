@@ -41,6 +41,17 @@ canvas {
 	overflow-wrap: anywhere;
 }
 
+#banner {
+	position: fixed;
+	inset: auto 0 0;
+	padding: 0.5rem 1rem;
+	background: #f2c230;
+	color: #121615;
+	font: 0.875rem/1.5 system-ui, sans-serif;
+	text-align: center;
+	pointer-events: none;
+}
+
 button {
 	padding: 0.5rem 1rem;
 	border: 0;
