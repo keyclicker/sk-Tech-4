@@ -59,7 +59,7 @@ void idEditor::DescribeKeys( idKit &ui ) {
 		isShowingKeys = !isShowingKeys;
 	}
 	if ( ui.Shortcut( 'Q', KIT_CTRL ) ) {
-		quit = true;
+		soon.emplace_back( [this] { Quit(); } );
 	}
 	if ( level && ui.Shortcut( 'O', KIT_CTRL ) ) {
 		ChooseMap();
@@ -69,7 +69,7 @@ void idEditor::DescribeKeys( idKit &ui ) {
 	if ( IsMoving() && !isAnimated ) {
 		return;
 	}
-	if ( level && level->IsOpen() && !chooser && !isShowingKeys ) {
+	if ( level && level->IsOpen() && !chooser && !question && !isShowingKeys ) {
 		const auto on = [&]( uint16_t key, uint8_t modifiers, auto function ) {
 			if ( ui.Shortcut( key, modifiers ) ) {
 				function();

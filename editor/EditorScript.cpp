@@ -78,6 +78,9 @@ private:
 };
 
 void idScriptEditor::Update() {
+	if ( editor.Rest( platform.time ) ) {
+		view.Ui().Invalidate();
+	}
 	view.SetView( width, height, scale );
 	view.Update();
 	while ( editor.HasWork() ) {

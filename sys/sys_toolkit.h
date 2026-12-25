@@ -37,6 +37,9 @@ public:
 		virtual void Expose() = 0;
 
 		virtual bool WantsToQuit() = 0;
+
+		// The user closes the window. False if it has to stay, to ask
+		virtual bool Close() { return true; }
 	};
 
 	struct viewSize_t {

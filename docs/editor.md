@@ -70,6 +70,22 @@ editor needs beyond `sk4` is in `edit/`:
 A selection has entities by id, and brushes and patches of the world by index.
 When brushes are added or removed the indices move with them.
 
+## Saving
+
+Nothing is written before the user saves, so three things must not lose work.
+
+- **A crash.** `idEditRecovery` copies what isn't saved to `.sk4/unsaved` of the
+  project, ten seconds after a change at the latest, never during a drag and
+  never over a file of the user. The next start offers it. A save, or a
+  deliberate "don't save", removes it.
+- **The end.** Closing with unsaved changes asks.
+- **Somebody else**, an agent with `sk4` for one. The editor looks at its file
+  every two seconds. If nothing was changed here it takes the new one, as a step
+  that can be undone, and entities keep their ids. If something was, it asks
+  which of them counts. A save never writes over a file that it hasn't seen.
+
+All of it is in `edit/`, for any program that keeps a session open for long.
+
 ## The window
 
 Areas of the toolkit, each shows what its user wants there. At the start:

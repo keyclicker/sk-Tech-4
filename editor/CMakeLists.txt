@@ -29,6 +29,7 @@ add_executable( sktech4-editor
 	EditorScene.cpp
 	EditorScript.cpp
 	EditorTool.cpp
+	EditorUpkeep.cpp
 	EditorViewport.cpp
 	main.cpp
 	webgpu/EditorView.cpp

@@ -4,6 +4,7 @@
 
 #include <map>
 
+#include "../edit/EditRecovery.h"
 #include "../edit/Operations.h"
 #include "../host/HostEngine.h"
 #include "EditorInspector.h"
@@ -50,6 +51,11 @@ public:
 	bool HasWork() const { return static_cast<bool>( work ); }
 	void DoWork();
 
+	// What has to be done now and then, by the time. True if it has made
+	// something new to see
+	bool Rest( double now );
+	double NextRest() const; // when it wants to be called
+
 	// Draw the viewports whose picture is another one now
 	struct picture_t {
 		kitImage_t          image;
@@ -67,6 +73,8 @@ public:
 	const kitTheme_t &Theme() const {
 		return isLight ? KitTheme_Light() : KitTheme_Dark();
 	}
+	// Asks before if something isn't saved
+	void Quit();
 	bool WantsToQuit() const { return quit; }
 
 	idEditorLevel &Level() { return *level; }
@@ -95,6 +103,8 @@ private:
 	std::map<idKitAreas::area_t, idEditorViewport> viewports;
 	editorGrid_t                                   grid;
 
+	std::unique_ptr<idEditRecovery> recovery;
+
 	idEditorSelection selection;
 	idEditorOutliner  outliner;
 	idEditorInspector inspector;
@@ -119,7 +129,23 @@ private:
 	// that loses the keyboard still has something to say
 	std::vector<std::function<void()>> soon;
 
-	int savedSteps = 0; // the first of the history, when it was saved
+	struct answer_t {
+		std::string           label;
+		std::function<void()> function;
+	};
+	struct question_t {
+		std::string           title;
+		std::string           text;
+		std::vector<answer_t> answers;
+	};
+	std::optional<question_t> question;
+
+	bool   hasUnsaved = false; // to show, see FollowUnsaved
+	int    unsavedRevision = -1;
+	int    savedSteps = 0;     // the first of the history, when it was saved
+	bool   isConflict = false; // somebody else has written the file, and we
+	double nextCopy = 0.0;
+	double nextLook = 0.0;
 
 	std::string           status;
 	bool                  hasFailed = false; // status is an error
@@ -181,6 +207,16 @@ private:
 	void AddEntity( const std::string &className );
 	void MakeEntity( const std::string &className );
 	void GiveToWorld();
+
+	bool HasUnsaved();
+	void FollowUnsaved();
+	bool LookAtFiles();
+	void TakeTheirs();
+	void OfferUnsaved();
+	void Ask(
+		std::string title, std::string text, std::vector<answer_t> answers );
+	void DescribeConflict( idKit &ui );
+	void DescribeQuestion( idKit &ui );
 
 	void DescribeMenus( idKit &ui );
 	void DescribeKeys( idKit &ui );

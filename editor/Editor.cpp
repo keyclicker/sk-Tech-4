@@ -82,6 +82,7 @@ editResult_t<void> idEditor::StartEngine() {
 		drawing = std::make_unique<idEditorDrawing>( device );
 		overlay = std::make_unique<idEditorOverlay>( device );
 		level = std::make_unique<idEditorLevel>( session );
+		recovery = std::make_unique<idEditRecovery>( session );
 	} catch ( const idException &error ) {
 		return std::unexpected(
 			EditError_FromEngine( EDIT_ENGINE_BROKEN, error.error ) );
@@ -99,6 +100,7 @@ void idEditor::Start( std::string map ) {
 			Fail( started.error() );
 			return;
 		}
+		OfferUnsaved();
 		if ( map.empty() ) {
 			ChooseMap();
 		} else {
@@ -135,6 +137,7 @@ void idEditor::Open( std::string map ) {
 			IsMaterial( DEFAULT_MATERIAL ) ? DEFAULT_MATERIAL : "_default";
 		inspector.ForgetClasses();
 		tool.WorkAt( level->Start(), false );
+		isConflict = false;
 		Say( "Opened " + map );
 	} );
 }
@@ -661,7 +664,7 @@ void idEditor::DescribeMenus( idKit &ui ) {
 		}
 		KitSeparator( ui );
 		if ( KitMenuItem( ui, "Quit", { .shortcut = "Ctrl+Q" } ) ) {
-			quit = true;
+			soon.emplace_back( [this] { Quit(); } );
 		}
 	}
 	const bool isOpen = level && level->IsOpen();
@@ -738,8 +741,11 @@ void idEditor::DescribeMenus( idKit &ui ) {
 
 	KitSpacer( ui );
 	if ( isOpen ) {
-		KitLabel(
-			ui, level->Path(), { .key = "Map", .tone = kitTone_t::MUTED } );
+		const std::string name = level->Path() + ( hasUnsaved ? " *" : "" );
+		KitLabel( ui, ui.Keep( name ),
+			{ .key = "Map",
+				.tip = hasUnsaved ? "It has changes that are not saved" : "",
+				.tone = kitTone_t::MUTED } );
 	}
 }
 
@@ -902,6 +908,7 @@ void idEditor::Describe( idKit &ui ) {
 	if ( level && level->IsOpen() ) {
 		level->Follow( selection );
 		FollowSelection();
+		FollowUnsaved();
 	}
 
 	const auto isDescribed = [&]( const auto &entry ) {
@@ -912,7 +919,7 @@ void idEditor::Describe( idKit &ui ) {
 	std::erase_if(
 		viewports, [&]( const auto &entry ) { return !isDescribed( entry ); } );
 
-	if ( isShowingKeys || chooser || ui.HasPopup() ) {
+	if ( question || isShowingKeys || chooser || ui.HasPopup() ) {
 		pressedArea = -1; // the next press in a view is not a second one
 	}
 	DescribeKeys( ui );
@@ -921,12 +928,17 @@ void idEditor::Describe( idKit &ui ) {
 	if ( work ) {
 		DescribeMessage( ui, workText );
 		isWorkShown = true;
+	} else if ( question ) {
+		DescribeQuestion( ui );
 	} else if ( isShowingKeys ) {
 		DescribeKeyList( ui );
 	} else if ( chooser ) {
 		DescribeChooser( ui );
 	} else if ( level && level->IsOpen() ) {
 		DescribeTools( ui );
+		if ( isConflict ) {
+			DescribeConflict( ui );
+		}
 		const idKitItem middle = ui.Column( { .height = KitGrow() } );
 		KitAreas( ui, areas, [&]( idKitAreas::area_t area, idKitItem &item ) {
 			DescribeArea( ui, area, item );

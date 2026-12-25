@@ -248,7 +248,7 @@ void idToolkitWindowSDL::TranslateMouse( const SDL_Event &event ) {
 void idToolkitWindowSDL::Translate( const SDL_Event &event ) {
 	switch ( event.type ) {
 		case SDL_EVENT_QUIT:
-		case SDL_EVENT_WINDOW_CLOSE_REQUESTED: closed = true; break;
+		case SDL_EVENT_WINDOW_CLOSE_REQUESTED: closed = client->Close(); break;
 
 		case SDL_EVENT_WINDOW_EXPOSED: client->Expose(); break;
 		case SDL_EVENT_WINDOW_MOUSE_LEAVE:

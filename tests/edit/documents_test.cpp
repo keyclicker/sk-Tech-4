@@ -408,6 +408,8 @@ TEST( documents, recovery ) {
 		CHECK_EQ( session.History().Steps().size(), 1 );
 	} );
 
+	const std::string index = test.folder.Read( ".sk4/unsaved/index.json" );
+
 	// somebody has changed the file since
 	test.folder.Write( "test/own.txt", "theirs\n" );
 	next( [&]( idEditSession &, idEditRecovery &recovery ) {
@@ -421,4 +423,15 @@ TEST( documents, recovery ) {
 	CHECK( ours.Write().has_value() );
 	CHECK( test.folder.Read( COPY ).empty() );
 	CHECK( idEditRecovery( test.session ).Found().empty() );
+
+	// and neither what was taken back
+	test.folder.Write( COPY, "own\nx\n" );
+	test.folder.Write( ".sk4/unsaved/new.txt", "x\n" );
+	test.folder.Write( ".sk4/unsaved/index.json", index.c_str() );
+	next( [&]( idEditSession &session, idEditRecovery &recovery ) {
+		CHECK( recovery.Restore().has_value() );
+		CHECK( session.Save().result.has_value() );
+		CHECK( recovery.Write().has_value() );
+		CHECK( test.folder.Read( COPY ).empty() );
+	} );
 }
