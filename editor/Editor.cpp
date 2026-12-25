@@ -4,6 +4,7 @@
 
 #include <algorithm>
 
+#include "../host/webgpu/HostDevice.h"
 #include "Editor.h"
 
 static constexpr std::string_view CONTENTS[] = { "Camera", "Top", "Front",
@@ -25,7 +26,7 @@ idEditor::idEditor(
 			  const std::string &step, const std::vector<editCall_t> &calls ) {
 			  soon.emplace_back( [=, this] { Do( step, calls ); } );
 		  } ) {
-	EditorDrawing_ShareDevice( device );
+	HostDevice_Share( device );
 	ResetAreas();
 }
 

@@ -22,8 +22,11 @@ A level as the game shows it, to look at and to change, with everything that
 - `editor/`: a library and the program `sktech4-editor`. It uses `edit/`, the
   toolkit and the engine, and none of them knows it: `scripts/check_seam.py`
   checks that. The engine builds and runs without it (`SKTECH4_EDITOR`).
-- `editor/webgpu/`: the only place that knows WebGPU. It hands the device of the
-  toolkit to the engine, keeps a texture for each viewport and draws lines.
+- `editor/webgpu/`: the only place that knows WebGPU. It keeps a texture for each
+  viewport and draws lines.
+- `host/`: the engine as a guest of a program that draws with it. It starts the
+  engine on the device of the toolkit and lets figures stand. Only such programs
+  use it, and it doesn't know them.
 - The engine starts as in `sk4`, with an `idCommon` that throws, and in addition
   the renderer and the game module. No session, no sound, no console, no
   configuration of the player.

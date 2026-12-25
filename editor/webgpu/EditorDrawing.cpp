@@ -5,20 +5,8 @@
 #include <webgpu/wgpu.h>
 
 #include "../../renderer/webgpu/webgpu_host.h"
-#include "../../sys/native_window.h"
 #include "EditorDrawing.h"
 #include "EditorShader.h"
-
-// what the engine asks for a window, which it doesn't have here
-nativeWindow_t WebGPUWindow_GetNative() {
-	return {};
-}
-
-void EditorDrawing_ShareDevice( const idKitDevice &device ) {
-	WebGPU_SetHost( { .instance = device.Instance(),
-		.adapter = device.Adapter(),
-		.device = device.Device() } );
-}
 
 void EditorDrawing_Finish( const idKitDevice &device ) {
 	wgpuDevicePoll( device.Device(), true, nullptr );

@@ -54,6 +54,7 @@ add_subdirectory( edit )
 add_subdirectory( toolkit )
 add_subdirectory( game )
 add_subdirectory( sys )
+add_subdirectory( host )
 add_subdirectory( editor )
 
 # a program for the command line, which a page has no use for

@@ -4,6 +4,7 @@
 
 #include <map>
 
+#include "../host/HostPoses.h"
 #include "EditorCamera.h"
 #include "EditorGeometry.h"
 
@@ -82,13 +83,6 @@ public:
 	int NumCubesMade() const { return numCubesMade; }
 
 private:
-	struct freeModel_t {
-		void operator()( idRenderModel *model ) const {
-			renderModelManager->FreeModel( model );
-		}
-	};
-	using model_t = std::unique_ptr<idRenderModel, freeModel_t>;
-
 	struct freeWorld_t {
 		void operator()( idRenderWorld *gone ) const {
 			renderSystem->FreeRenderWorld( gone );
@@ -97,14 +91,14 @@ private:
 
 	struct cube_t {
 		std::vector<editorShapePtr_t> shapes;
-		model_t                       model;
+		hostModel_t                   model;
 		qhandle_t                     handle = -1;
 	};
 	using cubeKey_t = std::array<int, 3>;
 
 	struct shown_t {
 		editorLook_t            look;
-		model_t                 model; // of its brushes
+		hostModel_t             model; // of its brushes
 		std::vector<idJointMat> joints;
 		qhandle_t               entity = -1;
 		qhandle_t               light = -1;
@@ -113,7 +107,7 @@ private:
 	std::unique_ptr<idRenderWorld, freeWorld_t> world;
 	std::map<cubeKey_t, cube_t>                 cubes;
 	std::unordered_map<int, shown_t>            shown; // by id
-	std::map<std::string, model_t>              posed; // by class and model
+	idHostPoses                                 poses;
 	std::vector<std::string>                    problems;
 	int                                         numCubesMade = 0;
 
@@ -125,9 +119,8 @@ private:
 	void ShowModel( const idDict &args, renderEntity_t &entity, shown_t &into );
 	void ShowLight( const idDict &args, shown_t &into );
 	void Hide( shown_t &gone );
-	idRenderModel *Pose( const idDict &args, idRenderModel *model );
 
-	static model_t MakeModel( const char *name,
-		std::span<const editorShapePtr_t> shapes,
-		const idEditorGeometry           &geometry );
+	static hostModel_t MakeModel( const char *name,
+		std::span<const editorShapePtr_t>     shapes,
+		const idEditorGeometry               &geometry );
 };
