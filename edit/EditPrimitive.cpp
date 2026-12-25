@@ -5,18 +5,19 @@
 #include "EditPrimitive.h"
 #include "EditTransform.h"
 
-editSide_t EditSide( const idPlane &plane, const std::string &material ) {
+editSide_t EditSide( const idPlane &plane, const std::string &material,
+	const editTextureSize_t &size ) {
 	return {
 		.plane = plane,
-		.texture = { idVec3( EDIT_DEFAULT_TEXTURE_SCALE, 0.0f, 0.0f ),
-			idVec3( 0.0f, EDIT_DEFAULT_TEXTURE_SCALE, 0.0f ) },
+		.texture = { idVec3( 1.0f / size.width, 0.0f, 0.0f ),
+			idVec3( 0.0f, 1.0f / size.height, 0.0f ) },
 		.material = material,
 	};
 }
 
 // the sides in the order id's maps have them
-editBrush_t EditBrush_Box(
-	const idBounds &bounds, const std::string &material ) {
+editBrush_t EditBrush_Box( const idBounds &bounds, const std::string &material,
+	const editTextureSize_t &size ) {
 	editBrush_t brush;
 
 	const auto add = [&]( int axis, bool positive ) {
@@ -24,7 +25,7 @@ editBrush_t EditBrush_Box(
 
 		plane[axis] = positive ? 1.0f : -1.0f;
 		plane.SetDist( positive ? bounds[1][axis] : -bounds[0][axis] );
-		brush.sides.push_back( EditSide( plane, material ) );
+		brush.sides.push_back( EditSide( plane, material, size ) );
 	};
 
 	add( 2, false );
@@ -168,8 +169,8 @@ A plane through three corners is a side if no corner is in front of it. In
 double precision, the corners of a map can be far from each other
 ================
 */
-editBrush_t EditBrush_Hull(
-	std::span<const idVec3> corners, const std::string &material ) {
+editBrush_t EditBrush_Hull( std::span<const idVec3> corners,
+	const std::string &material, const editTextureSize_t &size ) {
 	constexpr double EPSILON = 0.01;
 
 	editBrush_t brush;
@@ -190,7 +191,7 @@ editBrush_t EditBrush_Hull(
 		if ( !std::ranges::any_of( brush.sides, [&]( const editSide_t &side ) {
 				 return SamePlane( side.plane, plane );
 			 } ) ) {
-			brush.sides.push_back( EditSide( plane, material ) );
+			brush.sides.push_back( EditSide( plane, material, size ) );
 		}
 	};
 
@@ -237,7 +238,8 @@ The longest of the parallel ways counts, so rows and columns of the texture
 stay straight
 ================
 */
-void EditPatch_SetNaturalTexture( editPatch_t &patch ) {
+void EditPatch_SetNaturalTexture(
+	editPatch_t &patch, const editTextureSize_t &size ) {
 	const auto point = [&]( int column, int row ) -> editPoint_t & {
 		return patch.points[column * patch.height + row];
 	};
@@ -249,7 +251,7 @@ void EditPatch_SetNaturalTexture( editPatch_t &patch ) {
 			step = std::max(
 				step, ( point( i, j ).xyz - point( i - 1, j ).xyz ).Length() );
 		}
-		s += step * EDIT_DEFAULT_TEXTURE_SCALE;
+		s += step / size.width;
 		for ( int j = 0; j < patch.height; j++ ) {
 			point( i, j ).st.x = s;
 		}
@@ -262,7 +264,7 @@ void EditPatch_SetNaturalTexture( editPatch_t &patch ) {
 			step = std::max(
 				step, ( point( i, j ).xyz - point( i, j - 1 ).xyz ).Length() );
 		}
-		t += step * EDIT_DEFAULT_TEXTURE_SCALE;
+		t += step / size.height;
 		for ( int i = 0; i < patch.width; i++ ) {
 			point( i, j ).st.y = t;
 		}

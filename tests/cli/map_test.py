@@ -5,6 +5,7 @@
 """
 
 import json
+import struct
 import unittest
 
 from harness import CALLED_WRONG, DONE, FAILED, DemoTest, Sk4Test
@@ -172,6 +173,47 @@ class MapTest(Sk4Test):
                          ("missing-asset", "#0"))
         self.assertIn('"textures/mine/wall", "textures/mine/wall_local"',
                       wall["message"])
+
+    def test_texture_size(self):
+        """Two texels of the image are a unit, on a new brush and patch."""
+        project = self.create()
+
+        def call(*arguments):
+            return self.result(*arguments, cwd=project)
+
+        def image(name, width, height):
+            path = project / "my_project/textures/mine" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            header = struct.pack("<3B9x2H2B", 0, 0, 2, width, height, 24, 0)
+            path.write_bytes(header + bytes(width * height * 3))
+
+        def sizes(material):
+            brush = call("brush", "create", "a", material,
+                         "--min", "0 0 0", "--max", "32 32 32")["brush"]
+            side = call("brush", "get", "a", "#0", str(brush))["sides"][0]
+            return 1 / side["texture"][0][0], 1 / side["texture"][1][1]
+
+        image("wide.tga", 256, 32)
+        image("small.tga", 16, 64)
+        call("map", "create", "a")
+        call("decl", "create", "material", "mine/plain",
+             "{ bumpmap _flat diffusemap textures/mine/wide.tga }")
+        call("decl", "create", "material", "mine/shown",
+             "{ diffusemap textures/mine/wide.tga "
+             "qer_editorimage textures/mine/small.tga }")
+
+        self.assertEqual(sizes("mine/plain"), (128, 16))
+        self.assertEqual(sizes("textures/mine/wide"), (128, 16))
+        self.assertEqual(sizes("mine/shown"), (8, 32))
+        self.assertEqual(sizes("textures/test/wall"), (64, 64))
+        self.assertEqual(sizes("nobody/knows"), (64, 64))
+
+        points = [point for x in (0, 64, 128) for z in (0, 8, 16)
+                  for point in ("--points", f"{x} 0 {z}")]
+        patch = call("patch", "create", "a", "mine/plain", "--columns", "3",
+                     *points)["patch"]
+        shown = call("patch", "get", "a", "#0", str(patch))
+        self.assertEqual(shown["texture"][-2:], [1, 1])
 
     def test_only_what_changed(self):
         """A map of the game keeps every other line."""

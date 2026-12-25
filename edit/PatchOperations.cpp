@@ -69,7 +69,8 @@ FindPatch
 The patch that the parameters describe
 ================
 */
-static editResult_t<editPatch_t> FindPatch( const idEditParms &parms ) {
+static editResult_t<editPatch_t> FindPatch(
+	idEditSession &session, const idEditParms &parms ) {
 	const std::vector<idVec3> points = parms.GetVectors( "points" );
 	const int                 numPoints = static_cast<int>( points.size() );
 
@@ -94,8 +95,11 @@ static editResult_t<editPatch_t> FindPatch( const idEditParms &parms ) {
 		patch.points.push_back( { point, idVec2( 0.0f, 0.0f ) } );
 	}
 	if ( !parms.Has( "texture" ) ) {
-		EditPatch_SetNaturalTexture( patch );
-		return patch;
+		return FindTextureSize( session, patch.material )
+			.transform( [&]( const editTextureSize_t &size ) {
+				EditPatch_SetNaturalTexture( patch, size );
+				return patch;
+			} );
 	}
 
 	const std::vector<double> texture = parms.GetNumbers( "texture" );
@@ -118,7 +122,7 @@ PatchCreate
 static editResult_t<idJson> PatchCreate(
 	idEditSession &session, const idEditParms &parms ) {
 	return WithEntity( session, parms, [&]( idEditMap &map, int entity ) {
-		return FindPatch( parms )
+		return FindPatch( session, parms )
 			.and_then( [&]( const editPatch_t &patch ) {
 				return EditMap_AddPatchInWorld( map, entity, patch );
 			} )
@@ -195,7 +199,7 @@ void Patch_AddOperations( idEditOperationTable &table ) {
 			{ .name = "texture",
 				.help = "texture coordinates, two numbers for each point. "
 						"Without them the texture follows the length of the "
-						"surface and repeats every 64 units",
+						"surface, as large as on a new brush",
 				.type = EDIT_LIST,
 				.elements = EDIT_NUMBER },
 			SubdivisionsParm( "horizontalSubdivisions" ),

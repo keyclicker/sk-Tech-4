@@ -444,8 +444,9 @@ engine. Changes files.
   order. On a command line one `--points "x y z"` for each
 - `--texture` (list of vector): the matrix from places on a side to the texture,
   two rows of three numbers: a scale and a shear, and a shift. `"0.015625 0 0"
-  "0 0.015625 0"` repeats it every 64 units, as a new brush does. An option for
-  each row on a command line
+  "0 0.015625 0"` repeats it every 64 units. Without it a new brush has two
+  texels of the image in a unit, as id's maps do. An option for each row on a
+  command line
 - `--entity` (string, default `"#0"`): the entity that it is for, the world if
   there is none
 
@@ -463,8 +464,9 @@ Needs the files of the engine. Changes files.
 - `--material` (string): the new one
 - `--texture` (list of vector): the matrix from places on a side to the texture,
   two rows of three numbers: a scale and a shear, and a shift. `"0.015625 0 0"
-  "0 0.015625 0"` repeats it every 64 units, as a new brush does. An option for
-  each row on a command line
+  "0 0.015625 0"` repeats it every 64 units. Without it a new brush has two
+  texels of the image in a unit, as id's maps do. An option for each row on a
+  command line
 - `--side` (integer): only this side of a brush, as `brush.get` numbers them.
   All of them if there is none
 
@@ -576,8 +578,8 @@ patches, too. Needs the files of the engine. Changes files.
   column. The curve goes through every other one, those between pull it. On a
   command line one `--points "x y z"` for each
 - `--texture` (list of number): texture coordinates, two numbers for each point.
-  Without them the texture follows the length of the surface and repeats every
-  64 units
+  Without them the texture follows the length of the surface, as large as on a
+  new brush
 - `--horizontalSubdivisions` (integer, default `0`): how finely it is divided, 0
   leaves it to the engine
 - `--verticalSubdivisions` (integer, default `0`): how finely it is divided, 0

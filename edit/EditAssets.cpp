@@ -7,6 +7,7 @@
 
 #include "EditAssets.h"
 #include "EditLexer.h"
+#include "EditMedia.h"
 #include "EditReferences.h"
 
 static bool HasPrefix( std::string_view text, std::string_view prefix ) {
@@ -951,6 +952,77 @@ std::vector<editReference_t> idEditAssets::MissingOf(
 		}
 	}
 	return missing;
+}
+
+/*
+================
+idEditAssets::ImagesOf
+
+As idMaterial::GetEditorImage
+================
+*/
+std::vector<std::string> idEditAssets::ImagesOf(
+	std::string_view material ) const {
+	const editAsset_t asset = EditAsset_Make( "material", material );
+
+	const editDeclPlace_t *place =
+		decls.FindCanonical( DECL_MATERIAL, asset.name );
+	if ( !place ) {
+		return { asset.name };
+	}
+
+	const auto rank = []( const editReference_t &reference ) {
+		constexpr const char *order[] = { "qer_editorimage", "diffusemap",
+			"map" };
+
+		return std::ranges::find_if( order, [&]( const char *key ) {
+			return EditText_Equal( reference.key, key );
+		} ) - std::begin( order );
+	};
+	constexpr int NUM_RANKS = 3;
+
+	editReferences_t references =
+		EditAssets_InDecl( *place->source->file, *place->decl );
+	std::erase_if( references.list, [&]( const editReference_t &reference ) {
+		return reference.asset.type != ASSET_IMAGE
+			|| rank( reference ) == NUM_RANKS;
+	} );
+	std::ranges::stable_sort( references.list, {}, rank );
+
+	std::vector<std::string> images;
+	for ( const editReference_t &reference : references.list ) {
+		images.push_back( reference.asset.name );
+	}
+	return images;
+}
+
+/*
+================
+idEditAssets::TextureSizeOf
+================
+*/
+std::optional<editTextureSize_t> idEditAssets::TextureSizeOf(
+	std::string_view material ) const {
+	for ( const std::string &image : ImagesOf( material ) ) {
+		for ( const std::string &path : EditImage_Paths( image ) ) {
+			const std::unique_ptr<idFile> file = EditFiles_Open( path );
+			const auto bytes = file ? EditFiles_Read( *file ) : std::string();
+			if ( !bytes || bytes->empty() ) {
+				continue;
+			}
+
+			const editImageHeader_t header =
+				EditImage_ReadHeader( path, *bytes );
+			if ( header.problem.empty() ) {
+				constexpr float SCALE = editTextureSize_t::TEXELS_PER_UNIT;
+
+				return editTextureSize_t{ static_cast<float>( header.width )
+						/ SCALE,
+					static_cast<float>( header.height ) / SCALE };
+			}
+		}
+	}
+	return std::nullopt;
 }
 
 /*

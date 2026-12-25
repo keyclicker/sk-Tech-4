@@ -145,7 +145,8 @@ FindShape
 The brush that `min` and `max` or `points` describe
 ================
 */
-static editResult_t<editBrush_t> FindShape( const idEditParms &parms ) {
+static editResult_t<editBrush_t> FindShape(
+	idEditSession &session, const idEditParms &parms ) {
 	constexpr size_t MAX_CORNERS = 64;
 
 	const std::string material = parms.GetString( "material" );
@@ -157,6 +158,11 @@ static editResult_t<editBrush_t> FindShape( const idEditParms &parms ) {
 			"a brush needs either \"min\" and \"max\" or \"points\"" );
 	}
 
+	const auto size = FindTextureSize( session, material );
+	if ( !size ) {
+		return std::unexpected( size.error() );
+	}
+
 	if ( hasPoints ) {
 		const std::vector<idVec3> points = parms.GetVectors( "points" );
 		if ( points.size() > MAX_CORNERS ) {
@@ -164,7 +170,7 @@ static editResult_t<editBrush_t> FindShape( const idEditParms &parms ) {
 				"a brush can't have more than " + std::to_string( MAX_CORNERS )
 					+ " corners" );
 		}
-		return EditBrush_Hull( points, material );
+		return EditBrush_Hull( points, material, *size );
 	}
 
 	const idBounds box( parms.GetVector( "min" ), parms.GetVector( "max" ) );
@@ -174,7 +180,7 @@ static editResult_t<editBrush_t> FindShape( const idEditParms &parms ) {
 				"\"min\" has to be less than \"max\" on each axis" );
 		}
 	}
-	return EditBrush_Box( box, material );
+	return EditBrush_Box( box, material, *size );
 }
 
 /*
@@ -211,7 +217,7 @@ static editResult_t<idJson> BrushCreate(
 	}
 
 	return WithEntity( session, parms, [&]( idEditMap &map, int entity ) {
-		return FindShape( parms )
+		return FindShape( session, parms )
 			.and_then( [&]( const editBrush_t &brush ) {
 				return EditMap_AddBrushInWorld( map, entity, brush );
 			} )
@@ -376,7 +382,8 @@ static editParm_t TextureParm() {
 		.help = "the matrix from places on a side to the texture, two rows of "
 				"three numbers: a scale and a shear, and a shift. "
 				"`\"0.015625 0 0\" \"0 0.015625 0\"` repeats it every 64 "
-				"units, as a new brush does. An option for each row on a "
+				"units. Without it a new brush has two texels of the image "
+				"in a unit, as id's maps do. An option for each row on a "
 				"command line",
 		.type = EDIT_LIST,
 		.elements = EDIT_VECTOR };
