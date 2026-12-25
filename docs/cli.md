@@ -57,6 +57,8 @@ JSON to a result or an error. They are in one table.
 - Places and directions are in the world, in parameters and in results, whatever
   the origin of the entity is. Only in the file brushes are relative to it.
 - A map is `game/a` or `maps/game/a.map`.
+- A search that can find thousands gives the first 100: `total` counts them all,
+  `limit` asks for more, 0 for all.
 
 ## Input and output
 

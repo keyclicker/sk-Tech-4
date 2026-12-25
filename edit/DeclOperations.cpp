@@ -7,6 +7,7 @@
 #include "EditAssets.h"
 #include "EditDeclCheck.h"
 #include "EditSession.h"
+#include "ListParms.h"
 #include "Operations.h"
 
 /*
@@ -132,7 +133,7 @@ static editResult_t<idJson> DeclList(
 	const editDeclSource_t *source = nullptr;
 	bool                    isWanted = false;
 
-	idJson list = idJson::Array();
+	std::vector<const editDeclPlace_t *> found;
 	for ( const editDeclPlace_t &place : ( *decls )->Decls() ) {
 		if ( place.source != source ) {
 			source = place.source;
@@ -143,10 +144,18 @@ static editResult_t<idJson> DeclList(
 		}
 		if ( isWanted && ( !hasType || place.decl->type == type )
 			&& EditFiles_Matches( place.decl->name, pattern ) ) {
-			list.Append( ToJson( place ) );
+			found.push_back( &place );
 		}
 	}
-	return idJson::Object( { { "decls", std::move( list ) } } );
+
+	idJson list = idJson::Array();
+	for ( size_t i = 0; i < CountWithin( parms, found.size() ); i++ ) {
+		list.Append( ToJson( *found[i] ) );
+	}
+	return idJson::Object( {
+		{ "total", found.size() },
+		{ "decls", std::move( list ) },
+	} );
 }
 
 /*
@@ -674,6 +683,7 @@ void Decl_AddOperations( idEditOperationTable &table ) {
 				.type = EDIT_ENUM,
 				.defaultValue = "all",
 				.values = { "all", "project", "game" } },
+			LimitParm(),
 		},
 		.needs = EDIT_NEEDS_FILES,
 		.function = DeclList,
