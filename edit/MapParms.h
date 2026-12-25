@@ -57,6 +57,10 @@ editResult_t<std::vector<int>> FindEntities(
 // Whether the game or the project has an entityDef. Good until the decls change
 editResult_t<editClassTest_t> MakeClassTest( idEditSession &session );
 
+// How large the texture of a material is on a new brush or patch
+editResult_t<editTextureSize_t> FindTextureSize(
+	idEditSession &session, const std::string &material );
+
 // Nothing without `min` and `max`. One of them alone leaves the other side open
 std::optional<idBounds> FindBox( const idEditParms &parms );
 

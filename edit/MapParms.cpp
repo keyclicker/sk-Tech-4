@@ -5,6 +5,7 @@
 
 #include "precompiled.h"
 
+#include "EditAssets.h"
 #include "MapParms.h"
 
 /*
@@ -126,6 +127,16 @@ editResult_t<editClassTest_t> MakeClassTest( idEditSession &session ) {
 		return editClassTest_t( [decls]( std::string_view name ) {
 			return decls->Find( DECL_ENTITYDEF, name ) != nullptr;
 		} );
+	} );
+}
+
+// a material without an image can still come, or never have one
+editResult_t<editTextureSize_t> FindTextureSize(
+	idEditSession &session, const std::string &material ) {
+	return session.Decls().transform( [&]( const idEditDecls *decls ) {
+		return idEditAssets( session.Documents(), *decls )
+			.TextureSizeOf( material )
+			.value_or( editTextureSize_t() );
 	} );
 }
 

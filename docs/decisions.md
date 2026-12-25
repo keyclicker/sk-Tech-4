@@ -682,3 +682,14 @@ that keeps a session open.
 Passed over: the history as a journal, which is smaller and has to be replayed on
 exactly the same file; autosave into the file itself, which an agent, Git and the
 game would see half done.
+
+## 120. A texture on a new brush has two texels in a unit
+
+So an image of 256 texels covers 128 units and one of 64 covers 32, along each
+axis for itself. Counted in the three maps of the demo, 69 000 sides without
+those of `textures/common`: 52 % have exactly this scale, the next one 3 %, most
+others are fitted to a door or a step. 128 units are the most common size only
+because most walls have 256 texels. The image is the one for editors
+(`qer_editorimage`): where it differs from the color image it fits better.
+Without an image it is 64 units, as before.
+Passed over: 128 units for everything, which is right for 16 % of the sides.

@@ -50,20 +50,28 @@ struct editPatch_t {
 	editKeys_t keys;
 };
 
-// a texture of 64 units, which is what id's editor starts with for 128 texels
-constexpr float EDIT_DEFAULT_TEXTURE_SCALE = 1.0f / 64.0f;
+// How many units a texture covers before it repeats. What id's editor starts
+// with is that of 128 texels
+struct editTextureSize_t {
+	static constexpr float TEXELS_PER_UNIT = 2.0f;
 
-// a side with the default texture matrix
-editSide_t EditSide( const idPlane &plane, const std::string &material );
-editBrush_t EditBrush_Box(
-	const idBounds &bounds, const std::string &material );
+	float width = 128.0f / TEXELS_PER_UNIT;
+	float height = 128.0f / TEXELS_PER_UNIT;
+};
+
+// a side with a texture that is not turned and begins at the origin
+editSide_t EditSide( const idPlane &plane, const std::string &material,
+	const editTextureSize_t &size = {} );
+editBrush_t EditBrush_Box( const idBounds &bounds, const std::string &material,
+	const editTextureSize_t &size = {} );
 // The smallest brush around some corners. Without a volume it has defects
-editBrush_t EditBrush_Hull(
-	std::span<const idVec3> corners, const std::string &material );
+editBrush_t EditBrush_Hull( std::span<const idVec3> corners,
+	const std::string &material, const editTextureSize_t &size = {} );
 
 // Texture coordinates by the length of the patch along its rows and columns,
 // so a texture is not stretched. The points have to be all there
-void EditPatch_SetNaturalTexture( editPatch_t &patch );
+void EditPatch_SetNaturalTexture(
+	editPatch_t &patch, const editTextureSize_t &size = {} );
 
 // what is wrong with a brush or a patch. Codes are those of EditMap_Check
 struct editDefect_t {

@@ -3,11 +3,13 @@
 #pragma once
 
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include "EditDecls.h"
+#include "EditPrimitive.h"
 
 /*
 ==============================================================================
@@ -95,6 +97,14 @@ public:
 	// only an editor shows don't count
 	std::vector<editReference_t> MissingOf(
 		const editReferences_t &references ) const;
+
+	// The images that stand for a material, the best one first: that for
+	// editors, that of its color, any other of its surface
+	std::vector<std::string> ImagesOf( std::string_view material ) const;
+	// How large id's editor makes a material when it is new on a brush: two
+	// texels of its image are a unit. Nothing if there is no image
+	std::optional<editTextureSize_t> TextureSizeOf(
+		std::string_view material ) const;
 
 	// Files with the name of an asset in them, and where
 	editResult_t<std::vector<editUser_t>> UsersOf(
