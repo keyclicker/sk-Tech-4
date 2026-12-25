@@ -14,8 +14,10 @@
     What is selected
 
     Entities, and brushes and patches of the world. Those of another entity
-    are selected with it. It belongs to the window and not to the document, so
-    it is neither saved nor undone, but it follows what happens there.
+    are selected with it. Or faces, the sides of any brush and whole patches:
+    never together with the others, they are for other tools. It belongs to the
+window and not to the document, so it is neither saved nor undone, but it
+follows what happens there.
 
 ==============================================================================
 */
@@ -23,8 +25,11 @@
 struct editorItem_t {
 	int id = -1;        // of the entity
 	int primitive = -1; // of the world, -1 is a whole entity
+	int side = -1;      // a face of any entity, 0 is the one of a patch
 
-	bool IsPrimitive() const { return primitive >= 0; }
+	bool IsFace() const { return side >= 0; }
+	bool IsPrimitive() const { return primitive >= 0 && !IsFace(); }
+	bool IsEntity() const { return primitive < 0; }
 
 	bool operator==( const editorItem_t & ) const = default;
 	auto operator<=>( const editorItem_t & ) const = default;
@@ -43,9 +48,11 @@ public:
 
 	std::vector<int> Entities() const;   // ids
 	std::vector<int> Primitives() const; // of the world, going up
+	bool HasFaces() const { return !IsEmpty() && items.front().IsFace(); }
 
 	void Clear() { Set( {} ); }
 	void Set( std::span<const editorItem_t> wanted );
+	// Faces take the place of other things, and the other way round
 	void Add( std::span<const editorItem_t> more );
 	void Remove( std::span<const editorItem_t> less );
 	void Toggle( editorItem_t item );

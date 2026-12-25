@@ -138,15 +138,28 @@ void idEditorTool::Start( const view_t &view, editorTool_t what,
 	typed.clear();
 	drag.emplace( grip, pixel, subject.bounds, anchor, subject.reference );
 	if ( !gesture ) {
-		gesture = std::make_unique<idEditGesture>( session,
-			std::string( EditorTool_Name( what ) ) + " " + subject.Name() );
+		gesture = std::make_unique<idEditGesture>(
+			session, std::string( EditorTool_Name( what ) ) + " " + name );
 	}
+}
+
+// the face in front, if it is selected
+static std::optional<editorItem_t> FaceUnder(
+	const idEditorTool::view_t &view, kitVec_t pixel ) {
+	const std::vector<editorItem_t> under =
+		view.level.PickFaces( view.camera.RayAt( pixel ) );
+	return !under.empty() && view.selection.Contains( under.front() )
+		? std::optional( under.front() )
+		: std::nullopt;
 }
 
 // What is in front there, and in a flat view all of its rectangle
 bool idEditorTool::IsOnSelection( const view_t &view, kitVec_t pixel ) {
 	if ( view.selection.IsEmpty() ) {
 		return false;
+	}
+	if ( view.selection.HasFaces() ) {
+		return !view.camera.IsFlat() && FaceUnder( view, pixel ).has_value();
 	}
 
 	const std::vector<editorItem_t> under =
@@ -171,7 +184,14 @@ bool idEditorTool::Press( const view_t &view, kitVec_t pixel ) {
 	if ( IsBusy() ) {
 		return true; // a click that ends what a key has begun
 	}
+	if ( view.selection.HasFaces() ) {
+		return PressFace( view, pixel );
+	}
+	if ( kind == editorTool_t::FACE && !view.camera.IsFlat() ) {
+		return false; // it selects one
+	}
 	subject = EditorSubject( view.level, view.selection );
+	name = subject.Name();
 
 	if ( HasHandles( subject ) ) {
 		const idEditorHandles handles( HandleKind(), view.camera,
@@ -199,6 +219,49 @@ bool idEditorTool::Press( const view_t &view, kitVec_t pixel ) {
 	return true;
 }
 
+bool idEditorTool::PressFace( const view_t &view, kitVec_t pixel ) {
+	if ( kind == editorTool_t::BRUSH ) {
+		StartBrush( view, pixel );
+		return isDrawing;
+	}
+
+	const std::optional<editorItem_t> face =
+		view.camera.IsFlat() ? std::nullopt : FaceUnder( view, pixel );
+	if ( !face ) {
+		return false;
+	}
+	StartFace( view, *face, pixel, PointUnder( view, pixel ) );
+	return true;
+}
+
+/*
+================
+idEditorTool::StartFace
+
+Along its normal, and all others that are selected along theirs. A patch has
+nowhere to go
+================
+*/
+void idEditorTool::StartFace( const view_t &view, const editorItem_t &item,
+	kitVec_t pixel, const std::optional<idVec3> &anchor ) {
+	surfaces = EditorSurfaces( view.level, view.selection );
+	const auto face = view.level.Face( item );
+	if ( !face || !surfaces.Has( editorSurfaces_t::SIDES ) ) {
+		error = "A patch has no sides that move, its points do";
+		return;
+	}
+	name = surfaces.Name();
+
+	const idVec3 corner = face->Point( 0 );
+	subject = { .map = view.level.Path(),
+		.bounds = idBounds( corner ),
+		.pivot = anchor.value_or( corner ),
+		.reference = corner };
+	Start( view, editorTool_t::FACE,
+		{ .type = editorGrip_t::NORMAL, .direction = face->Normal() }, pixel,
+		subject.pivot );
+}
+
 editorGrip_t idEditorTool::DefaultGrip( const view_t &view ) const {
 	switch ( doing ) {
 		case editorTool_t::ROTATE:
@@ -211,7 +274,17 @@ editorGrip_t idEditorTool::DefaultGrip( const view_t &view ) const {
 void idEditorTool::Begin(
 	const view_t &view, editorTool_t what, kitVec_t pixel ) {
 	Cancel();
+	if ( view.selection.HasFaces() ) {
+		if ( what != editorTool_t::MOVE ) {
+			error = "A face can be moved, and nothing else";
+			return;
+		}
+		StartFace( view, view.selection.Active(), pixel, std::nullopt );
+		isByKey = IsBusy();
+		return;
+	}
 	subject = EditorSubject( view.level, view.selection );
+	name = subject.Name();
 	if ( subject.IsEmpty() ) {
 		return;
 	}
@@ -225,6 +298,9 @@ void idEditorTool::Begin(
 }
 
 void idEditorTool::Limit( const view_t &view, int axis ) {
+	if ( doing == editorTool_t::FACE ) {
+		return; // it knows only one way
+	}
 	const auto limited = doing == editorTool_t::ROTATE ? editorGrip_t::RING
 		: doing == editorTool_t::SCALE                 ? editorGrip_t::STRETCH
 													   : editorGrip_t::LINE;
@@ -340,6 +416,10 @@ std::vector<editCall_t> idEditorTool::Calls() const {
 							va( "%g %g %g", radius.x, radius.y,
 								radius.z ) } } ) } } ) } };
 		}
+		case editorTool_t::FACE:
+			return surfaces.Calls( "brush.reshape",
+				idJson::Object( { { "by", motion.by } } ),
+				editorSurfaces_t::SIDES );
 		default:
 			return subject.Calls(
 				"move", idJson::Object( { { "by", motion.by } } ) );
@@ -416,7 +496,6 @@ std::string idEditorTool::Text() const {
 	}
 
 	constexpr const char *AXES[] = { "X", "Y", "Z" };
-	const std::string     name = subject.Name();
 	std::string           text;
 	switch ( doing ) {
 		case editorTool_t::ROTATE:
@@ -559,6 +638,10 @@ void idEditorTool::AddLines( const view_t &view, std::optional<kitVec_t> at,
 			out[grip.axis] = ENDLESS;
 			const idVec3 middle = subject.pivot + motion.by;
 			lines.Line( middle - out, middle + out, GUIDE );
+		} else if ( grip.type == editorGrip_t::NORMAL ) {
+			const idVec3 middle = subject.pivot + motion.by;
+			const idVec3 out = grip.direction * 64.0f;
+			lines.Line( middle - out, middle + out, GUIDE, 2.0f );
 		}
 	}
 	if ( isByKey || view.selection.IsEmpty() ) {

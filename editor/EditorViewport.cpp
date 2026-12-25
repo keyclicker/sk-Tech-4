@@ -80,6 +80,30 @@ void idEditorOverlay::Update( const idEditorLevel &level,
 
 /*
 ================
+AddFace
+
+Its edges, and a tint that lets one still see the texture
+================
+*/
+static void AddFace( idEditorLines &lines, const idEditorLevel::face_t &face,
+	kitColor_t color, float width ) {
+	constexpr uint8_t TINT = 40;
+
+	const std::vector<int> &indexes = face.surface.indexes;
+	for ( size_t i = 0; i < indexes.size(); i += 3 ) {
+		lines.Triangle( face.Point( indexes[i] ), face.Point( indexes[i + 1] ),
+			face.Point( indexes[i + 2] ), color.WithAlpha( TINT ) );
+	}
+
+	const int num = static_cast<int>( face.surface.vertexes.size() );
+	for ( int i = 0; i < num && !face.isPatch; i++ ) {
+		lines.Line(
+			face.Point( i ), face.Point( ( i + 1 ) % num ), color, width );
+	}
+}
+
+/*
+================
 idEditorOverlay::UpdateSelection
 
 A light shows how far it shines
@@ -106,6 +130,12 @@ void idEditorOverlay::UpdateSelection(
 		const kitColor_t      color =
             item == selection.Active() ? theme->accentHover : theme->accent;
 
+		if ( item.IsFace() ) {
+			if ( const auto face = level.Face( item ) ) {
+				AddFace( lines, *face, color, WIDTH );
+			}
+			continue;
+		}
 		if ( item.IsPrimitive() ) {
 			lines.Segments(
 				entity.shapes[item.primitive]->edges, color, WIDTH );

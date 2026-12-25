@@ -36,6 +36,22 @@ public:
 	const idEditorGeometry &Geometry() const { return geometry; }
 	const idEditorScene &Scene() const { return scene; }
 
+	// A face in the world: its corners, or those of the triangles of a patch.
+	// Null if it is gone
+	struct face_t {
+		const editorEntity_t  &entity;
+		const editorSurface_t &surface;
+		bool                   isPatch;
+
+		idVec3 Point( int vertex ) const {
+			return entity.ToWorld( surface.vertexes[vertex].xyz );
+		}
+		idVec3 Normal() const {
+			return surface.vertexes[0].normal * entity.axis;
+		}
+	};
+	std::optional<face_t> Face( const editorItem_t &item ) const;
+
 	// Look whether the document has changed, and follow it. The selection does
 	// too
 	void Follow( idEditorSelection &selection );
@@ -65,6 +81,9 @@ public:
 	};
 	std::vector<editorItem_t> Pick(
 		const sight_t &sight, kitVec_t pixel ) const;
+	// Faces on the way of a ray. Those that the game doesn't draw come behind
+	// all others, nobody sees them
+	std::vector<editorItem_t> PickFaces( const editorRay_t &ray ) const;
 	// All that is wholly in a rectangle, hidden or not
 	std::vector<editorItem_t> PickInside(
 		const sight_t &sight, const kitRect_t &rect ) const;
@@ -91,6 +110,7 @@ private:
 	void DocumentChanged(
 		const idEditDocument &document, const editHunks_t &hunks ) override;
 	void Remake( idEditorSelection &selection );
+	void ForgetFaces( idEditorSelection &selection ) const;
 	std::vector<editorHit_t> DrawnHits( const editorRay_t &ray ) const;
 	std::vector<editorItem_t> PickSurfaces(
 		const sight_t &sight, const editorRay_t &ray ) const;

@@ -9,6 +9,7 @@
 #include "../edit/EditSession.h"
 #include "../toolkit/KitWidgets.h"
 #include "EditorLevel.h"
+#include "EditorTexture.h"
 #include "EditorTool.h"
 
 /*
@@ -23,10 +24,6 @@
 ==============================================================================
 */
 
-// Operations as one step, by its name in the history
-using editorDo_t =
-	std::function<void( std::string step, std::vector<editCall_t> calls )>;
-
 class idEditorInspector {
 public:
 	idEditorInspector( idEditSession &session, editorDo_t change )
@@ -39,7 +36,8 @@ public:
 
 	// Returns an entity to select, if one was pressed that this one names
 	std::optional<editorItem_t> Describe( idKit &ui, const idEditorLevel &level,
-		const idEditorSelection &selection, const offer_t &offerOf );
+		const idEditorSelection &selection, idEditorTexture &texture,
+		const offer_t &offerOf );
 
 	// Classes may be others now
 	void ForgetClasses() { classes.clear(); }
@@ -83,7 +81,7 @@ private:
 	std::vector<field_t>     own;
 	std::vector<field_t>     inherited;
 	std::vector<link_t>      links;
-	std::string              brushes; // about those of the world
+	std::string              brushes; // about those of the world, or faces
 	std::vector<std::string> materials;
 
 	// where it is and how large, numbers to type
@@ -98,6 +96,8 @@ private:
 	void Read( const idEditorLevel &level, const idEditorSelection &selection );
 	void ReadEntities( const idEditMap &map, const std::vector<int> &ids );
 	void ReadBrushes( const idEditMap &map, const std::vector<int> &indexes );
+	void ReadFaces(
+		const idEditorLevel &level, const idEditorSelection &selection );
 	void ReadLinks( const idEditMap &map, int entity );
 
 	void SetKey( const std::string &key, const std::string &value );

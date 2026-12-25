@@ -150,6 +150,23 @@ void idEditorInspector::ReadBrushes(
 	std::ranges::sort( materials );
 }
 
+void idEditorInspector::ReadFaces(
+	const idEditorLevel &level, const idEditorSelection &selection ) {
+	brushes = EditorSurfaces( level, selection ).Name();
+
+	for ( const editorItem_t &item : selection.Items() ) {
+		const auto face = level.Face( item );
+		if ( !face ) {
+			continue;
+		}
+		const std::string material =
+			Latin1ToUTF8( level.Geometry().Material( face->surface.material ) );
+		if ( !std::ranges::contains( materials, material ) ) {
+			materials.push_back( material );
+		}
+	}
+}
+
 // what it names, and what names it
 void idEditorInspector::ReadLinks( const idEditMap &map, int entity ) {
 	const auto add = [&]( const std::string &key, int other,
@@ -203,6 +220,9 @@ void idEditorInspector::Read(
 	}
 	if ( !indexes.empty() ) {
 		ReadBrushes( map, indexes );
+	}
+	if ( selection.HasFaces() ) {
+		ReadFaces( level, selection );
 	}
 }
 
@@ -429,7 +449,7 @@ std::optional<editorItem_t> idEditorInspector::DescribeLinks( idKit &ui ) {
 
 std::optional<editorItem_t> idEditorInspector::Describe( idKit &ui,
 	const idEditorLevel &level, const idEditorSelection &selection,
-	const offer_t &offerOf ) {
+	idEditorTexture &texture, const offer_t &offerOf ) {
 	if ( levelRevision != level.Revision()
 		|| selectionRevision != selection.Revision() ) {
 		Read( level, selection );
@@ -494,7 +514,7 @@ std::optional<editorItem_t> idEditorInspector::Describe( idKit &ui,
 	}
 	if ( !brushes.empty() ) {
 		KitHeading( ui, brushes );
-		if ( entities.empty() ) {
+		if ( entities.empty() && !subject.IsEmpty() ) {
 			DescribePlace( ui );
 		}
 		if ( const idKitSection section( ui, "Materials" ); section ) {
@@ -502,6 +522,7 @@ std::optional<editorItem_t> idEditorInspector::Describe( idKit &ui,
 				KitLabel( ui, material );
 			}
 		}
+		texture.Describe( ui );
 	}
 	return chosen;
 }

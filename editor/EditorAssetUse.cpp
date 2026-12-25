@@ -156,8 +156,9 @@ idVec3 idEditor::PlaceOn( const idEditorViewport &viewport, kitVec_t pixel,
 ================
 idEditor::CallsFor
 
-What an asset does at a pixel. A material is for the brush there, and for all
-that are selected if that is one of them
+What an asset does at a pixel. A material is for the brush there, or for the
+face if the tool selects those, and for all that are selected if it is one of
+them
 ================
 */
 std::vector<editCall_t> idEditor::CallsFor( const editorAsset_t &asset,
@@ -170,11 +171,8 @@ std::vector<editCall_t> idEditor::CallsFor( const editorAsset_t &asset,
 				{ "origin", PlaceOn( viewport, pixel, asset, step ) } } ) } };
 	}
 
-	const std::vector<editorItem_t> hits =
-		level->Pick( { viewport.camera,
-						 viewport.shading == editorShading_t::WIRE, hasMarks },
-			pixel );
-	if ( hits.empty() || !hits.front().IsPrimitive() ) {
+	const std::vector<editorItem_t> hits = HitsAt( viewport, pixel );
+	if ( hits.empty() || hits.front().IsEntity() ) {
 		return {};
 	}
 	idEditorSelection painted;
@@ -343,7 +341,11 @@ void idEditor::ShowInAssets() {
 	if ( selection.IsEmpty() ) {
 		return;
 	}
-	const auto asset = AssetOf( level->Map(), selection.Active() );
+	const auto face = level->Face( selection.Active() );
+	const auto asset = face
+		? std::optional( editorAsset_t{ previewType_t::MATERIAL,
+			  level->Geometry().Material( face->surface.material ) } )
+		: AssetOf( level->Map(), selection.Active() );
 	if ( !asset ) {
 		return;
 	}

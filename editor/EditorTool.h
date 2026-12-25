@@ -5,6 +5,7 @@
 #include "../edit/EditGesture.h"
 #include "EditorHandles.h"
 #include "EditorLevel.h"
+#include "EditorSurfaces.h"
 
 /*
 ==============================================================================
@@ -131,6 +132,8 @@ private:
 	std::unique_ptr<idEditGesture> gesture;
 	editorTool_t                   doing = editorTool_t::MOVE;
 	editorSubject_t                subject;
+	editorSurfaces_t               surfaces; // instead, for a face
+	std::string                    name;     // of what it has a hold of
 	std::optional<idEditorDrag>    drag;
 	editorMotion_t                 motion;
 	kitVec_t                       from;
@@ -152,11 +155,16 @@ private:
 
 	// a brush that was drawn can be made larger at once
 	editorTool_t HandleKind() const {
-		return kind == editorTool_t::BRUSH ? editorTool_t::SCALE : kind;
+		return kind == editorTool_t::BRUSH ? editorTool_t::SCALE
+			: kind == editorTool_t::FACE   ? editorTool_t::MOVE
+										   : kind;
 	}
 	bool HasHandles( const editorSubject_t &of ) const;
 	void Start( const view_t &view, editorTool_t what, editorGrip_t grip,
 		kitVec_t pixel, const idVec3 &anchor );
+	bool PressFace( const view_t &view, kitVec_t pixel );
+	void StartFace( const view_t &view, const editorItem_t &item,
+		kitVec_t pixel, const std::optional<idVec3> &anchor );
 	void Want( const editorMotion_t &wanted );
 	editorGrip_t DefaultGrip( const view_t &view ) const;
 	std::vector<editCall_t> Calls() const;

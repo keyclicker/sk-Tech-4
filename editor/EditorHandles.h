@@ -21,6 +21,7 @@ enum class editorTool_t : uint8_t {
 	ROTATE,
 	SCALE,
 	BRUSH, // draws a new one
+	FACE,  // selects sides of brushes, and moves them
 
 	COUNT
 };
@@ -34,12 +35,14 @@ struct editorGrip_t {
 		RING,    // turn around the axis
 		FACE,    // move a side of the bounds, the one across from it stays
 		STRETCH, // scale by the axis, to both sides
-		WHOLE    // scale by all of them
+		WHOLE,   // scale by all of them
+		NORMAL   // move along a direction, which is none of the axes
 	};
 
 	type_t type = PLANE;
 	int    axis = 2;
-	int    side = 1; // of a face, 1 or -1
+	int    side = 1;                // of a face, 1 or -1
+	idVec3 direction = vec3_origin; // of a normal, of length 1
 
 	bool operator==( const editorGrip_t & ) const = default;
 };

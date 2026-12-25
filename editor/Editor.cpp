@@ -30,16 +30,21 @@ idEditor::idEditor(
 	: device( device ),
 	  engine( isVerbose ),
 	  session( table, engine, std::move( settings ) ),
-	  inspector( session,
-		  [this](
-			  const std::string &step, const std::vector<editCall_t> &calls ) {
-			  soon.emplace_back( [=, this] { Do( step, calls ); } );
-		  } ),
+	  inspector( session, StepMaker() ),
+	  texture( session, StepMaker() ),
 	  jobs( session.GetSettings().programs,
 		  session.GetSettings().project / idEditProject::LOCAL_FOLDER ),
 	  tool( session ) {
 	HostDevice_Share( device );
 	ResetAreas();
+}
+
+// for a part of the window that changes the level
+editorDo_t idEditor::StepMaker() {
+	return [this](
+			   const std::string &step, const std::vector<editCall_t> &calls ) {
+		soon.emplace_back( [=, this] { Do( step, calls ); } );
+	};
 }
 
 /*
@@ -183,7 +188,7 @@ void idEditor::DescribeInspector( idKit &ui ) {
 			.transform( Latin1ToUTF8 );
 	};
 	if ( const auto item =
-			 inspector.Describe( ui, *level, selection, offerOf ) ) {
+			 inspector.Describe( ui, *level, selection, texture, offerOf ) ) {
 		Select( { *item } );
 	}
 }
@@ -311,6 +316,21 @@ bool idEditor::FollowTool() {
 	return true;
 }
 
+bool idEditor::HasFacesIn( const idEditorViewport &viewport ) const {
+	return tool.kind == editorTool_t::FACE && !viewport.camera.IsFlat();
+}
+
+std::vector<editorItem_t> idEditor::HitsAt(
+	const idEditorViewport &viewport, kitVec_t pixel ) const {
+	if ( HasFacesIn( viewport ) ) {
+		return level->PickFaces( viewport.camera.RayAt( pixel ) );
+	}
+	return level->Pick(
+		{ viewport.camera, viewport.shading == editorShading_t::WIRE,
+			hasMarks },
+		pixel );
+}
+
 /*
 ================
 idEditor::Point
@@ -350,7 +370,12 @@ void idEditor::Point(
 		return;
 	}
 
-	const std::vector<editorItem_t> hits = level->Pick( sight, signal.mouse );
+	if ( HasFacesIn( viewport ) && ( signal.modifiers & KIT_CTRL ) ) {
+		AlignToFace( viewport, signal.mouse );
+		return;
+	}
+
+	const std::vector<editorItem_t> hits = HitsAt( viewport, signal.mouse );
 	const bool isAgain = ( signal.mouse - lastClick ).Length() <= SAME_PLACE;
 	lastClick = signal.mouse;
 
@@ -382,10 +407,7 @@ void idEditor::PointMenu( const idEditorViewport &viewport, kitVec_t pixel ) {
 	if ( idEditorTool::IsOnSelection( ToolView( viewport ), pixel ) ) {
 		return;
 	}
-	const std::vector<editorItem_t> hits =
-		level->Pick( { viewport.camera,
-						 viewport.shading == editorShading_t::WIRE, hasMarks },
-			pixel );
+	const std::vector<editorItem_t> hits = HitsAt( viewport, pixel );
 	if ( !hits.empty() ) {
 		Select( { hits.front() } );
 	}
@@ -803,12 +825,18 @@ void idEditor::FollowSelection() {
 	if ( selection.IsEmpty() ) {
 		return;
 	}
-	tool.WorkAt( level->Bounds( selection ), selection.Active().IsPrimitive() );
-	if ( !selection.Active().IsPrimitive() ) {
+	const editorItem_t &active = selection.Active();
+	if ( const auto face = level->Face( active ) ) {
+		tool.material = Latin1ToUTF8(
+			level->Geometry().Material( face->surface.material ) );
+		return;
+	}
+	tool.WorkAt( level->Bounds( selection ), active.IsPrimitive() );
+	if ( !active.IsPrimitive() ) {
 		return;
 	}
 	const std::vector<std::string> materials =
-		EditMap_Materials( level->Map(), 0, selection.Active().primitive );
+		EditMap_Materials( level->Map(), 0, active.primitive );
 	if ( !materials.empty() ) {
 		tool.material = Latin1ToUTF8( materials[0] );
 	}
@@ -822,6 +850,10 @@ In the menu of the window, and at the mouse in a viewport
 ================
 */
 void idEditor::DescribeSelectionMenu( idKit &ui ) {
+	if ( selection.HasFaces() ) {
+		DescribeFaceMenu( ui );
+		return;
+	}
 	const bool hasEntities = !selection.Entities().empty();
 	const bool hasBrushes = !selection.Primitives().empty();
 
@@ -845,6 +877,8 @@ void idEditor::DescribeSelectionMenu( idKit &ui ) {
 		[this] { GiveToWorld(); } );
 	add( "Show in assets", "Shift+B", hasEntities || hasBrushes,
 		[this] { ShowInAssets(); } );
+	add( "Select its faces", "", hasEntities || hasBrushes,
+		[this] { SelectFaces( true ); } );
 }
 
 void idEditor::DescribeAddMenu( idKit &ui ) {
@@ -877,7 +911,7 @@ idEditor::DescribeTools
 */
 void idEditor::DescribeTools( idKit &ui ) {
 	static constexpr std::string_view NAMES[] = { "Move", "Rotate", "Size",
-		"Brush" };
+		"Brush", "Faces" };
 	static_assert(
 		std::size( NAMES ) == static_cast<size_t>( editorTool_t::COUNT ) );
 
@@ -890,7 +924,7 @@ void idEditor::DescribeTools( idKit &ui ) {
 
 	int kind = static_cast<int>( tool.kind );
 	if ( KitChoice( ui, "Tool", kind, NAMES,
-			 { .tip = "What the left button does. 1 to 4" } ) ) {
+			 { .tip = "What the left button does. 1 to 5" } ) ) {
 		tool.kind = static_cast<editorTool_t>( kind );
 	}
 	KitToggle( ui, "Snap", grid.isSnapping,
@@ -902,8 +936,9 @@ void idEditor::DescribeTools( idKit &ui ) {
 		{ .tip = "Of the next brush. Selecting one takes its material",
 			.width = KitFixed( 260.0f ) } );
 	if ( KitButton( ui, "Paint",
-			 { .tip = "Give the material to the brushes that are selected",
-				 .disabled = selection.Primitives().empty() } ) ) {
+			 { .tip = "Give the material to the brushes or faces that are "
+					  "selected",
+				 .disabled = texture.IsEmpty() } ) ) {
 		soon.emplace_back( [this] { SetMaterial( tool.material ); } );
 	}
 }
@@ -958,6 +993,7 @@ void idEditor::Describe( idKit &ui ) {
 	if ( level && level->IsOpen() ) {
 		level->Follow( selection );
 		FollowSelection();
+		texture.Follow( *level, selection );
 		FollowUnsaved();
 	}
 

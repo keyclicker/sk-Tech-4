@@ -80,7 +80,7 @@ void idEditorOutliner::MakeRows() {
 
 // of what is active, and make it one that can be seen
 int idEditorOutliner::FindRow( const idEditorSelection &selection ) {
-	if ( selection.IsEmpty() || selection.Active().IsPrimitive() ) {
+	if ( selection.IsEmpty() || !selection.Active().IsEntity() ) {
 		return -1;
 	}
 	const auto found =

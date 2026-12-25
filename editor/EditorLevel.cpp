@@ -54,12 +54,24 @@ void idEditorLevel::Remake( idEditorSelection &selection ) {
 	const editorChanges_t changes = geometry.Update( map );
 	scene.Update( *map, geometry, changes );
 	selection.Follow( changes );
+	ForgetFaces( selection );
 	changed = false;
 	revision++;
 
 	followTime = std::chrono::duration<double, std::milli>(
 		std::chrono::steady_clock::now() - start )
 					 .count();
+}
+
+// A brush with another shape can have fewer sides
+void idEditorLevel::ForgetFaces( idEditorSelection &selection ) const {
+	std::vector<editorItem_t> gone;
+	for ( const editorItem_t &item : selection.Items() ) {
+		if ( item.IsFace() && !Face( item ) ) {
+			gone.push_back( item );
+		}
+	}
+	selection.Remove( gone );
 }
 
 void idEditorLevel::Follow( idEditorSelection &selection ) {
@@ -141,10 +153,34 @@ static idBounds ItemBounds( const idEditorGeometry &geometry,
 	return world;
 }
 
+std::optional<idEditorLevel::face_t> idEditorLevel::Face(
+	const editorItem_t &item ) const {
+	const int index = geometry.IndexOf( item.id );
+	if ( !item.IsFace() || index == -1 ) {
+		return std::nullopt;
+	}
+	const editorEntity_t &entity = geometry.Entities()[index];
+	if ( item.primitive >= static_cast<int>( entity.shapes.size() ) ) {
+		return std::nullopt;
+	}
+	const editorShape_t &shape = *entity.shapes[item.primitive];
+	if ( item.side >= static_cast<int>( shape.surfaces.size() )
+		|| shape.surfaces[item.side].vertexes.empty() ) {
+		return std::nullopt;
+	}
+	return face_t{ entity, shape.surfaces[item.side], shape.isPatch };
+}
+
 idBounds idEditorLevel::Bounds( const idEditorSelection &selection ) const {
 	idBounds all;
 	all.Clear();
 	for ( const editorItem_t &item : selection.Items() ) {
+		if ( const auto face = Face( item ) ) {
+			for ( size_t i = 0; i < face->surface.vertexes.size(); i++ ) {
+				all.AddPoint( face->Point( static_cast<int>( i ) ) );
+			}
+			continue;
+		}
 		const idBounds bounds = ItemBounds( geometry, scene, item );
 		if ( !bounds.IsCleared() ) {
 			all.AddBounds( bounds );
@@ -179,6 +215,23 @@ std::optional<idEditorLevel::surface_t> idEditorLevel::Surface(
 		surface.vertexes[0].normal * geometry.Entities()[hit.place.entity].axis;
 	return surface_t{ hit.distance,
 		normal * ray.direction > 0.0f ? -normal : normal };
+}
+
+std::vector<editorItem_t> idEditorLevel::PickFaces(
+	const editorRay_t &ray ) const {
+	std::vector<editorItem_t> faces;
+	const auto add = [&]( const std::vector<editorHit_t> &hits ) {
+		for ( const editorHit_t &hit : hits ) {
+			faces.push_back( { geometry.Entities()[hit.place.entity].id,
+				hit.place.primitive, hit.surface } );
+		}
+	};
+
+	add( DrawnHits( ray ) );
+	add( EditorPicking_Hits( geometry, ray, [&]( int material ) {
+		return !idEditorScene::IsDrawn( geometry.Material( material ) );
+	} ) );
+	return faces;
 }
 
 editorItem_t idEditorLevel::ItemAt( editorPlace_t place ) const {
