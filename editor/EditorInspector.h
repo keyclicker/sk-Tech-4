@@ -9,6 +9,7 @@
 #include "../edit/EditSession.h"
 #include "../toolkit/KitWidgets.h"
 #include "EditorLevel.h"
+#include "EditorPatch.h"
 #include "EditorTexture.h"
 #include "EditorTool.h"
 
@@ -37,7 +38,7 @@ public:
 	// Returns an entity to select, if one was pressed that this one names
 	std::optional<editorItem_t> Describe( idKit &ui, const idEditorLevel &level,
 		const idEditorSelection &selection, idEditorTexture &texture,
-		const offer_t &offerOf );
+		idEditorPatch &patch, const offer_t &offerOf );
 
 	// Classes may be others now
 	void ForgetClasses() { classes.clear(); }

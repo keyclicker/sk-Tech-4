@@ -146,6 +146,9 @@ void idEditor::SelectMore( const idJson &results ) {
 			return;
 		}
 		const idJson *brush = made.Find( "brush" );
+		if ( !brush ) {
+			brush = made.Find( "patch" );
+		}
 		items.push_back( *entity == 0 && brush
 				? editorItem_t{ map.IdOf( 0 ),
 					  static_cast<int>( brush->GetNumber() ) }
@@ -154,7 +157,7 @@ void idEditor::SelectMore( const idJson &results ) {
 
 	for ( const idJson &result : results.GetArray() ) {
 		bool isList = false;
-		for ( const char *name : { "entities", "brushes" } ) {
+		for ( const char *name : { "entities", "brushes", "patches" } ) {
 			const idJson *list = result.Find( name );
 			if ( list && list->IsArray() ) {
 				std::ranges::for_each( list->GetArray(), add );
@@ -184,6 +187,32 @@ void idEditor::LookAtSelection() {
 
 	for ( auto &[area, viewport] : viewports ) {
 		viewport.camera.Frame( bounds );
+	}
+}
+
+/*
+================
+idEditor::ShowSelection
+
+A flat view that doesn't have it goes there. No other moves, and none gets
+another size
+================
+*/
+void idEditor::ShowSelection() {
+	const idBounds bounds = level->Bounds( selection );
+	if ( bounds.IsCleared() ) {
+		return;
+	}
+	for ( auto &[area, viewport] : viewports ) {
+		idEditorCamera &camera = viewport.camera;
+		if ( !camera.IsFlat() ) {
+			continue;
+		}
+		const kitRect_t view = { 0.0f, 0.0f, camera.Width(), camera.Height() };
+		const auto      at = camera.Project( bounds.GetCenter() );
+		if ( at && !view.Contains( *at ) ) {
+			camera.SetOrigin( bounds.GetCenter() );
+		}
 	}
 }
 

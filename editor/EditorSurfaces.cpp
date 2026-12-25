@@ -45,11 +45,14 @@ std::vector<editCall_t> editorSurfaces_t::Calls(
 	std::vector<editCall_t>       calls;
 	std::map<std::string, idJson> whole;
 
+	// both have their numbers in one list, but not the same name for it
+	const char *const list =
+		operation.starts_with( "patch." ) ? "patches" : "brushes";
 	const auto toCall = [&]( const std::string &entity, idJson primitives ) {
 		idJson all = parms;
 		all.Set( "map", map );
 		all.Set( "entity", entity );
-		all.Set( "brushes", std::move( primitives ) );
+		all.Set( list, std::move( primitives ) );
 		return editCall_t{ std::string( operation ), std::move( all ) };
 	};
 

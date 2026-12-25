@@ -33,6 +33,15 @@ struct editorGrid_t {
 	}
 };
 
+// what is drawn in a box
+enum class editorForm_t : uint8_t {
+	BOX, // a brush, the others are patches
+	FLAT,
+	BEVEL,
+	ENDCAP,
+	CYLINDER
+};
+
 // what an operation on the selection is told, in the names of the document
 struct editorSubject_t {
 	std::string      map;
@@ -65,6 +74,7 @@ public:
 	explicit idEditorTool( idEditSession &session ) : session( session ) {}
 
 	editorTool_t kind = editorTool_t::MOVE;
+	editorForm_t shape = editorForm_t::BOX; // of what is drawn
 	editorKeep_t keep = editorKeep_t::BOTH; // of what is cut
 
 	// where the mouse is, and what is there
@@ -157,6 +167,7 @@ private:
 	idEditorCut cut;
 	idVec3      corners[2];
 	int         depthAxis = 2;
+	bool        isAlongAxis = false; // the view, and not against it
 	idBounds    lastBrush = idBounds( vec3_origin, idVec3( 64, 64, 64 ) );
 	idVec3      lastMiddle = vec3_origin; // of what the user has looked at
 	std::optional<idJson> made;
@@ -194,6 +205,8 @@ private:
 	void StartBrush( const view_t &view, kitVec_t pixel );
 	void DrawBrush( const view_t &view, kitVec_t pixel, bool isFree );
 	idBounds BrushBounds() const;
+	editCall_t BrushCall() const;
+	void RememberBrush( const idBounds &bounds );
 	void AddPoints( const view_t &view, std::optional<kitVec_t> at,
 		idEditorLines &lines ) const;
 	void Forget();
