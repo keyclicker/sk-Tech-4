@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Look at assets with `asset picture`, on content of our own.
+"""Look at assets: `asset picture` and `asset sheet`, on content of our own.
 
     picture_test.py <sk4> [unittest arguments]
 """
@@ -151,6 +151,7 @@ class PictureTest(AssetTest):
         error = self.fail_with("not-found", "picture", "model", "figure",
                                "--animation", "fly")
         self.assertIn("idle, walk, af_pose", error["hint"])
+        self.fail_with("not-found", "sheet", "material", "nowhere/*")
 
     def test_cache(self):
         """A picture is drawn once, and again after a change."""
@@ -206,6 +207,36 @@ class PictureTest(AssetTest):
         before, after = (read_png(answers[i]["result"]["file"])
                          for i in (2, 4))
         self.assertNotEqual(before, after)
+
+    def test_sheet(self):
+        """A page has what can be seen, and the numbers beside it."""
+        materials = self.project / "studio/materials/studio.mtr"
+        materials.write_text(
+            "textures/studio/broken {\n\tdiffusemap textures/nowhere.tga\n}\n"
+            + materials.read_text())
+
+        options = "--size", "64", "--columns", "2"
+        sheet = self.draw("sheet", "material", "textures/studio/*", *options)
+        self.assertEqual((sheet["total"], sheet["skipped"]), (4, 1))
+        self.assertNotIn("next", sheet)
+        self.assertEqual([asset["name"] for asset in sheet["assets"]],
+                         [f"textures/studio/{name}"
+                          for name in ("panel", "floor", "door")])
+        self.assertEqual(sheet["width"], 8 + 2 * (64 + 8))
+        rows = read_png(sheet["file"])
+        self.assertEqual((len(rows[0]), len(rows)),
+                         (sheet["width"], sheet["height"]))
+
+        page = self.draw("sheet", "material", "textures/studio/*", *options,
+                         "--limit", "1")
+        self.assertEqual(page["next"], 2)
+        rest = self.draw("sheet", "material", "textures/studio/*", *options,
+                         "--offset", "2")
+        self.assertEqual([asset["name"] for asset in rest["assets"]],
+                         ["textures/studio/floor", "textures/studio/door"])
+
+        self.fail_with("not-found", "sheet", "material",
+                       "textures/studio/broken")
 
     def test_no_project(self):
         floor = "asset", "picture", "material", "textures/test/floor"

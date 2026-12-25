@@ -172,7 +172,7 @@ Outline:
             - [x] Tests of a project (#118)
       - [x] 3.1.5 What a level without an editor was missing
             - [x] Limits of long lists, the scale of new textures (#126, #127)
-            - [x] Pictures of assets (#134)
+            - [x] Pictures of assets (#134, #135)
 - [x] 3.2 UI toolkit on WebGPU, standalone: [toolkit.md](toolkit.md)
       - [x] 3.2.1 Design (#107)
       - [x] 3.2.2 Core: tree, layout, input, focus (#108)
