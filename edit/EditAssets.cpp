@@ -196,6 +196,17 @@ editAsset_t EditAsset_OfKind( std::string_view kind, std::string_view name ) {
 						   : EditAsset_Make( kind, name );
 }
 
+std::optional<std::string> EditAsset_InKey(
+	std::string_view key, std::string_view kind, const std::string &name ) {
+	const keyRule_t *rule = FindRule( dictRules, key );
+	if ( rule && rule->type == ANY_MODEL && kind == "particle" ) {
+		return name + ".prt";
+	}
+	const bool isModel = rule && rule->type == ANY_MODEL && kind == "model";
+	return isModel || ( rule && rule->type == kind ) ? std::optional( name )
+													 : std::nullopt;
+}
+
 /*
 ================
 EditAssets_Find

@@ -344,6 +344,13 @@ bool idEditorAssets::NeedsBrushes( const editorAsset_t &asset ) const {
 		&& EditClass_NeedsBrushes( decls, asset.name );
 }
 
+std::optional<editorAsset_t> idEditorAssets::Chosen() const {
+	const auto kind = kinds.find( type );
+	return kind == kinds.end() || kind->second.chosen == -1
+		? std::nullopt
+		: std::optional( AssetAt( kind->second.chosen ) );
+}
+
 /*
 ================
 idEditorAssets::BoundsOf

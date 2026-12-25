@@ -167,6 +167,8 @@ view that was used last:
 - A door has the shape of its brushes. "Make it" makes one of the selected ones.
 - A material that is dropped on a brush is for that one, or for the whole
   selection if the brush is in it.
+- A key in the inspector that names an asset has a button when one is chosen that it
+  can take.
 
 What it shows:
 

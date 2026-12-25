@@ -168,7 +168,22 @@ void idEditor::DescribeOutliner( idKit &ui ) {
 }
 
 void idEditor::DescribeInspector( idKit &ui ) {
-	if ( const auto item = inspector.Describe( ui, *level, selection ) ) {
+	const auto chosen = std::ranges::contains( ShownContents(), int{ ASSETS } )
+		? assets->Chosen()
+		: std::nullopt;
+	const auto offerOf =
+		[&]( const std::string &key,
+			const std::string  &type ) -> std::optional<std::string> {
+		if ( !chosen ) {
+			return std::nullopt;
+		}
+		const std::string_view kind = EditorAsset_KindOf( chosen->type );
+		return ( type == kind ? std::optional( chosen->name )
+							  : EditAsset_InKey( key, kind, chosen->name ) )
+			.transform( Latin1ToUTF8 );
+	};
+	if ( const auto item =
+			 inspector.Describe( ui, *level, selection, offerOf ) ) {
 		Select( { *item } );
 	}
 }

@@ -36,6 +36,19 @@ TEST( assets, dictionaries ) {
 		"particle p@P, sound s@S, file guis/a.gui@guis/a.gui, ? 2@2" );
 }
 
+TEST( assets, inKeys ) {
+	const auto in = []( const char *key, const char *kind ) {
+		return EditAsset_InKey( key, kind, "a" ).value_or( "" );
+	};
+	CHECK( in( "model", "model" ) == "a" );
+	CHECK( in( "model_open", "particle" ) == "a.prt" );
+	CHECK( in( "texture", "material" ) == "a" );
+	CHECK( in( "mtr_glow", "material" ) == "a" );
+	CHECK( in( "def_attach", "entityDef" ) == "a" );
+	CHECK( in( "model", "material" ).empty() );
+	CHECK( in( "target", "entityDef" ).empty() );
+}
+
 TEST( assets, materials ) {
 	CHECK_EQ( Found( "materials/a.mtr",
 				  "a {\n"
