@@ -63,6 +63,14 @@ def commands(build, patterns):
     return [entry for _, entry in sorted(found.items())]
 
 
+def check_patterns(entries, patterns):
+    """A file that the build doesn't know would pass without a look at it."""
+    names = [str(Path(entry["file"]).relative_to(ROOT)) for entry in entries]
+    unknown = [p for p in patterns if not any(re.search(p, n) for n in names)]
+    if unknown:
+        sys.exit("not in the build, configure it again: " + " ".join(unknown))
+
+
 def digest(entry):
     """The text the compiler sees, with comments: NOLINT is one."""
     args = shlex.split(entry["command"])
@@ -118,6 +126,7 @@ def main():
     # Two fixes of one header at a time would break it
     jobs = 1 if args.fix else len(os.sched_getaffinity(0))
     entries = commands(args.build.resolve(), args.patterns)
+    check_patterns(entries, args.patterns)
 
     seen = set()
     with ThreadPoolExecutor(jobs) as pool:
