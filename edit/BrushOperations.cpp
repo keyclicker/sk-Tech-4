@@ -6,6 +6,7 @@
 
 #include "EditMapChanges.h"
 #include "EditMapQuery.h"
+#include "ListParms.h"
 #include "MapParms.h"
 #include "Operations.h"
 

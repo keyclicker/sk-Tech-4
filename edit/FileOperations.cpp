@@ -4,6 +4,7 @@
 
 #include "EditFiles.h"
 #include "EditSession.h"
+#include "ListParms.h"
 #include "Operations.h"
 
 /*
@@ -74,7 +75,13 @@ static editResult_t<idJson> FileFind(
 		}
 		return !EditFiles_Matches( file, pattern );
 	} );
-	return idJson::Object( { { "files", ToJson( files ) } } );
+
+	const size_t total = files.size();
+	files.resize( CountWithin( parms, total ) );
+	return idJson::Object( {
+		{ "total", total },
+		{ "files", ToJson( files ) },
+	} );
 }
 
 /*
@@ -191,6 +198,7 @@ void File_AddOperations( idEditOperationTable &table ) {
 						"it is about the whole path, otherwise about the name",
 				.required = true,
 				.positional = true },
+			LimitParm(),
 		},
 		.needs = EDIT_NEEDS_FILES,
 		.function = FileFind,

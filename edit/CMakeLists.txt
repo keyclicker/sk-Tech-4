@@ -46,6 +46,7 @@ add_library( edit STATIC
 	FileOperations.cpp
 	GameOperations.cpp
 	ImageOperations.cpp
+	ListParms.cpp
 	MapOperations.cpp
 	MapParms.cpp
 	ModelOperations.cpp

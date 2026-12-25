@@ -46,13 +46,6 @@ editParm_t OwnerParm() {
 		.defaultValue = "#0" };
 }
 
-editParm_t LimitParm() {
-	return { .name = "limit",
-		.help = "no more results than this, 0 for all. `total` counts them all",
-		.type = EDIT_INTEGER,
-		.defaultValue = 100 };
-}
-
 editParm_t BoxMinParm() {
 	return { .name = "min",
 		.help = "the lowest corner of a box that they touch, in the world",
@@ -147,11 +140,6 @@ std::optional<idBounds> FindBox( const idEditParms &parms ) {
 			: idVec3( -FAR_AWAY, -FAR_AWAY, -FAR_AWAY ),
 		parms.Has( "max" ) ? parms.GetVector( "max" )
 						   : idVec3( FAR_AWAY, FAR_AWAY, FAR_AWAY ) );
-}
-
-size_t CountWithin( const idEditParms &parms, size_t found ) {
-	const int limit = parms.GetInteger( "limit" );
-	return limit > 0 ? std::min<size_t>( limit, found ) : found;
 }
 
 /*

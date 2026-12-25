@@ -47,6 +47,12 @@ class CliTest(Sk4Test):
         self.assertEqual(find("*.ma"), [])
         self.assertIn("def/test.def", find("*"))
 
+        everything = self.result("file", "find", "*", "--limit", "0")
+        self.assertEqual(everything["total"], len(everything["files"]))
+        self.assertEqual(self.result("file", "find", "*", "--limit", "2"),
+                         {"total": everything["total"],
+                          "files": everything["files"][:2]})
+
     def test_read(self):
         loose = self.result("file", "read", "maps/rooms.map")
         self.assertEqual(loose["source"], {

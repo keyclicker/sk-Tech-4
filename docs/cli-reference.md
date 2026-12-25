@@ -49,6 +49,8 @@ Find files of the game and the project by name. Needs the files of the engine.
 
 - `pattern` (string, required): `*` is any text, `?` any character. With a / in
   it, it is about the whole path, otherwise about the name
+- `--limit` (integer, default `100`): no more results than this, 0 for all.
+  `total` counts them all
 
 ## `file.read`
 
@@ -80,6 +82,8 @@ List decls of the game and the project. Needs the files of the engine.
   `video` or `audio` or `model`): `sk4 decl types` tells what they are
 - `--from` (`all` or `project` or `game`, default `"all"`): files of the
   project, files of the game, or both
+- `--limit` (integer, default `100`): no more results than this, 0 for all.
+  `total` counts them all
 
 ## `decl.show`
 

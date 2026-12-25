@@ -26,7 +26,6 @@ editParm_t EntityParm();
 editParm_t EntitiesParm();
 // the `entity` that gets a new brush or patch, the world by default
 editParm_t OwnerParm();
-editParm_t LimitParm();
 // `min` and `max` of a search
 editParm_t BoxMinParm();
 editParm_t BoxMaxParm();
@@ -60,9 +59,6 @@ editResult_t<editClassTest_t> MakeClassTest( idEditSession &session );
 
 // Nothing without `min` and `max`. One of them alone leaves the other side open
 std::optional<idBounds> FindBox( const idEditParms &parms );
-
-// how many of `found` results `limit` lets through
-size_t CountWithin( const idEditParms &parms, size_t found );
 
 // null if they are cleared
 idJson ToJson( const idBounds &bounds );

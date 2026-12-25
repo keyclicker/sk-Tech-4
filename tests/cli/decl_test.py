@@ -13,7 +13,8 @@ from harness import CALLED_WRONG, DATA, DONE, FAILED, DemoTest, Sk4Test
 class DeclTest(Sk4Test):
     def names(self, *arguments, **options):
         return [decl["name"] for decl in
-                self.result("decl", "list", *arguments, **options)["decls"]]
+                self.result("decl", "list", "--limit", "0", *arguments,
+                            **options)["decls"]]
 
     def write(self, project, path, text):
         self.result("file", "write", path, text, cwd=project)
@@ -36,6 +37,12 @@ class DeclTest(Sk4Test):
         beep, = self.result("decl", "list", "--type", "sound")["decls"]
         self.assertEqual(beep, {"type": "sound", "name": "test_beep",
                                 "file": "sound/test.sndshd", "line": 1})
+
+        everything = self.result("decl", "list", "--limit", "0")
+        self.assertEqual(everything["total"], len(everything["decls"]))
+        self.assertEqual(self.result("decl", "list", "--limit", "2"),
+                         {"total": everything["total"],
+                          "decls": everything["decls"][:2]})
 
     def test_list_of_project(self):
         project = self.create()
@@ -400,7 +407,7 @@ entityDef mine
 class DemoDeclTest(DemoTest):
     def test_all(self):
         """The numbers are those that the engine lists."""
-        decls = self.result("decl", "list")["decls"]
+        decls = self.result("decl", "list", "--limit", "0")["decls"]
         self.assertGreater(len(decls), 10000)
         self.assertEqual(len({(decl["type"], decl["name"])
                               for decl in decls}), len(decls))

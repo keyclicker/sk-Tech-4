@@ -8,6 +8,7 @@
 #include "EditMapChanges.h"
 #include "EditMapQuery.h"
 #include "EditReferences.h"
+#include "ListParms.h"
 #include "MapParms.h"
 #include "Operations.h"
 
