@@ -71,7 +71,14 @@ public:
 	// Write to another file, which must not exist unless overwrite is set
 	editResult_t<void> SaveAs( const std::string &path, bool overwrite );
 
+	// Look at a file as if it had been read now, and change no bytes: it may
+	// be overwritten from here on. Returns what is in it
+	editResult_t<std::string> Rebase( const std::string &file );
+
 	const std::string &Path() const { return path; }
+	// Of the file as it was read or written last, empty without one. Another
+	// text has another one
+	std::string DiskStamp() const;
 	// The bytes are not those on disk. Undo can make it false again
 	bool IsModified() const;
 	// The file on disk is not the one that was read or written last

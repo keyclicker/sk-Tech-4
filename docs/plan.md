@@ -178,7 +178,7 @@ Outline:
       - [x] 3.2.5 Gallery, in a window and a page (#111)
 - [ ] 3.3 Editor: [editor.md](editor.md)
       - [x] 3.3.1 Design (#112)
-      - [ ] 3.3.2 The scene in viewports, cameras, grid
+      - [x] 3.3.2 The scene in viewports, cameras, grid (#119-#122)
       - [ ] 3.3.3 Selection, outliner, inspector
       - [ ] 3.3.4 Tools: move, rotate, scale, create, undo, save
       - [ ] 3.3.5 Problems, compile, run

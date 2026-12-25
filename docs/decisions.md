@@ -672,3 +672,13 @@ As a process, not by a call: the operation waits for the compiler, and in a page
 there is a server at its place. What `sk4` answers is what the panel shows.
 Passed over: to make `map.compile` one that goes on in the background, which a
 command line doesn't need.
+
+## 108. What isn't saved is copied to `.sk4/unsaved`
+
+A session that saves by hand can lose hours in a crash. `idEditRecovery` keeps
+whole texts and what they were made from, beside the project's files and never
+over them, and the next session finds them. It is in `edit/`, for every program
+that keeps a session open.
+Passed over: the history as a journal, which is smaller and has to be replayed on
+exactly the same file; autosave into the file itself, which an agent, Git and the
+game would see half done.

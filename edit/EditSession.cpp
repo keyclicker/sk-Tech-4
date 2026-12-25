@@ -53,6 +53,7 @@ std::expected<const idEditProject *, editError_t> idEditSession::GetProject() {
 			return std::unexpected( opened.error() );
 		}
 		project = *std::move( opened );
+		documents.SetContentFolder( project->folder / project->content );
 	}
 	return &*project;
 }
@@ -279,6 +280,26 @@ idJson idEditSession::FilesToJson(
 	return json;
 }
 
+// Documents are saved in the project. To have none is an error only then
+editResult_t<void> idEditSession::OpenContent() {
+	if ( settings.project.empty() ) {
+		return {};
+	}
+	return GetProject().transform( []( const idEditProject * ) {} );
+}
+
+// The files of all operations since the last time, each of them once
+idJson idEditSession::TakeUnsaved() {
+	std::vector<editFileChange_t> written;
+	for ( editFileChange_t &change : std::exchange( unsaved, {} ) ) {
+		if ( !std::ranges::contains(
+				 written, change.path, &editFileChange_t::path ) ) {
+			written.push_back( std::move( change ) );
+		}
+	}
+	return FilesToJson( written );
+}
+
 /*
 ================
 idEditSession::RunChange
@@ -294,13 +315,8 @@ editResult_t<idJson> idEditSession::RunChange(
 				+ " writes files by itself, an atomic batch can't undo it" );
 	}
 
-	if ( !settings.project.empty() ) {
-		const auto opened = GetProject();
-		if ( !opened ) {
-			return std::unexpected( opened.error() );
-		}
-		documents.SetContentFolder(
-			( *opened )->folder / ( *opened )->content );
+	if ( const auto opened = OpenContent(); !opened ) {
+		return std::unexpected( opened.error() );
 	}
 
 	files.clear();
@@ -336,7 +352,8 @@ editResult_t<idJson> idEditSession::RunChange(
 			return std::unexpected( saved.error() );
 		}
 	}
-	if ( settings.saving == EDIT_SAVE_AT_END ) {
+	if ( settings.saving == EDIT_SAVE_AT_END
+		|| settings.saving == EDIT_SAVE_BY_HAND ) {
 		unsaved.append_range( changes );
 	}
 
@@ -389,6 +406,66 @@ editAnswer_t idEditSession::Run( std::string_view name, const idJson &parms ) {
 
 /*
 ================
+idEditSession::RunAll
+
+The files are written once, after the last one
+================
+*/
+editAnswer_t idEditSession::RunAll(
+	std::string_view step, std::span<const editCall_t> calls ) {
+	return Answer( [&]() -> editResult_t<idJson> {
+		struct saving_t {
+			editSaving_t &value;
+			editSaving_t  before;
+
+			~saving_t() { value = before; }
+		} saving{ settings.saving, settings.saving };
+
+		idEditStep whole( history, std::string( step ), settings.author );
+		if ( settings.saving == EDIT_SAVE_EACH ) {
+			settings.saving = EDIT_SAVE_BY_HAND;
+		}
+
+		idJson results = idJson::Array();
+		for ( const editCall_t &call : calls ) {
+			editResult_t<idJson> result =
+				RunOperation( call.operation, call.parms );
+			if ( !result ) {
+				return result;
+			}
+			results.Append( std::move( *result ) );
+		}
+		whole.Commit();
+
+		idJson result = idJson::Object( { { "results", results } } );
+		if ( saving.before == EDIT_SAVE_EACH ) {
+			if ( const auto saved = documents.Save(); !saved ) {
+				documents.CloseChanged();
+				return std::unexpected( saved.error() );
+			}
+			result.Set( "files", TakeUnsaved() );
+		}
+		return result;
+	} );
+}
+
+/*
+================
+idEditSession::Save
+================
+*/
+editAnswer_t idEditSession::Save() {
+	return Answer( [&]() -> editResult_t<idJson> {
+		return OpenContent()
+			.and_then( [&] { return documents.Save(); } )
+			.transform( [&] {
+				return idJson::Object( { { "files", TakeUnsaved() } } );
+			} );
+	} );
+}
+
+/*
+================
 idEditSession::Finish
 ================
 */
@@ -402,14 +479,6 @@ editAnswer_t idEditSession::Finish() {
 			return std::unexpected( saved.error() );
 		}
 
-		// a file once, though many operations have changed it
-		std::vector<editFileChange_t> written;
-		for ( editFileChange_t &change : std::exchange( unsaved, {} ) ) {
-			if ( !std::ranges::contains(
-					 written, change.path, &editFileChange_t::path ) ) {
-				written.push_back( std::move( change ) );
-			}
-		}
-		return idJson::Object( { { "files", FilesToJson( written ) } } );
+		return idJson::Object( { { "files", TakeUnsaved() } } );
 	} );
 }
