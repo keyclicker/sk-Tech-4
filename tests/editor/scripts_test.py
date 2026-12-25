@@ -85,6 +85,16 @@ class EditorTest(EditorCase):
             key escape
             expect no Selected
 
+            # the first escape is for the menu
+            click lamp
+            menu Camera > Camera @ 0.5 0.95
+            expect Duplicate
+            key escape
+            expect no Duplicate
+            expect no label:Nothing is selected. Click on something in a view or in the outliner.
+            key escape
+            expect label:Nothing is selected. Click on something in a view or in the outliner.
+
             click Outliner > Search
             type door
             expect Outliner > Entities > door
