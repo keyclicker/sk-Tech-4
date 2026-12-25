@@ -78,6 +78,15 @@
 			"cacheVariables": {
 				"CMAKE_BUILD_TYPE": "Release"
 			}
+		},
+		{
+			"name": "web-dapple",
+			"displayName": "Web, optimized, the game of samples/dapple",
+			"inherits": "web-release",
+			"cacheVariables": {
+				"SKTECH4_STATIC_GAME": "dapple",
+				"BUILD_TESTING": "OFF"
+			}
 		}
 	],
 	"buildPresets": [
@@ -86,7 +95,12 @@
 		{ "name": "linux-asan", "configurePreset": "linux-asan" },
 		{ "name": "linux-static-game", "configurePreset": "linux-static-game" },
 		{ "name": "web-debug", "configurePreset": "web-debug" },
-		{ "name": "web-release", "configurePreset": "web-release" }
+		{ "name": "web-release", "configurePreset": "web-release" },
+		{
+			"name": "web-dapple",
+			"configurePreset": "web-dapple",
+			"targets": "dapple-page"
+		}
 	],
 	"testPresets": [
 		{

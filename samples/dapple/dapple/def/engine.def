@@ -1,0 +1,19 @@
+// What the compiler of maps asks for: which monsters walk around. None do
+
+entityDef aas_types {
+}
+
+entityDef worldspawn {
+	"editor_color"			"0 0 0"
+	"editor_mins"			"?"
+	"editor_maxs"			"?"
+	"editor_usage"			"The level: what the entity #0 can say."
+
+	"editor_var title"		"the name of the level"
+	"editor_var hint"		"a line for the player"
+	"editor_int board"		"how many cells it is wide and deep, 4 to 6"
+	"editor_float sun"		"the time of day it begins with, from 0 to 1"
+	"editor_var solution"	"for the test, made by levels.py"
+	"editor_var shows"		"what a hand points at: sun, or the name of a piece"
+	"editor_var shows_way"	"where the hand goes: a time, or cells along x and y"
+}

@@ -1,0 +1,101 @@
+Version 2
+// Made by samples/dapple/make
+{
+"classname" "worldspawn"
+"title" "Two umbrellas"
+"hint" "One of them grows by itself"
+"board" "5"
+"sun" "0.1"
+"solution" "pot_1 2 3; sun 0.65"
+{
+ brushDef3
+ {
+  ( -1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 1 0 0 1536 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 -1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 -1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+ }
+}
+{
+ brushDef3
+ {
+  ( -1 0 0 1536 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 -1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 -1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+ }
+}
+{
+ brushDef3
+ {
+  ( -1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 -1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 1 0 1536 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 -1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+ }
+}
+{
+ brushDef3
+ {
+  ( -1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 -1 0 1536 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 -1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+ }
+}
+{
+ brushDef3
+ {
+  ( -1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 -1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 -1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 1 1536 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+ }
+}
+{
+ brushDef3
+ {
+  ( -1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 -1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 -1 1536 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+ }
+}
+}
+{
+"classname" "garden_pot"
+"name" "pot_1"
+"origin" "0 -64 0"
+}
+{
+"classname" "garden_mushroom"
+"name" "mushroom_1"
+"origin" "-64 0 0"
+}
+{
+"classname" "garden_bean"
+"name" "bean_1"
+"origin" "-32 0 0"
+}
+{
+"classname" "garden_mushroom"
+"name" "mushroom_2"
+"origin" "-32 32 0"
+}
+{
+"classname" "garden_daisy"
+"name" "daisy_1"
+"origin" "0 64 0"
+}

@@ -1,0 +1,88 @@
+Version 2
+// Made by samples/dapple/make
+{
+"classname" "worldspawn"
+"title" "Dapple"
+"hint" "Drag the sun"
+"board" "4"
+"sun" "0.1"
+"shows" "sun"
+"shows_way" "0.45"
+"solution" "sun 0.61"
+{
+ brushDef3
+ {
+  ( -1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 1 0 0 1536 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 -1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 -1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+ }
+}
+{
+ brushDef3
+ {
+  ( -1 0 0 1536 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 -1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 -1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+ }
+}
+{
+ brushDef3
+ {
+  ( -1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 -1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 1 0 1536 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 -1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+ }
+}
+{
+ brushDef3
+ {
+  ( -1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 -1 0 1536 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 -1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+ }
+}
+{
+ brushDef3
+ {
+  ( -1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 -1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 -1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 1 1536 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+ }
+}
+{
+ brushDef3
+ {
+  ( -1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 -1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 -1 1536 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+ }
+}
+}
+{
+"classname" "garden_daisy"
+"name" "daisy_1"
+"origin" "16 -16 0"
+}
+{
+"classname" "garden_tree"
+"name" "tree_1"
+"origin" "-16 16 0"
+}

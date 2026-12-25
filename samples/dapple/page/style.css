@@ -1,0 +1,203 @@
+/* The colours are those of the game, see make/palette.py */
+
+:root {
+	--ink: #4a3540;
+	--cream: #fffaf0;
+	--coral: #ff7f6b;
+	--sun: #ffcf3f;
+	--grass: #9fcb74;
+	--soil: #dba071;
+
+	font: 500 1.125rem/1.5 ui-rounded, "Hiragino Maru Gothic ProN", Quicksand,
+		Nunito, "Arial Rounded MT Bold", system-ui, sans-serif;
+	color: var( --ink );
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	height: 100%;
+	margin: 0;
+	overflow: hidden;
+}
+
+body {
+	background: linear-gradient( #8fd0f5, #c4e8fb 45%, #fdf3dc );
+}
+
+/* before the game */
+
+#start {
+	display: grid;
+	justify-items: center;
+	align-content: center;
+	gap: 0.75rem;
+	height: 100%;
+	padding: 1rem;
+	text-align: center;
+}
+
+h1 {
+	margin: 0;
+}
+
+h1 img {
+	display: block;
+	width: min( 24rem, 80vw );
+	height: auto;
+}
+
+#scene {
+	width: min( 30rem, 92vw, 80vh );
+}
+
+#way {
+	fill: none;
+	stroke: var( --cream );
+	stroke-width: 5;
+	stroke-linecap: round;
+	stroke-dasharray: 0.1 14;
+}
+
+.soil {
+	fill: var( --soil );
+}
+
+.grass {
+	fill: var( --grass );
+}
+
+.stem {
+	fill: none;
+	stroke: #7fb562;
+	stroke-width: 5;
+	stroke-linecap: round;
+}
+
+.leaf {
+	fill: #7fb562;
+}
+
+.petal {
+	fill: var( --cream );
+	transition: transform 0.7s cubic-bezier( 0.3, 1.7, 0.5, 1 );
+}
+
+.disc,
+.middle {
+	fill: var( --sun );
+}
+
+.glow {
+	fill: #fff3c4;
+	opacity: 0.55;
+}
+
+.ink {
+	fill: var( --ink );
+}
+
+.smile {
+	fill: none;
+	stroke: var( --ink );
+	stroke-width: 2.4;
+	stroke-linecap: round;
+}
+
+#text {
+	max-width: 30rem;
+	min-height: 1.5em;
+	margin: 0;
+}
+
+#play {
+	padding: 0.6rem 2.6rem;
+	border: 0;
+	border-radius: 2rem;
+	background: var( --coral );
+	color: var( --cream );
+	font: inherit;
+	font-size: 1.375rem;
+	font-weight: 700;
+	cursor: pointer;
+	box-shadow: 0 0.3rem 0 #d9604f;
+	visibility: hidden;
+}
+
+#play:hover {
+	background: #ff8f7d;
+}
+
+#play:active {
+	transform: translateY( 0.2rem );
+	box-shadow: 0 0.1rem 0 #d9604f;
+}
+
+:focus-visible {
+	outline: 0.2rem solid var( --ink );
+	outline-offset: 0.2rem;
+}
+
+[data-state="ready"] #play,
+[data-state="problem"] #play {
+	visibility: visible;
+}
+
+/* the game */
+
+#canvas {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	outline: 0;
+	touch-action: none;
+	visibility: hidden;
+}
+
+#fullscreen {
+	position: fixed;
+	right: 1rem;
+	bottom: 1rem;
+	width: 2.5rem;
+	height: 2.5rem;
+	padding: 0.6rem;
+	border: 0;
+	border-radius: 50%;
+	background: rgb( 255 250 240 / 70% );
+	cursor: pointer;
+	display: none;
+}
+
+#fullscreen:hover {
+	background: var( --cream );
+}
+
+#fullscreen path {
+	fill: none;
+	stroke: var( --ink );
+	stroke-width: 3;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+[data-state="playing"] #start {
+	display: none;
+}
+
+[data-state="playing"] #canvas {
+	visibility: visible;
+}
+
+[data-state="playing"] #fullscreen {
+	display: block;
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.petal {
+		transition: none;
+	}
+}

@@ -115,6 +115,7 @@ $ sk4 file find "*.map" 2>/dev/null | cat
 | `tools`     | Map compilers                                        |
 | `edit`      | Editing API: operations on projects and content      |
 | `cli`       | `sk4`, the editing API on the command line           |
+| `samples`   | A game that isn't Doom: [Dapple](samples/dapple)     |
 | `external`  | Vendored codecs                                      |
 | `cmake`     | Compiler options and the game module function         |
 | `tests`     | Tests that need no game data                         |

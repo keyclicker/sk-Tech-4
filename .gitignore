@@ -2,3 +2,4 @@ build
 .emsdk
 node_modules
 __pycache__
+.sk4
