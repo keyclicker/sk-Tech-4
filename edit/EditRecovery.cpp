@@ -106,6 +106,11 @@ editResult_t<void> idEditRecovery::Restore() {
 		}
 	}
 	step.Commit();
+
+	// the next Write looks after them, as if they were our own
+	for ( editUnsaved_t &unsaved : found ) {
+		written.push_back( { std::move( unsaved ) } );
+	}
 	found.clear();
 	return {};
 }

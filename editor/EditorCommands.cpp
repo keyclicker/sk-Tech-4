@@ -112,6 +112,11 @@ void idEditor::Save() {
 		return;
 	}
 	savedSteps = NumDone( session.History() );
+	unsavedRevision = -1;
+	if ( const auto removed = recovery->Write(); !removed ) {
+		Fail( removed.error() ); // the next start would offer the copies
+		return;
+	}
 	Say( answer.result->Find( "files" )->GetArray().empty()
 			? "There is nothing to save"
 			: "Saved " + level->Path() );

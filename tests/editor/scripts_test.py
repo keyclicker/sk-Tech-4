@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import time
 import unittest
 from pathlib import Path
 
@@ -293,6 +294,96 @@ class EditorTest(EditorCase):
 
         self.assertGreater(light["even"], light["lit"])
         self.assertGreater(light["lit"], light["wire"])
+
+
+class SafetyTest(EditorCase):
+    """What isn't saved is not lost, and what others have saved neither."""
+
+    CHANGE = "click Add\nclick Light\n"
+    MAP = "studio/maps/studio.map"
+
+    def write_theirs(self):
+        path = self.project / self.MAP
+        path.write_text(path.read_text().replace('"lamp_blue"', '"lamp_theirs"'))
+
+    def use_with_others(self, before, after):
+        """Somebody writes the map between two parts of a script."""
+        reached = self.folder / "reached.json"
+        run = subprocess.Popen(
+            [EDITOR, "studio", "--script", "-", "--data", HERE.parent / "data",
+             "--project", self.project],
+            stdin=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=self.folder)
+        run.stdin.write(textwrap.dedent(before) + f"\ntree {reached}\n")
+        run.stdin.flush()
+
+        end = time.monotonic() + 60
+        while not reached.exists() and run.poll() is None and time.monotonic() < end:
+            time.sleep(0.05)
+        self.write_theirs()
+        _, errors = run.communicate(textwrap.dedent(after), timeout=60)
+        self.assertEqual((run.returncode, errors), (0, ""))
+
+    def test_quit_asks(self):
+        self.use("""
+            click Add
+            click Light
+            key ctrl+Q
+            expect Save before you go?
+            click Cancel
+            expect Outliner > Entities > light_1
+            key ctrl+Q
+            click Save
+            """)
+        self.assertIn("light_1", (self.project / self.MAP).read_text())
+
+    def test_recovery(self):
+        """An end without saving is what a crash looks like."""
+        self.use(self.CHANGE + "wait 11")
+        self.assertNotIn("light_1", (self.project / self.MAP).read_text())
+        self.use("""
+            click Take them back
+            click Outliner > Entities > light
+            expect Outliner > Entities > light_1
+            expect label:maps/studio.map *
+            key ctrl+S
+            """)
+        self.assertIn("light_1", (self.project / self.MAP).read_text())
+        self.use("expect no Take them back")
+
+        self.use(self.CHANGE + "wait 11")
+        self.use("click Throw them away\nexpect Outliner")
+        self.use("expect no Throw them away")
+
+    def test_others_have_written(self):
+        self.use_with_others("", """
+            wait 3
+            click Outliner > Entities > light
+            expect Outliner > Entities > lamp_theirs
+            expect no Take theirs
+            """)
+
+    def test_conflict(self):
+        self.use_with_others(self.CHANGE, """
+            wait 3
+            key ctrl+S
+            expect Take theirs
+            click Take theirs
+            key escape
+            expect Outliner > Entities > lamp_theirs
+            expect no Outliner > Entities > light_1
+            """)
+        self.assertNotIn("light_1", (self.project / self.MAP).read_text())
+
+    def test_keep_mine(self):
+        self.use_with_others(self.CHANGE, """
+            wait 3
+            click Keep mine
+            key ctrl+S
+            expect label:Saved maps/studio.map
+            """)
+        text = (self.project / self.MAP).read_text()
+        self.assertIn("light_1", text)
+        self.assertNotIn("lamp_theirs", text)
 
 
 if __name__ == "__main__":

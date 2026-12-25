@@ -59,12 +59,20 @@ public:
 	void Expose() override { exposed = true; }
 	bool WantsToQuit() override { return editor.WantsToQuit(); }
 
+	// it asks in the window
+	bool Close() override {
+		editor.Quit();
+		view.Ui().Invalidate();
+		return editor.WantsToQuit();
+	}
+
 	double NextWake() override {
 		constexpr double SOON = 0.05;
 		if ( editor.IsMoving() || editor.HasWork() ) {
 			return window->Time();
 		}
-		return exposed ? window->Time() + SOON : view.Ui().NextWake();
+		return exposed ? window->Time() + SOON
+					   : std::min( view.Ui().NextWake(), editor.NextRest() );
 	}
 
 private:
@@ -77,6 +85,9 @@ private:
 };
 
 void idEditorWindow::Frame() {
+	if ( editor.Rest( window->Time() ) ) {
+		view.Ui().Invalidate();
+	}
 	if ( !exposed && !editor.IsMoving() && !view.Ui().NeedsFrame() ) {
 		return;
 	}
