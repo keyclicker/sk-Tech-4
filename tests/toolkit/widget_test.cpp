@@ -154,6 +154,24 @@ TEST( widget, textFieldSelection ) {
 	CHECK( test.Node( "Name" ).text == "one two" );
 }
 
+TEST( widget, textFieldAmongCommands ) {
+	std::string name;
+	int         numCommands = 0;
+	uiTest_t    test( [&]( idKit &ui ) {
+        KitTextField( ui, "Name", name, { .leaves = true, .begins = true } );
+        numCommands += ui.Shortcut( '1' );
+    } );
+
+	// it has the keyboard at once, and enter gives it back
+	test.Do( "type a" );
+	test.Do( "key 1" );
+	CHECK_EQ( numCommands, 0 );
+	test.Do( "key enter" );
+	test.Do( "key 1" );
+	CHECK( name == "a" );
+	CHECK_EQ( numCommands, 1 );
+}
+
 TEST( widget, textFieldScrolls ) {
 	std::string name( 100, 'a' );
 	uiTest_t    test( [&]( idKit &ui ) {
@@ -239,6 +257,23 @@ TEST( widget, number ) {
 	test.Do( "key escape" );
 	test.Do( "key left" );
 	CHECK_NEAR( x, 7.0, 1e-9 );
+}
+
+TEST( widget, shortNumber ) {
+	double   x = -2272.0;
+	uiTest_t test(
+		[&]( idKit &ui ) { KitNumber( ui, "X", x, { .isShort = true } ); } );
+
+	const auto shown = [&]( double value ) {
+		x = value;
+		test.ui.Invalidate();
+		test.Frame();
+		return std::string( test.Node( "X" ).value );
+	};
+	CHECK( test.Node( "X" ).value == "-2272" );
+	CHECK( shown( 0.5 ) == "0.5" );
+	CHECK( shown( 100.0 ) == "100" );
+	CHECK( shown( -0.0001 ) == "0" );
 }
 
 TEST( widget, slider ) {

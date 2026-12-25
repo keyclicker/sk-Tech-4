@@ -39,6 +39,15 @@ private:
 		int          num = 0; // rows below a class
 	};
 
+	struct entity_t {
+		std::string  name;
+		std::string  className;
+		editorItem_t item;
+
+		bool operator==( const entity_t & ) const = default;
+	};
+
+	std::vector<entity_t> entities; // of the level, in its order
 	std::string           search;
 	std::string           searched;
 	int                   level = -1; // revisions
@@ -48,7 +57,8 @@ private:
 	std::set<std::string> open;       // classes, when nothing is searched
 	int                   anchor = 0; // of a range
 
-	void MakeRows( const idEditorLevel &from );
+	bool ReadEntities( const idEditorLevel &from );
+	void MakeRows();
 	int FindRow( const idEditorSelection &selection );
 	choice_t Choose(
 		const kitListEvent_t &event, const idEditorSelection &selection );

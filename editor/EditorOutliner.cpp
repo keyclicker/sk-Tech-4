@@ -14,6 +14,25 @@ static std::string LowerCase( std::string text ) {
 	return text;
 }
 
+// False if they are the same as before, which they are in most drags
+bool idEditorOutliner::ReadEntities( const idEditorLevel &from ) {
+	const idEditMap               &map = from.Map();
+	const std::vector<std::string> addresses = map.Addresses();
+
+	std::vector<entity_t> now;
+	now.reserve( addresses.size() );
+	for ( int i = 1; i < map.NumEntities(); i++ ) {
+		now.push_back( { Latin1ToUTF8( addresses[i] ),
+			Latin1ToUTF8( map.ClassName( i ) ), { map.IdOf( i ) } } );
+	}
+	level = from.Revision();
+	if ( now == entities ) {
+		return false;
+	}
+	entities = std::move( now );
+	return true;
+}
+
 /*
 ================
 idEditorOutliner::MakeRows
@@ -21,36 +40,32 @@ idEditorOutliner::MakeRows
 A search that fits to a class shows all of it
 ================
 */
-void idEditorOutliner::MakeRows( const idEditorLevel &from ) {
-	const idEditMap  &map = from.Map();
+void idEditorOutliner::MakeRows() {
 	const std::string wanted = LowerCase( search );
 
 	std::map<std::string, std::vector<row_t>> classes;
-	for ( int i = 1; i < map.NumEntities(); i++ ) {
-		const std::string name = Latin1ToUTF8( map.Address( i ) );
-		const std::string className = Latin1ToUTF8( map.ClassName( i ) );
-
-		if ( LowerCase( name ).contains( wanted )
-			|| LowerCase( className ).contains( wanted ) ) {
-			classes[className].push_back(
-				{ .text = name, .item = { map.IdOf( i ) } } );
+	for ( const entity_t &entity : entities ) {
+		if ( LowerCase( entity.name ).contains( wanted )
+			|| LowerCase( entity.className ).contains( wanted ) ) {
+			classes[entity.className].push_back(
+				{ .text = entity.name, .item = entity.item } );
 		}
 	}
 
 	rows.clear();
 	std::vector<int> depths;
 	std::vector<int> heads;
-	for ( auto &[className, entities] : classes ) {
-		std::ranges::sort( entities, []( const row_t &a, const row_t &b ) {
+	for ( auto &[className, found] : classes ) {
+		std::ranges::sort( found, []( const row_t &a, const row_t &b ) {
 			return idStr::IcmpNoColor( a.text.c_str(), b.text.c_str() ) < 0;
 		} );
 		heads.push_back( static_cast<int>( rows.size() ) );
 		rows.push_back( { .text = className.empty() ? "no class" : className,
-			.value = std::to_string( entities.size() ),
+			.value = std::to_string( found.size() ),
 			.first = heads.back() + 1,
-			.num = static_cast<int>( entities.size() ) } );
+			.num = static_cast<int>( found.size() ) } );
 		depths.push_back( 0 );
-		rows.append_range( entities );
+		rows.append_range( found );
 		depths.resize( rows.size(), 1 );
 	}
 
@@ -61,7 +76,6 @@ void idEditorOutliner::MakeRows( const idEditorLevel &from ) {
 			head, !wanted.empty() || open.contains( rows[head].text ) );
 	}
 	searched = search;
-	level = from.Revision();
 }
 
 // of what is active, and make it one that can be seen
@@ -144,8 +158,9 @@ std::optional<idEditorOutliner::choice_t> idEditorOutliner::Describe(
 	KitTextField( ui, "Search", search,
 		{ .hint = "Name or class", .live = true },
 		{ .width = KitGrow(), .icon = kitIcon_t::SEARCH } );
-	if ( search != searched || level != from.Revision() ) {
-		MakeRows( from );
+	const bool isOther = level != from.Revision() && ReadEntities( from );
+	if ( isOther || search != searched ) {
+		MakeRows();
 	}
 
 	int reveal = -1;

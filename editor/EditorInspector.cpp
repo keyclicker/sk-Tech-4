@@ -186,6 +186,12 @@ void idEditorInspector::Read(
 	brushes.clear();
 	materials.clear();
 
+	subject = EditorSubject( level, selection );
+	for ( int i = 0; i < 3 && !subject.IsEmpty(); i++ ) {
+		position[i] = subject.reference[i];
+		size[i] = subject.bounds[1][i] - subject.bounds[0][i];
+	}
+
 	const idEditMap       &map = level.Map();
 	const std::vector<int> ids = selection.Entities();
 	const std::vector<int> indexes = selection.Primitives();
@@ -285,7 +291,9 @@ void idEditorInspector::DescribeField( idKit &ui, field_t &field, bool isOwn ) {
 		.key = known.key, .tip = ui.Keep( tip ), .width = KitGrow()
 	};
 
-	if ( known.type == "bool" && !field.isMixed ) {
+	const bool isYesOrNo =
+		field.value.empty() || field.value == "0" || field.value == "1";
+	if ( known.type == "bool" && isYesOrNo && !field.isMixed ) {
 		bool isOn = atoi( field.value.c_str() ) != 0;
 		if ( KitCheckbox( ui, known.key, isOn, options ) ) {
 			SetKey( known.key, isOn ? "1" : "0" );
@@ -305,7 +313,8 @@ void idEditorInspector::DescribeField( idKit &ui, field_t &field, bool isOwn ) {
 		std::string_view hint = field.isMixed ? "different values"
 			: !isOwn                          ? std::string_view( field.value )
 											  : std::string_view();
-		if ( KitTextField( ui, known.key, text, { .hint = hint }, options )
+		if ( KitTextField( ui, known.key, text,
+				 { .hint = hint, .leaves = true }, options )
 			== KIT_EDIT_DONE ) {
 			SetKey( known.key, text );
 		}
@@ -327,13 +336,74 @@ void idEditorInspector::DescribeNewKey( idKit &ui ) {
 		ui.Row( { .width = KitGrow(), .gap = ui.Theme().gap } );
 	KitTextField( ui, "New key", newKey, { .hint = "key" },
 		{ .width = KitGrow( 0.7f ) } );
-	KitTextField( ui, "New value", newValue, { .hint = "value" },
-		{ .width = KitGrow() } );
+	KitTextField( ui, "New value", newValue,
+		{ .hint = "value", .leaves = true }, { .width = KitGrow() } );
 	if ( KitButton(
 			 ui, "Add", { .key = "Add key", .disabled = newKey.empty() } ) ) {
 		SetKey( newKey, newValue );
 		newKey.clear();
 		newValue.clear();
+	}
+}
+
+// three numbers in a row. The axis that has got another one, or -1
+static int DescribeVector(
+	idKit &ui, std::string_view label, double *values, double smallest ) {
+	constexpr std::string_view AXES[] = { "X", "Y", "Z" };
+
+	const idKitItem row = KitProperty( ui, label );
+	int             done = -1;
+	for ( int i = 0; i < 3; i++ ) {
+		if ( KitNumber( ui, AXES[i], values[i],
+				 { .min = smallest,
+					 .step = 1.0,
+					 .decimals = 3,
+					 .isShort = true },
+				 { .width = KitGrow() } )
+			== KIT_EDIT_DONE ) {
+			done = i;
+		}
+	}
+	return done;
+}
+
+/*
+================
+idEditorInspector::DescribePlace
+
+The place is the origin of one entity, and the lowest corner of anything else.
+That corner stays when the size changes
+================
+*/
+void idEditorInspector::DescribePlace( idKit &ui ) {
+	const idKitSection section( ui, "Place" );
+	if ( !section ) {
+		return;
+	}
+
+	if ( const int axis = DescribeVector( ui, "Position", position, -1e30 );
+		axis != -1 ) {
+		idVec3 by = vec3_origin;
+		by[axis] =
+			static_cast<float>( position[axis] ) - subject.reference[axis];
+		change( "Move " + subject.Name(),
+			subject.Calls( "move", idJson::Object( { { "by", by } } ) ) );
+	}
+	if ( !subject.hasSize || subject.isLight ) {
+		return; // a light has a key for it
+	}
+	if ( const int axis = DescribeVector( ui, "Size", size, 0.001 );
+		axis != -1 ) {
+		const float before = subject.bounds[1][axis] - subject.bounds[0][axis];
+		if ( before <= 0.0f ) {
+			return;
+		}
+		idVec3 factors( 1.0f, 1.0f, 1.0f );
+		factors[axis] = static_cast<float>( size[axis] ) / before;
+		change( "Size of " + subject.Name(),
+			subject.Calls( "scale",
+				idJson::Object( { { "factors", factors },
+					{ "about", subject.bounds[0] } } ) ) );
 	}
 }
 
@@ -391,6 +461,7 @@ std::optional<editorItem_t> idEditorInspector::Describe( idKit &ui,
 		if ( !usage.empty() ) {
 			KitParagraph( ui, usage, { .tone = kitTone_t::MUTED } );
 		}
+		DescribePlace( ui );
 		if ( const idKitSection section( ui, "Set here" ); section ) {
 			for ( field_t &field : own ) {
 				DescribeField( ui, field, true );
@@ -412,6 +483,9 @@ std::optional<editorItem_t> idEditorInspector::Describe( idKit &ui,
 	}
 	if ( !brushes.empty() ) {
 		KitHeading( ui, brushes );
+		if ( entities.empty() ) {
+			DescribePlace( ui );
+		}
 		if ( const idKitSection section( ui, "Materials" ); section ) {
 			for ( const std::string &material : materials ) {
 				KitLabel( ui, material );

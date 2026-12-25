@@ -75,7 +75,7 @@ When brushes are added or removed the indices move with them.
 Areas of the toolkit, each shows what its user wants there. At the start:
 
 ```
- File  Edit  View  Add  Level                    game/room *
+ File  Edit  Add  View  Level  Help       maps/game/room.map *
 +--------------+-----------------------------+------------------+
 | Outliner     | Camera          Lit  Grid 8 | Inspector        |
 | search       |                             | light_3          |
@@ -106,21 +106,23 @@ Nothing is only on a key, and nothing needs a mouse with more than two buttons.
 | --- | --- |
 | left | select. Again at the same place: what is behind |
 | shift + left | add or take away |
-| left drag | a box. On a handle: the tool |
+| left drag | on a handle, or on what is selected: the tool. Else a box, with shift always |
+| right click | a menu for what is selected, and to add something there |
 | right drag | look around, with W A S D Q E fly (camera), pan (top, front, side) |
 | middle drag, alt + left drag | orbit the selection (camera), pan |
 | wheel | closer, farther. While flying: speed |
 | G R S | move, rotate, scale at the mouse. Then X Y Z for an axis, digits for a distance, enter or click, escape |
-| 1 2 3 4 | tool: select, move, rotate, scale |
+| 1 2 3 4 | tool: move, rotate, size, draw a brush |
+| ctrl while dragging | the grid the other way: off, or on |
 | [ ] | grid smaller, larger |
 | F | look at the selection |
 | shift + D, delete | duplicate, delete |
-| shift + A | add an entity or a box |
 | ctrl + Z, ctrl + shift + Z, ctrl + S | undo, redo, save |
 | arrows, page up, page down | nudge by the grid |
+| F1 | this list |
 
-G R S, X Y Z, shift + A and shift + D are Blender's, the right button and the
-arrows are Radiant's, 1-4 follow neither.
+G R S, X Y Z and shift + D are Blender's, the right button and the arrows are
+Radiant's, 1-4 follow neither.
 
 ## Drawing a viewport
 
@@ -146,13 +148,13 @@ into their panel. The compiler reads files, so the map is saved before.
 On the largest map of the demo (2551 entities, 11 000 brushes and patches), in a
 view of 1920 x 1080, on the integrated GPU of the reference machine:
 
-| | Goal |
-| --- | --- |
-| From start to a picture | 5 s, as long as the game takes |
-| A frame while flying, evenly lit | 16 ms |
-| A frame while flying, lit | 33 ms |
-| From a move of the mouse to the picture while dragging a brush or a light | 33 ms |
-| Describing the window | 1 ms |
+| | Goal | Median |
+| --- | --- | --- |
+| From start to a picture | 5 s, as long as the game takes | 1.6 s |
+| A frame while flying, evenly lit | 16 ms | 3.3 ms |
+| A frame while flying, lit | 33 ms | 2.3 ms, 53 ms for one in twenty |
+| From a move of the mouse to the picture while dragging a brush or a light | 33 ms | 34-36 ms, 18-20 ms on `demo_mars_city1` |
+| Describing the window | 1 ms | 0.02 ms |
 
 `sktech4-editor --measure <map>` measures them.
 

@@ -380,6 +380,43 @@ int Editor_Measure( const editorStart_t &start ) {
 			times.push_back( MillisecondsSince( frame ) );
 		}
 		PrintTimes( "describing the window", std::move( times ) );
+
+		// from the mouse to the picture, in all views
+		const auto need = []( const idKitRobot::result_t &done ) {
+			if ( !done ) {
+				fprintf( stderr, "%s\n", done.error().c_str() );
+			}
+		};
+		const auto drag = [&]( const char *name, editorItem_t item ) {
+			idKitRobot &robot = script.Robot();
+			editor.Select( { item } );
+			script.Draw();
+			need( robot.Hover( "Top > Top @ 0.5 0.5" ) );
+			need( robot.Key( "G" ) );
+
+			std::vector<double> times;
+			for ( int i = 0; i < NUM_FRAMES; i++ ) {
+				const std::string place =
+					va( "Top > Top @ %f 0.6", 0.2 + 0.6 * i / NUM_FRAMES );
+
+				const auto frame = clock_type::now();
+				need( robot.Hover( place ) );
+				script.Draw();
+				script.Finish();
+				times.push_back( MillisecondsSince( frame ) );
+			}
+			need( robot.Key( "escape" ) );
+			PrintTimes( name, std::move( times ) );
+		};
+		const idEditMap &map = editor.Level().Map();
+		for ( int i = 1; i < map.NumEntities(); i++ ) {
+			if ( map.ClassName( i ) == "light" ) {
+				drag( "dragging a light", { map.IdOf( i ) } );
+				break;
+			}
+		}
+		drag(
+			"dragging a brush", { map.IdOf( 0 ), map.NumPrimitives( 0 ) / 2 } );
 		return EXIT_SUCCESS;
 	} );
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <algorithm>
+#include <numeric>
 
 #include "precompiled.h"
 
@@ -370,6 +371,40 @@ static editResult_t<idJson> BrushTransform(
 }
 
 /*
+================
+BrushDuplicate
+================
+*/
+static editResult_t<idJson> BrushDuplicate(
+	idEditSession &session, const idEditParms &parms ) {
+	return WithEntity( session, parms,
+		[&]( idEditMap &map, int entity ) -> editResult_t<idJson> {
+			std::vector<std::string> texts;
+			for ( const int brush : parms.GetIntegers( "brushes" ) ) {
+				if ( brush < 0 || brush >= map.NumPrimitives( entity ) ) {
+					return EditFail( EDIT_NOT_FOUND,
+						map.Address( entity ) + " has no brush "
+							+ std::to_string( brush ) );
+				}
+				texts.emplace_back( map.PrimitiveText( entity, brush ) );
+			}
+
+			return map.AddPrimitives( entity, texts )
+				.and_then( [&]( int first ) {
+					std::vector<int> copies( texts.size() );
+					std::iota( copies.begin(), copies.end(), first );
+
+					return map
+						.TransformPrimitives( entity, copies,
+							idEditTransform::Move( parms.GetVector( "by" ) ),
+							parms.GetBool( "lockTextures" ) )
+						.transform(
+							[&] { return ListToJson( map, entity, copies ); } );
+				} );
+		} );
+}
+
+/*
 ==============================================================================
 
     The table
@@ -503,6 +538,16 @@ void Brush_AddOperations( idEditOperationTable &table ) {
 		.needs = EDIT_NEEDS_FILES,
 		.changes = true,
 		.function = BrushDelete,
+	} );
+
+	table.Add( {
+		.name = "brush.duplicate",
+		.help = "Copy brushes and patches of an entity. The copies come "
+				"behind the others.",
+		.parms = WithMoveParms( { MapParm(), EntityParm(), BrushesParm() } ),
+		.needs = EDIT_NEEDS_FILES,
+		.changes = true,
+		.function = BrushDuplicate,
 	} );
 
 	table.Add( {

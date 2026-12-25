@@ -262,6 +262,12 @@ class MapTest(Sk4Test):
 
         moved, = call("brush", "move", "door", "0", "--by", "0 0 8")["brushes"]
         self.assertEqual(bounds(moved), ([100, 0, 8], [108, 64, 72]))
+        copy, = call("brush", "duplicate", "door", "0",
+                     "--by", "0 0 100")["brushes"]
+        self.assertEqual(copy["brush"], 1)
+        self.assertEqual(bounds(copy), ([100, 0, 108], [108, 64, 172]))
+        call("brush", "delete", "door", "1")
+
         call("brush", "rotate", "#0", "0", "1", "--degrees", "90")
         call("brush", "scale", "#0", "1", "--factors", "1 1 2",
              "--lockTextures=false")
@@ -322,8 +328,9 @@ class MapTest(Sk4Test):
             with self.subTest(arguments):
                 error = self.error(CALLED_WRONG, *arguments, cwd=project)
                 self.assertEqual(error["code"], code)
-        self.error(FAILED, "brush", "move", "a", "#0", "9", "--by", "1 1 1",
-                   cwd=project)
+        for verb in "move", "duplicate":
+            self.error(FAILED, "brush", verb, "a", "#0", "9", "--by", "1 1 1",
+                       cwd=project)
 
         info = call("map", "info")
         self.assertEqual((info["entities"], info["brushes"], info["patches"]),

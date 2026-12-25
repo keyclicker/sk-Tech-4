@@ -6,6 +6,7 @@
 add_library( editor STATIC
 	EditorCamera.cpp
 	EditorGeometry.cpp
+	EditorHandles.cpp
 	EditorLines.cpp
 	EditorPicking.cpp
 	EditorSelection.cpp
@@ -20,11 +21,14 @@ add_subdirectory( webgpu )
 
 add_executable( sktech4-editor
 	Editor.cpp
+	EditorCommands.cpp
 	EditorInspector.cpp
+	EditorKeys.cpp
 	EditorLevel.cpp
 	EditorOutliner.cpp
 	EditorScene.cpp
 	EditorScript.cpp
+	EditorTool.cpp
 	EditorViewport.cpp
 	main.cpp
 	webgpu/EditorView.cpp

@@ -9,6 +9,7 @@
 #include "EditorInspector.h"
 #include "EditorLevel.h"
 #include "EditorOutliner.h"
+#include "EditorTool.h"
 #include "EditorViewport.h"
 
 /*
@@ -35,6 +36,7 @@ public:
 		SIDE,
 		OUTLINER,
 		INSPECTOR,
+		HISTORY,
 		NUM_CONTENTS
 	};
 
@@ -53,6 +55,9 @@ public:
 		kitImage_t          image;
 		const idKitPicture *picture;
 	};
+	// Do what a drag has asked for since the last time. True if something is
+	// to be described again
+	bool FollowTool();
 	void DrawViewports(
 		const idKit &ui, const std::function<void( picture_t )> &setImage );
 
@@ -67,6 +72,7 @@ public:
 	idEditorLevel &Level() { return *level; }
 	idEditorViewport *Viewport( editorViewKind_t kind );
 	const idEditorSelection &Selection() const { return selection; }
+	void Select( std::vector<editorItem_t> items ); // before the next frame
 	const std::string &Status() const { return status; }
 	bool HasFailed() const { return hasFailed; }
 
@@ -93,6 +99,13 @@ private:
 	idEditorOutliner  outliner;
 	idEditorInspector inspector;
 
+	int                followedSelection = -1;
+	idEditorTool       tool;
+	idKitAreas::area_t lastArea = -1; // the viewport that was used last
+	idKitAreas::area_t pressedArea = -1;
+	bool               isDragging = false; // and not only pressed
+	bool               isGivenUp = false;  // the rest of a drag means nothing
+
 	// a rectangle that the user draws in a viewport, pixels of it
 	struct box_t {
 		idKitAreas::area_t area = -1;
@@ -106,24 +119,35 @@ private:
 	// that loses the keyboard still has something to say
 	std::vector<std::function<void()>> soon;
 
+	int savedSteps = 0; // the first of the history, when it was saved
+
 	std::string           status;
 	bool                  hasFailed = false; // status is an error
 	std::string           workText;
 	std::function<void()> work;
 	bool                  isWorkShown = false;
 
-	// the list of maps, when it is there instead of the areas
-	bool                     isChoosing = false;
-	std::vector<std::string> maps;
-	std::vector<std::string> foundMaps;
-	std::string              search;
+	// a list to choose from, when it is there instead of the areas
+	struct chooser_t {
+		std::string                                title;
+		std::vector<std::string>                   names;
+		std::vector<std::string>                   found;
+		std::string                                search;
+		std::string                                now;
+		std::function<void( const std::string & )> choose;
 
-	bool   isLight = false;
-	bool   isAnimated = false;
-	bool   hasMarks = true; // of entities without a model
-	double startTime = 0.0;
-	int    milliseconds = 0;
-	bool   quit = false;
+		void Find();
+	};
+	std::optional<chooser_t> chooser;
+	std::optional<idVec3>    menuPlace; // of the menu in a viewport
+
+	bool  isLight = false;
+	bool  isAnimated = false;
+	bool  isShowingKeys = false;
+	bool  hasMarks = true; // of entities without a model
+	float scale = 1.0f;    // pixels of a unit of the interface
+	int   milliseconds = 0;
+	bool  quit = false;
 
 	void Later( std::string text, std::function<void()> function );
 	void Say( std::string text ) {
@@ -132,24 +156,54 @@ private:
 	}
 	void Fail( const editError_t &error );
 
-	// One step of the history. True if it was done
-	bool Do( const std::string &step, const std::vector<editCall_t> &calls );
-	void Undo( bool isRedo );
-	void Save();
-	void Select( std::vector<editorItem_t> items );
-	void LookAtSelection();
 	editResult_t<void> StartEngine();
-	void FindMaps();
 	void ChooseMap();
+	void ChooseClass(
+		std::string title, std::function<void( const std::string & )> choose );
+
+	// One step of the history. The results of the operations if it was done
+	std::optional<idJson> Do(
+		const std::string &step, const std::vector<editCall_t> &calls );
+	void Undo( bool isRedo );
+	void GoTo( int step ); // so that it is the last one
+	void Save();
+
+	void SelectNew( const idJson &results ); // what they have made
+	void FollowSelection();
+	void LookAtSelection();
+
+	void Delete();
+	void Duplicate();
+	void Nudge( int right, int up, int deep );
+	void SetMaterial( const std::string &material );
+	void MakeRoom();
+	idVec3 PlaceIn( const idEditorViewport &viewport, kitVec_t pixel ) const;
+	void AddEntity( const std::string &className );
+	void MakeEntity( const std::string &className );
+	void GiveToWorld();
 
 	void DescribeMenus( idKit &ui );
 	void DescribeKeys( idKit &ui );
-	void DescribeMaps( idKit &ui );
+	void DescribeSelectionMenu( idKit &ui );
+	void DescribeAddMenu( idKit &ui );
+	void DescribeTools( idKit &ui );
+	void DescribeHistory( idKit &ui );
+	void DescribeToolKeys( idKit &ui );
+	void DescribeKeyList( idKit &ui );
+	void ShowContent( content_t content );
+	void DescribeChooser( idKit &ui );
 	void DescribeArea( idKit &ui, idKitAreas::area_t area, idKitItem &item );
 	void DescribeViewport( idKit &ui, idKitAreas::area_t area );
 	void DescribeOutliner( idKit &ui );
 	void DescribeInspector( idKit &ui );
+	idEditorTool::view_t ToolView( const idEditorViewport &viewport ) const;
+	void BeginByKey( idKit &ui, editorTool_t what );
+	void FinishTool();
+	bool SayToolError();
+	// true if the tool wants it
+	bool PointTool( idKitAreas::area_t area, const kitSignal_t &signal );
 	void Point( idKit &ui, idKitAreas::area_t area, const kitSignal_t &signal );
+	void PointMenu( const idEditorViewport &viewport, kitVec_t pixel );
 	void DescribeBox( idKit &ui, const kitRect_t &rect ) const;
 	void DescribeStatus( idKit &ui );
 	void DescribeMessage( idKit &ui, std::string_view text );

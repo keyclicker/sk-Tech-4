@@ -63,6 +63,9 @@ public:
 	std::vector<editorItem_t> PickInside(
 		const sight_t &sight, const kitRect_t &rect ) const;
 
+	// The feet of the player at the start, or the middle of the level
+	idBounds Start() const;
+
 	// Where the player starts, or somewhere to see the level from
 	void Enter( idEditorCamera &camera ) const;
 

@@ -386,6 +386,12 @@ TEST( map, Addresses ) {
 	CHECK( map->Address( 0 ) == "#0" );
 	CHECK( map->Address( 1 ) == "door_a" );
 	CHECK( map->Address( 3 ) == "#3" );
+
+	const std::vector<std::string> all = map->Addresses();
+	CHECK_EQ( all.size(), map->NumEntities() );
+	for ( int i = 0; i < map->NumEntities(); i++ ) {
+		CHECK( all[i] == map->Address( i ) );
+	}
 	CHECK( map->Resolve( "DOOR_a" ) == 1 );
 	CHECK( map->Resolve( "#3" ) == 3 );
 	for ( const char *wrong : { "", "#", "#4", "#-1", "#1x", "door" } ) {

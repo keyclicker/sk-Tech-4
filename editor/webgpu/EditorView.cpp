@@ -23,6 +23,12 @@ void idEditorView::Update() {
 		ui.Invalidate();
 	}
 	ui.Frame( Program() );
+
+	// however often the mouse has moved, once is enough
+	if ( editor.FollowTool() ) {
+		ui.Invalidate();
+		ui.Frame( Program() );
+	}
 }
 
 void idEditorView::Prepare() {

@@ -49,7 +49,7 @@ static void AddShapes( idEditorLines &lines, const editorEntity_t &entity,
 	for ( const editorShapePtr_t &shape : entity.shapes ) {
 		for ( size_t i = 0; i < shape->edges.size(); i += 2 ) {
 			lines.Line( entity.ToWorld( shape->edges[i] ),
-				entity.ToWorld( shape->edges[i + 1] ), color );
+				entity.ToWorld( shape->edges[i + 1] ), color, width );
 		}
 	}
 }
@@ -123,6 +123,7 @@ void idEditorOverlay::UpdateLevel( const idEditorLevel &level ) {
 
 	idEditorLines all;
 	idEditorLines unseen;
+	all.Reserve( numLines );
 	for ( const editorEntity_t &entity : level.Geometry().Entities() ) {
 		const editorLook_t *look = level.Scene().Look( entity.id );
 
@@ -138,6 +139,7 @@ void idEditorOverlay::UpdateLevel( const idEditorLevel &level ) {
 			}
 		}
 	}
+	numLines = all.Lines().size();
 	wire.Set( all );
 	marks.Set( unseen );
 }
@@ -157,7 +159,8 @@ idEditorViewport::idEditorViewport(
 		  camera.IsFlat() ? editorShading_t::WIRE : editorShading_t::EVEN ),
 	  device( device ),
 	  image( image ),
-	  gridLines( device ) {}
+	  gridLines( device ),
+	  toolLines( device ) {}
 
 // what is at a pixel, or in the middle of the way if there is nothing
 idVec3 idEditorViewport::PointAt(
@@ -237,8 +240,8 @@ void idEditorViewport::Move(
 	}
 }
 
-kitSignal_t idEditorViewport::Describe(
-	idKit &ui, const idEditorLevel &level ) {
+kitSignal_t idEditorViewport::Describe( idKit &ui, const idEditorLevel &level,
+	const std::function<void( idKitItem &item )> &describe ) {
 	idKitItem item =
 		ui.Open( kitRole_t::IMAGE, EditorView_Name( camera.Kind() ), "view" );
 	item->look = kitLook_t::IMAGE;
@@ -252,7 +255,10 @@ kitSignal_t idEditorViewport::Describe(
 	}
 	const kitSignal_t signal =
 		ui.Behave( item, KIT_FOCUSABLE | KIT_TRACKS | KIT_ANY_BUTTON );
+	mouse = signal.hovered || signal.held ? std::optional( signal.mouse )
+										  : std::nullopt;
 	Move( ui, signal, level );
+	describe( item );
 	return signal;
 }
 
@@ -349,10 +355,11 @@ bool idEditorViewport::Draw( idEditorDrawing &drawing, const scene_t &scene ) {
 		.hasMarks = scene.hasMarks,
 		.theme = &scene.theme,
 	};
-	if ( !isStale && drawn == wanted ) {
+	if ( !isStale && drawn == wanted && drawnTool == scene.tool ) {
 		return false;
 	}
 	drawn = wanted;
+	drawnTool = scene.tool;
 	isStale = false;
 
 	idEditorLines grid;
@@ -360,6 +367,7 @@ bool idEditorViewport::Draw( idEditorDrawing &drawing, const scene_t &scene ) {
 		MakeGrid( scene, grid );
 	}
 	gridLines.Set( grid );
+	toolLines.Set( scene.tool );
 
 	const bool isWire = shading == editorShading_t::WIRE;
 
@@ -378,6 +386,8 @@ bool idEditorViewport::Draw( idEditorDrawing &drawing, const scene_t &scene ) {
 			.fade = 0.35f } );
 		layers.push_back( { .lines = &scene.overlay.Selected() } );
 	}
+	layers.push_back( { .lines = &toolLines, .onTop = true } );
+
 	const auto render = [&]() {
 		scene.level.Scene().Render( camera,
 			shading == editorShading_t::LIT ? editorLighting_t::LEVEL
