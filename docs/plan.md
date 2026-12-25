@@ -14,6 +14,9 @@ in a browser (3.4). The engine still draws and simulates the same as before it.
 Next is stage 4, which may break compatibility with id Tech 4. It has no plan
 yet.
 
+Input for that plan: [other-games.md](other-games.md), what fought back when a
+game that is no shooter was made on the engine (#154).
+
 ## Stage 1: engine foundation
 
 Done when all of these hold:
