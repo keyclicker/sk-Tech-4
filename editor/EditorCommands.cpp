@@ -135,7 +135,7 @@ void idEditor::Select( std::vector<editorItem_t> items ) {
 		[this, items = std::move( items )] { selection.Set( items ); } );
 }
 
-void idEditor::SelectNew( const idJson &results ) {
+void idEditor::SelectMore( const idJson &results ) {
 	const idEditMap          &map = level->Map();
 	std::vector<editorItem_t> items;
 
@@ -165,7 +165,12 @@ void idEditor::SelectNew( const idJson &results ) {
 			add( result );
 		}
 	}
-	selection.Set( items );
+	selection.Add( items );
+}
+
+void idEditor::SelectNew( const idJson &results ) {
+	selection.Clear();
+	SelectMore( results );
 }
 
 void idEditor::LookAtSelection() {
@@ -190,16 +195,18 @@ void idEditor::LookAtSelection() {
 ==============================================================================
 */
 
-// for what a face can't do
+// for what a face or a point can't do
 void idEditor::AskForWhole() {
-	if ( selection.HasFaces() ) {
+	if ( tool.HasPoints() ) {
+		Say( "Points can only be moved. Esc lets go of them" );
+	} else if ( selection.HasFaces() ) {
 		Say( "That needs whole brushes, not faces: the menu selects them" );
 	}
 }
 
 void idEditor::Delete() {
 	const editorSubject_t subject = EditorSubject( *level, selection );
-	if ( subject.IsEmpty() ) {
+	if ( subject.IsEmpty() || tool.HasPoints() ) {
 		AskForWhole();
 		return;
 	}
@@ -231,7 +238,7 @@ the texture of a face
 ================
 */
 void idEditor::Nudge( int right, int up, int deep ) {
-	if ( selection.HasFaces() ) {
+	if ( selection.HasFaces() && !tool.HasPoints() ) {
 		if ( deep == 0 ) {
 			MoveTexture( right, up );
 		}
@@ -239,7 +246,8 @@ void idEditor::Nudge( int right, int up, int deep ) {
 	}
 	const editorSubject_t subject = EditorSubject( *level, selection );
 	const auto            viewport = viewports.find( lastArea );
-	if ( subject.IsEmpty() || viewport == viewports.end() ) {
+	const bool            isNothing = subject.IsEmpty() && !tool.HasPoints();
+	if ( isNothing || viewport == viewports.end() ) {
 		return;
 	}
 
@@ -272,6 +280,10 @@ void idEditor::Nudge( int right, int up, int deep ) {
 						  + toDeep * static_cast<float>( deep ) )
 		* grid.size;
 
+	if ( tool.HasPoints() ) {
+		MovePoints( by );
+		return;
+	}
 	Do( va( "Move %s by %g %g %g", subject.Name().c_str(), by.x, by.y, by.z ),
 		subject.Calls( "move", idJson::Object( { { "by", by } } ) ) );
 }
@@ -282,6 +294,14 @@ std::vector<editCall_t> idEditor::PaintCalls(
 		.Calls( "brush.set",
 			idJson::Object(
 				{ { "material", idJson::FromUTF8( material ) } } ) );
+}
+
+void idEditor::MovePoints( const idVec3 &by ) {
+	if ( Do( va( "Move %s by %g %g %g", tool.points.Name().c_str(), by.x, by.y,
+				 by.z ),
+			 tool.points.Calls( by ) ) ) {
+		tool.points.Moved( by );
+	}
 }
 
 void idEditor::SetMaterial( const std::string &material ) {

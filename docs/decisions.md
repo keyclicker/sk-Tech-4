@@ -722,6 +722,14 @@ both in it nobody could say what "move" or "delete" means.
 Passed over: a mode for faces with a selection of its own, which one forgets that
 one is in.
 
+## 113. In a flat view points behind each other are one
+
+A box has eight corners, and four of them from above. Dragging one there moves
+the whole edge, as Radiant does, because a room is made in flat views and a
+brush that leans by accident is seen too late. In the camera it is the one that
+the user has clicked.
+A cut goes straight into the picture, so a line is enough and not three points.
+
 ## 120. A texture on a new brush has two texels in a unit
 
 So an image of 256 texels covers 128 units and one of 64 covers 32, along each

@@ -132,7 +132,7 @@ void idEditor::DescribeKeys( idKit &ui ) {
 			ShowInAssets();
 		}
 		if ( ui.Shortcut( KIT_KEY_ESCAPE ) ) {
-			Select( {} );
+			tool.HasPoints() ? tool.points.ChooseNone() : Select( {} );
 		}
 	}
 	DescribeFaceKeys( ui );
@@ -174,7 +174,8 @@ void idEditor::DescribeKeyList( idKit &ui ) {
 		{ "    along one axis", "X Y Z" },
 		{ "    by a number", "Digits" },
 		{ "    done, or take it back", "Enter, Esc" },
-		{ "Tool: move, rotate, size, brush, faces", "1 2 3 4 5" },
+		{ "Tool: move, rotate, size, brush", "1 2 3 4" },
+		{ "    faces, points, cut", "5 6 7" },
 		{ "Asset browser", "B" },
 		{ "What the selection is made of, in it", "Shift+B" },
 		{ "Move the texture of a face", "Arrows" },

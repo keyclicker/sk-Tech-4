@@ -25,6 +25,7 @@ add_executable( sktech4-editor
 	EditorAssets.cpp
 	EditorCarry.cpp
 	EditorCommands.cpp
+	EditorCut.cpp
 	EditorFaces.cpp
 	EditorInspector.cpp
 	EditorJobs.cpp
@@ -32,6 +33,7 @@ add_executable( sktech4-editor
 	EditorLevel.cpp
 	EditorOutliner.cpp
 	EditorPictures.cpp
+	EditorPoints.cpp
 	EditorProblems.cpp
 	EditorScene.cpp
 	EditorScript.cpp

@@ -2,6 +2,9 @@
 
 #include "precompiled.h"
 
+#include <numeric>
+
+#include "../edit/EditShape.h"
 #include "EditorGeometry.h"
 
 /*
@@ -39,7 +42,8 @@ idEditorGeometry::AddBrush
 */
 void idEditorGeometry::AddBrush(
 	editorShape_t &shape, const editBrush_t &brush, const idVec3 &origin ) {
-	const std::vector<idFixedWinding> windings = EditBrush_Windings( brush );
+	const std::vector<idFixedWinding> windings =
+		EditBrush_SharpWindings( brush );
 
 	for ( size_t i = 0; i < windings.size(); i++ ) {
 		const idFixedWinding &winding = windings[i];
@@ -254,36 +258,57 @@ editorEntity_t idEditorGeometry::Read(
 
 /*
 ================
-FindShift
+FindNumbers
 
-What has come and gone between two lists that are the same at both ends
+Where the shapes of an entity are now. Those whose text is there once before
+and after show the way. What is between two of them was changed, unless there
+are fewer than before: then nobody knows which
 ================
 */
-static std::optional<editorChanges_t::shift_t> FindShift(
-	const editorEntity_t &before, const editorEntity_t &after ) {
-	const auto &old = before.shapes;
-	const auto &now = after.shapes;
-	if ( old.size() == now.size() ) {
-		return std::nullopt;
-	}
-
-	const size_t shorter = std::min( old.size(), now.size() );
-	size_t       first = 0;
-	while ( first < shorter && old[first]->hash == now[first]->hash ) {
-		first++;
-	}
-	size_t last = 0;
-	while ( last < shorter - first
-		&& old[old.size() - 1 - last]->hash
-			== now[now.size() - 1 - last]->hash ) {
-		last++;
-	}
-	return editorChanges_t::shift_t{
-		.entityId = after.id,
-		.first = static_cast<int>( first ),
-		.removed = static_cast<int>( old.size() - first - last ),
-		.added = static_cast<int>( now.size() - first - last ),
+static std::vector<int> FindNumbers(
+	const std::vector<editorShapePtr_t> &before,
+	const std::vector<editorShapePtr_t> &after ) {
+	struct place_t {
+		int  number;
+		bool isOnly;
 	};
+	const auto read = []( const std::vector<editorShapePtr_t> &shapes ) {
+		std::unordered_map<size_t, place_t> places;
+		for ( int i = 0; i < static_cast<int>( shapes.size() ); i++ ) {
+			const auto [place, isNew] =
+				places.try_emplace( shapes[i]->hash, i, true );
+			place->second.isOnly &= isNew;
+		}
+		return places;
+	};
+	const auto from = read( before );
+	const auto to = read( after );
+
+	std::vector<int> numbers( before.size(), -1 );
+	int              nextOld = 0;
+	int              nextNew = 0;
+	const auto       fillGap = [&]( int oldEnd, int newEnd ) {
+        if ( newEnd - nextNew >= oldEnd - nextOld ) {
+            std::iota(
+                numbers.begin() + nextOld, numbers.begin() + oldEnd, nextNew );
+        }
+	};
+
+	for ( int i = 0; i < static_cast<int>( before.size() ); i++ ) {
+		const auto found = to.find( before[i]->hash );
+		if ( found == to.end() || !found->second.isOnly
+			|| !from.at( before[i]->hash ).isOnly
+			|| found->second.number < nextNew ) {
+			continue;
+		}
+		fillGap( i, found->second.number );
+		numbers[i] = found->second.number;
+		nextOld = i + 1;
+		nextNew = found->second.number + 1;
+	}
+	fillGap(
+		static_cast<int>( before.size() ), static_cast<int>( after.size() ) );
+	return numbers;
 }
 
 /*
@@ -317,10 +342,10 @@ editorChanges_t idEditorGeometry::Update( const idEditMap *map ) {
 			entities.back().hash = hash;
 			changes.changed.push_back( id );
 
-			if ( old ) {
-				if ( const auto shift = FindShift( *old, entities.back() ) ) {
-					changes.shifts.push_back( *shift );
-				}
+			const auto &shapes = entities.back().shapes;
+			if ( old && old->shapes.size() != shapes.size() ) {
+				changes.renumbered.push_back(
+					{ id, FindNumbers( old->shapes, shapes ) } );
 			}
 		}
 		indexes.emplace( id, i );

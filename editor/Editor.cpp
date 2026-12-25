@@ -228,9 +228,11 @@ void idEditor::FinishTool() {
 	const std::string name = tool.Finish();
 	level->Follow( selection );
 
-	if ( const std::optional<int> brush = tool.TakeDrawn() ) {
-		selection.Set(
-			std::vector<editorItem_t>{ { level->Map().IdOf( 0 ), *brush } } );
+	if ( const std::optional<idJson> made = tool.TakeMade() ) {
+		if ( tool.kind != editorTool_t::CUT ) {
+			selection.Clear();
+		}
+		SelectMore( *made );
 	}
 	if ( !name.empty() ) {
 		Say( name );
@@ -269,6 +271,7 @@ bool idEditor::PointTool( idKitAreas::area_t area, const kitSignal_t &signal ) {
 	if ( signal.pressed && !isGivenUp
 		&& !( signal.modifiers & ( KIT_SHIFT | KIT_CTRL | KIT_ALT ) ) ) {
 		tool.Press( view, signal.mouse );
+		SayToolError();
 	}
 	if ( isGivenUp ) {
 		return true;
@@ -364,10 +367,26 @@ void idEditor::Point(
 		if ( isMore ) {
 			wanted = selection;
 		}
+		if ( tool.kind == editorTool_t::POINT && !tool.points.IsEmpty() ) {
+			tool.points.Choose(
+				tool.points.Inside( viewport.camera, rect ), isMore );
+			ui.Invalidate();
+			return;
+		}
 		wanted.Add( level->PickInside( sight, rect ) );
 		Select( wanted.Items() );
 		ui.Invalidate();
 		return;
+	}
+
+	if ( tool.kind == editorTool_t::POINT ) {
+		const std::vector<idVec3> hit =
+			tool.points.Hit( viewport.camera, signal.mouse, scale );
+		if ( !hit.empty() ) {
+			isMore ? tool.points.Toggle( hit )
+				   : tool.points.Choose( hit, false );
+			return;
+		}
 	}
 
 	if ( HasFacesIn( viewport ) && ( signal.modifiers & KIT_CTRL ) ) {
@@ -665,6 +684,7 @@ void idEditor::DrawViewports(
 		return;
 	}
 	overlay->Update( *level, selection, Theme() );
+	tool.Follow( *level, selection );
 
 	for ( auto &[area, viewport] : viewports ) {
 		const int index = ui.Tree().Find( viewport.Node() );
@@ -911,7 +931,7 @@ idEditor::DescribeTools
 */
 void idEditor::DescribeTools( idKit &ui ) {
 	static constexpr std::string_view NAMES[] = { "Move", "Rotate", "Size",
-		"Brush", "Faces" };
+		"Brush", "Faces", "Points", "Cut" };
 	static_assert(
 		std::size( NAMES ) == static_cast<size_t>( editorTool_t::COUNT ) );
 
@@ -924,8 +944,18 @@ void idEditor::DescribeTools( idKit &ui ) {
 
 	int kind = static_cast<int>( tool.kind );
 	if ( KitChoice( ui, "Tool", kind, NAMES,
-			 { .tip = "What the left button does. 1 to 5" } ) ) {
+			 { .tip = "What the left button does. 1 to 7" } ) ) {
 		tool.kind = static_cast<editorTool_t>( kind );
+	}
+	if ( tool.kind == editorTool_t::CUT ) {
+		static constexpr std::string_view PARTS[] = { "Both", "Left", "Right" };
+
+		int keep = static_cast<int>( tool.keep );
+		if ( KitChoice( ui, "Keep", keep, PARTS,
+				 { .tip = "Which parts of the brush stay, seen along the line "
+						  "from where you begin it" } ) ) {
+			tool.keep = static_cast<editorKeep_t>( keep );
+		}
 	}
 	KitToggle( ui, "Snap", grid.isSnapping,
 		{ .tip = "To the lines of the grid, and to 15 degrees. Ctrl while "
@@ -994,6 +1024,7 @@ void idEditor::Describe( idKit &ui ) {
 		level->Follow( selection );
 		FollowSelection();
 		texture.Follow( *level, selection );
+		tool.Follow( *level, selection );
 		FollowUnsaved();
 	}
 

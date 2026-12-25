@@ -50,14 +50,14 @@ TEST( selection, follows ) {
 
 	selection.Follow( { .changed = { WORLD },
 		.removed = { 6 },
-		.shifts = { { WORLD, 3, 2, 0 } } } );
+		.renumbered = { { WORLD, { 0, 1, 2, -1, -1, 3, 4, 5, 6 } } } } );
 	CHECK( selection.Items()
 		== ( std::vector{ editorItem_t{ WORLD, 1 }, editorItem_t{ WORLD, 6 },
 			editorItem_t{ 5 } } ) );
 
 	selection.Follow( { .changed = { WORLD },
 		.removed = {},
-		.shifts = { { WORLD, 0, 0, 3 } } } );
+		.renumbered = { { WORLD, { 3, 4, 5, 6, 7, 8, 9 } } } } );
 	CHECK( selection.Primitives() == ( std::vector{ 4, 9 } ) );
 }
 
@@ -78,7 +78,7 @@ TEST( selection, faces ) {
 
 	selection.Follow( { .changed = { WORLD },
 		.removed = {},
-		.shifts = { { WORLD, 0, 1, 0 } } } );
+		.renumbered = { { WORLD, { -1, 0, 1, 2, 3 } } } } );
 	CHECK( selection.Contains( editorItem_t{ WORLD, 3, 2 } ) );
 	CHECK( selection.Contains( editorItem_t{ 5, 0, 1 } ) );
 

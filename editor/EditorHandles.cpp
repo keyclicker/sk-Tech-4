@@ -14,7 +14,7 @@ static constexpr kitColor_t HOT_COLOR = { 255, 214, 90, 255 };
 // what it does, for the history
 const char *EditorTool_Name( editorTool_t tool ) {
 	static constexpr const char *NAMES[] = { "Move", "Rotate", "Size", "Brush",
-		"Move" };
+		"Move", "Move", "Cut" };
 	static_assert(
 		std::size( NAMES ) == static_cast<size_t>( editorTool_t::COUNT ) );
 	return NAMES[static_cast<int>( tool )];

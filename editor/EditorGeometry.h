@@ -83,15 +83,13 @@ struct editorChanges_t {
 	std::vector<int> changed; // ids of entities that are new or not the same
 	std::vector<int> removed; // ids
 
-	// The brushes of an entity have other places now: those from `first` on,
-	// `removed` of them are gone and `added` are new
-	struct shift_t {
-		int entityId;
-		int first;
-		int removed;
-		int added;
+	// The brushes of an entity have other numbers now, by the old ones. -1 is
+	// gone
+	struct renumbered_t {
+		int              entityId;
+		std::vector<int> numbers;
 	};
-	std::vector<shift_t> shifts;
+	std::vector<renumbered_t> renumbered;
 
 	bool IsEmpty() const { return changed.empty() && removed.empty(); }
 };
