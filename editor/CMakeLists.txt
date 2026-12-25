@@ -23,9 +23,11 @@ add_executable( sktech4-editor
 	Editor.cpp
 	EditorCommands.cpp
 	EditorInspector.cpp
+	EditorJobs.cpp
 	EditorKeys.cpp
 	EditorLevel.cpp
 	EditorOutliner.cpp
+	EditorProblems.cpp
 	EditorScene.cpp
 	EditorScript.cpp
 	EditorTool.cpp

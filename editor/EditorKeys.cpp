@@ -92,6 +92,19 @@ void idEditor::DescribeKeys( idKit &ui ) {
 		on( KIT_KEY_PAGE_UP, 0, [&] { Nudge( 0, 0, 1 ); } );
 		on( KIT_KEY_PAGE_DOWN, 0, [&] { Nudge( 0, 0, -1 ); } );
 
+		if ( !jobs.IsRunning() ) {
+			const auto start = [&]( int number, uint8_t modifiers,
+								   std::function<void()> function ) {
+				if ( ui.Shortcut(
+						 static_cast<uint16_t>( KIT_KEY_F1 + number - 1 ),
+						 modifiers ) ) {
+					soon.push_back( std::move( function ) );
+				}
+			};
+			start( 7, 0, [this] { Compile( false ); } );
+			start( 5, 0, [this] { RunGame(); } );
+			start( 5, KIT_CTRL, [this] { Compile( true ); } );
+		}
 		if ( ui.Shortcut( 'S', KIT_CTRL ) ) {
 			soon.emplace_back( [this] { Save(); } );
 		}
@@ -154,6 +167,7 @@ void idEditor::DescribeKeyList( idKit &ui ) {
 		{ "Duplicate, delete", "Shift + D, Del" },
 		{ "Undo, redo", "Ctrl + Z, Ctrl + Shift + Z" },
 		{ "Open, save, quit", "Ctrl + O, Ctrl + S, Ctrl + Q" },
+		{ "Compile, play, both", "F7, F5, Ctrl + F5" },
 	};
 
 	const kitTheme_t &theme = ui.Theme();

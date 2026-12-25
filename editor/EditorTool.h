@@ -80,6 +80,8 @@ public:
 	// something else
 	bool Press( const view_t &view, kitVec_t pixel );
 	void Drag( const view_t &view, kitVec_t pixel, bool isFree );
+	// whether a pixel is for what is selected, and not for what is near
+	static bool IsOnSelection( const view_t &view, kitVec_t pixel );
 
 	//
 	// With a key, until it is finished: the mouse need not be held
@@ -113,6 +115,7 @@ public:
 	// Where one begins and ends along the view: like a brush that the user has
 	// looked at, or around something else
 	void WorkAt( const idBounds &bounds, bool isBrush );
+	const idVec3 &LastMiddle() const { return lastMiddle; }
 
 	// `Move 32 0 0`, for the user to see
 	std::string Text() const;
@@ -140,6 +143,7 @@ private:
 	idVec3   corners[2];
 	int      depthAxis = 2;
 	idBounds lastBrush = idBounds( vec3_origin, idVec3( 64, 64, 64 ) );
+	idVec3   lastMiddle = vec3_origin; // of what the user has looked at
 	std::optional<int> drawn;
 
 	bool        isWaiting = false; // for Apply

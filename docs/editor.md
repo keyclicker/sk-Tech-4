@@ -135,6 +135,7 @@ Nothing is only on a key, and nothing needs a mouse with more than two buttons.
 | shift + D, delete | duplicate, delete |
 | ctrl + Z, ctrl + shift + Z, ctrl + S | undo, redo, save |
 | arrows, page up, page down | nudge by the grid |
+| F5, F7, ctrl + F5 | play, compile, compile and play |
 | F1 | this list |
 
 G R S, X Y Z and shift + D are Blender's, the right button and the arrows are

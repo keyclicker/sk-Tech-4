@@ -9,7 +9,7 @@
 #include "Editor.h"
 
 static constexpr std::string_view CONTENTS[] = { "Camera", "Top", "Front",
-	"Side", "Outliner", "Inspector", "History" };
+	"Side", "Outliner", "Inspector", "Problems", "History" };
 static_assert( std::size( CONTENTS ) == idEditor::NUM_CONTENTS );
 
 static constexpr std::string_view LAYOUT =
@@ -35,6 +35,8 @@ idEditor::idEditor(
 			  const std::string &step, const std::vector<editCall_t> &calls ) {
 			  soon.emplace_back( [=, this] { Do( step, calls ); } );
 		  } ),
+	  jobs( session.GetSettings().programs,
+		  session.GetSettings().project / idEditProject::LOCAL_FOLDER ),
 	  tool( session ) {
 	HostDevice_Share( device );
 	ResetAreas();
@@ -136,8 +138,11 @@ void idEditor::Open( std::string map ) {
 		tool.material =
 			IsMaterial( DEFAULT_MATERIAL ) ? DEFAULT_MATERIAL : "_default";
 		inspector.ForgetClasses();
+		problems.Clear();
+		overlay->SetLeak( {} );
 		tool.WorkAt( level->Start(), false );
 		isConflict = false;
+		CheckLevel();
 		Say( "Opened " + map );
 	} );
 }
@@ -355,14 +360,14 @@ void idEditor::Point(
 
 // A menu is for what is under it. Beside of everything it is for the selection
 void idEditor::PointMenu( const idEditorViewport &viewport, kitVec_t pixel ) {
+	if ( idEditorTool::IsOnSelection( ToolView( viewport ), pixel ) ) {
+		return;
+	}
 	const std::vector<editorItem_t> hits =
 		level->Pick( { viewport.camera,
 						 viewport.shading == editorShading_t::WIRE, hasMarks },
 			pixel );
-	const bool isSelected = std::ranges::any_of( hits,
-		[&]( const editorItem_t &hit ) { return selection.Contains( hit ); } );
-
-	if ( !hits.empty() && !isSelected ) {
+	if ( !hits.empty() ) {
 		Select( { hits.front() } );
 	}
 }
@@ -511,7 +516,7 @@ void idEditor::ShowContent( content_t content ) {
 	if ( shows( content ) != all.end() ) {
 		return;
 	}
-	for ( const content_t least : { HISTORY, INSPECTOR, SIDE } ) {
+	for ( const content_t least : { PROBLEMS, HISTORY, INSPECTOR, SIDE } ) {
 		if ( const auto found = shows( least ); found != all.end() ) {
 			areas.SetContent( *found, content );
 			return;
@@ -605,6 +610,7 @@ void idEditor::DescribeArea(
 	switch ( content ) {
 		case OUTLINER: DescribeOutliner( ui ); break;
 		case INSPECTOR: DescribeInspector( ui ); break;
+		case PROBLEMS: DescribeProblems( ui ); break;
 		case HISTORY: DescribeHistory( ui ); break;
 		default: DescribeViewport( ui, area ); break;
 	}
@@ -733,6 +739,20 @@ void idEditor::DescribeMenus( idKit &ui ) {
 		}
 	}
 
+	if ( const idKitMenu menu = KitMenu( ui, "Level", { .disabled = !isOpen } );
+		menu ) {
+		const auto add = [&]( std::string_view label, std::string_view shortcut,
+							 std::function<void()> function ) {
+			if ( KitMenuItem( ui, label, { .shortcut = shortcut },
+					 { .disabled = jobs.IsRunning() } ) ) {
+				soon.push_back( std::move( function ) );
+			}
+		};
+		add( "Save and compile", "F7", [this] { Compile( false ); } );
+		add( "Save and play", "F5", [this] { RunGame(); } );
+		add( "Save, compile and play", "Ctrl+F5", [this] { Compile( true ); } );
+	}
+
 	if ( const idKitMenu menu = KitMenu( ui, "Help" ); menu ) {
 		if ( KitMenuItem( ui, "Keys", { .shortcut = "F1" } ) ) {
 			isShowingKeys = true;
@@ -758,8 +778,7 @@ void idEditor::FollowSelection() {
 	if ( selection.IsEmpty() ) {
 		return;
 	}
-	tool.WorkAt( EditorSubject( *level, selection ).bounds,
-		selection.Active().IsPrimitive() );
+	tool.WorkAt( level->Bounds( selection ), selection.Active().IsPrimitive() );
 	if ( !selection.Active().IsPrimitive() ) {
 		return;
 	}
@@ -873,6 +892,7 @@ void idEditor::DescribeStatus( idKit &ui ) {
 		{ .key = "Status",
 			.tone = hasFailed ? kitTone_t::BAD : kitTone_t::NORMAL } );
 	KitSpacer( ui );
+	DescribeJob( ui );
 	if ( !selection.IsEmpty() ) {
 		KitLabel( ui, ui.Keep( va( "%d selected", selection.Num() ) ),
 			{ .key = "Selected" } );

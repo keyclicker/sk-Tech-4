@@ -11,14 +11,15 @@
 
     What goes on beside the work of the user
 
-    Copies of what isn't saved, and a look at the files that somebody else may
-    write: now and then, and never in a drag.
+    Copies of what isn't saved, a look at the files that somebody else may
+    write, and programs that run: all of it now and then, and never in a drag.
 
 ==============================================================================
 */
 
 static constexpr double COPY_AFTER = 10.0; // seconds without a copy
 static constexpr double LOOK_AFTER = 2.0;  // the same for the files
+static constexpr double POLL_AFTER = 0.1;  // of a program
 
 bool idEditor::HasUnsaved() {
 	return !session.Documents().ChangedPaths().empty();
@@ -45,6 +46,10 @@ bool idEditor::Rest( double now ) {
 	}
 
 	bool isNew = false;
+	if ( jobs.IsRunning() && now >= nextPoll ) {
+		nextPoll = now + POLL_AFTER;
+		isNew |= FollowJob();
+	}
 	if ( now >= nextLook ) {
 		nextLook = now + LOOK_AFTER;
 		isNew |= LookAtFiles();
@@ -65,7 +70,8 @@ double idEditor::NextRest() const {
 	if ( !level ) {
 		return NEVER;
 	}
-	return std::min( nextLook, nextCopy );
+	const double next = std::min( nextLook, nextCopy );
+	return jobs.IsRunning() ? std::min( next, nextPoll ) : next;
 }
 
 /*
@@ -228,4 +234,112 @@ void idEditor::Quit() {
 					quit = true;
 				} },
 			{ "Cancel", [] {} } } );
+}
+
+/*
+==============================================================================
+
+    Compile and run
+
+    By sk4, which reads files, so the level is saved before.
+
+==============================================================================
+*/
+
+bool idEditor::StartJob(
+	const std::string &name, std::vector<std::string> arguments ) {
+	if ( session.GetSettings().project.empty() ) {
+		Fail( { .code = EDIT_NO_PROJECT,
+			.message = "this needs a project",
+			.hint = "Start the editor with `--project <folder>`" } );
+		return false;
+	}
+	Save();
+	if ( hasFailed ) {
+		return false;
+	}
+
+	arguments.append_range( std::vector<std::string>{ "--project",
+		session.GetSettings().project.string(), "--data",
+		session.GetSettings().data.string() } );
+	if ( !jobs.Start( { name, std::move( arguments ) } ) ) {
+		Fail( { .code = EDIT_FILE_ERROR, .message = jobs.Error() } );
+		return false;
+	}
+	Say( name );
+	nextPoll = 0.0;
+	return true;
+}
+
+void idEditor::Compile( bool andRun ) {
+	runsAfter =
+		StartJob( "Compiling", { "map", "compile", level->Path() } ) && andRun;
+}
+
+void idEditor::RunGame() {
+	StartJob( "Playing", { "project", "run", "--map", level->Path() } );
+}
+
+void idEditor::CheckLevel() {
+	if ( const auto checked = problems.Check( session, *level ); !checked ) {
+		Fail( checked.error() );
+	}
+}
+
+// true if it is over
+bool idEditor::FollowJob() {
+	const auto end = jobs.Poll();
+	if ( !end ) {
+		return true; // what it says is another thing now
+	}
+
+	const idJson *isGood =
+		end->answer.IsObject() ? end->answer.Find( "ok" ) : nullptr;
+	const bool good = isGood && isGood->IsBool() && isGood->GetBool();
+
+	problems.TakeAnswer( end->answer, *level );
+	overlay->SetLeak( problems.Leak() );
+	if ( good ) {
+		Say( end->job.name + " is done" );
+		if ( std::exchange( runsAfter, false ) ) {
+			RunGame();
+		}
+		return true;
+	}
+
+	runsAfter = false;
+	const idJson *error =
+		end->answer.IsObject() ? end->answer.Find( "error" ) : nullptr;
+	Fail( { .code = EDIT_GAME_FAILED,
+		.message = error ? error->Find( "message" )->GetUTF8()
+						 : end->job.name + " ended without an answer" } );
+	return true;
+}
+
+void idEditor::DescribeJob( idKit &ui ) {
+	if ( !jobs.IsRunning() ) {
+		return;
+	}
+	KitLabel( ui, ui.Keep( jobs.Progress() ),
+		{ .key = "Progress", .tone = kitTone_t::MUTED } );
+	if ( KitButton( ui, "Stop" ) ) {
+		soon.emplace_back( [this] {
+			const std::string name = jobs.Job().name;
+			jobs.Stop();
+			runsAfter = false;
+			Say( name + " was stopped" );
+		} );
+	}
+}
+
+void idEditor::DescribeProblems( idKit &ui ) {
+	bool                   wantsCheck = false;
+	const editorProblem_t *chosen = problems.Describe( ui, *level, wantsCheck );
+	if ( wantsCheck ) {
+		soon.emplace_back( [this] { CheckLevel(); } );
+	}
+	if ( chosen && chosen->item.id != -1 ) {
+		Select( { chosen->item } );
+		soon.emplace_back( [this] { LookAtSelection(); } );
+	}
 }

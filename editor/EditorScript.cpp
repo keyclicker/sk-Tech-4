@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <chrono>
 #include <iostream>
+#include <thread>
 
 #include "../toolkit/KitRobot.h"
 #include "EditorScript.h"
@@ -48,6 +49,8 @@ public:
 	void Update();
 	// and draw it
 	void Draw();
+	// what sk4 does for the editor takes real time
+	void FinishJob();
 	// until the GPU has done it, too
 	void Finish() { EditorDrawing_Finish( device ); }
 
@@ -108,6 +111,14 @@ void idScriptEditor::Wait( double seconds ) {
 	while ( platform.time < end ) {
 		platform.time = std::min( platform.time + FRAME, end );
 		Update();
+	}
+}
+
+void idScriptEditor::FinishJob() {
+	Update();
+	while ( editor.HasJob() ) {
+		std::this_thread::sleep_for( std::chrono::milliseconds( 20 ) );
+		Wait( 0.2 );
 	}
 }
 
@@ -212,6 +223,8 @@ idKitRobot::result_t idScriptEditor::Do( const std::string &line ) {
 		double seconds = 0.0;
 		good = !!( words >> seconds );
 		Wait( seconds );
+	} else if ( command == "finish" ) {
+		FinishJob();
 	} else if ( command == "theme" ) {
 		std::string name;
 		words >> name;
