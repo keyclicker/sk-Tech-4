@@ -809,8 +809,12 @@ framework, for a dozen addresses.
 By the names that the browser sends, `Host`, `Origin` and `Sec-Fetch-Site`, for
 every request. A token is needed from the outside: on the machine itself it would
 only protect from other users of it.
+Whoever gets in all the same can change maps and nothing else: the server has a
+list of what may be written. The engine takes the game's library, configuration
+and scripts from the content of the project, so to write those is to run a program.
 Passed over: a password, which people choose and use again; CORS, which keeps a
-stranger from the answer, but not from the request.
+stranger from the answer, but not from the request; a list of what may not be
+written, which has to know all that an engine ever loads.
 
 ## 133. A save names the version that it was made from
 

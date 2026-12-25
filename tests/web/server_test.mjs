@@ -4,8 +4,9 @@
 //   node --test tests/web/server_test.mjs
 
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
 import {
-	cp, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile,
+	cp, mkdir, mkdtemp, readFile, readdir, readlink, rm, symlink, writeFile,
 } from "node:fs/promises";
 import { request as send } from "node:http";
 import { tmpdir } from "node:os";
@@ -14,6 +15,7 @@ import { after, before, test } from "node:test";
 
 import { Access } from "../../web/server/access.mjs";
 import { EditorServer } from "../../web/server/server.mjs";
+import { Session } from "../../web/server/session.mjs";
 
 const TESTS = join( import.meta.dirname, ".." );
 const SECRET = "nobody may read this";
@@ -340,7 +342,7 @@ test( "a file is saved, and is another version then", async () => {
 
 test( "what somebody else has written stays", async () => {
 	await take( ME );
-	const path = "studio/shared.txt";
+	const path = "studio/maps/shared.map";
 	const { version } = JSON.parse( ( await put( path, "", "mine" ) ).text );
 	await writeFile( inProject( path ), "yours" );
 
@@ -363,7 +365,7 @@ test( "what somebody else has written stays", async () => {
 
 test( "two saves at once can't both win", async () => {
 	await take( ME );
-	const path = "studio/race.txt";
+	const path = "studio/maps/race.map";
 	const { version } = JSON.parse( ( await put( path, "", "0" ) ).text );
 	const answers = await Promise.all( [ "1", "2", "3", "4" ].map( ( text ) =>
 		put( path, version, text ) ) );
@@ -371,55 +373,136 @@ test( "two saves at once can't both win", async () => {
 		[ 200, 409, 409, 409 ] );
 } );
 
-test( "nothing outside of the content is written", async () => {
+// Neither a PUT nor a DELETE. The answer is 403, or 404 for what isn't even
+// a path of the project
+async function refuses( path ) {
+	for ( const method of [ "PUT", "DELETE" ] ) {
+		const body = method === "PUT" ? "evil" : undefined;
+		const { status } = await change( method, path, "", { body } );
+		assert.ok( [ 403, 404 ].includes( status ),
+			`${ method } ${ path }: ${ status }` );
+	}
+}
+
+test( "nothing outside of the project is written", async () => {
 	await take( ME );
 	const outside = join( folder, "outside" );
 	await mkdir( outside );
-	await symlink( outside, inProject( "studio/way-out" ) );
-	await symlink( join( outside, "new.txt" ), inProject( "studio/dangling" ) );
-	const before = await contentOf( "project.json" );
+	await writeFile( join( outside, "old.map" ), SECRET );
+	for ( const [ target, link ] of [
+		[ outside, "way-out" ], [ join( outside, "old.map" ), "old.map" ],
+		[ join( outside, "new" ), "no-folder" ],
+		[ join( outside, "new.map" ), "dangling.map" ],
+	] ) {
+		await symlink( target, inProject( `studio/maps/${ link }` ) );
+	}
 
 	for ( const path of [
-		"project.json", "secret.txt", "new.txt", "studio", "studio/",
-		"../secret.txt", "%2e%2e/secret.txt", "studio/../new.txt",
-		"studio/%2e%2e/new.txt", "studio/..%2f..%2fsecret.txt",
-		"studio/%2e%2e%2f%2e%2e%2fsecret.txt",
-		"studio/a%2f%2fb.txt", "studio\\..\\new.txt", "studio/..%5cnew.txt",
-		"studio/c:new.txt", "studio/new.txt%00.map", "studio/new%0a.txt",
-		"studio/.hidden", "studio/.git/config", ".sk4/project.json",
-		".sk4/unsaved/../new.txt", ".sk4/unsaved/%2e%2e/new.txt",
-		`${ folder }/new.txt`, `/${ folder }/new.txt`,
-		"studio/way-out/new.txt", "studio/link.txt", "studio/above/new.txt",
+		"../a.map", "%2e%2e/a.map", "studio/maps/../../../a.map",
+		"studio/maps/%2e%2e/%2e%2e/%2e%2e/a.map",
+		"studio/maps/..%2f..%2f..%2fa.map",
+		"studio/maps/%2e%2e%2f%2e%2e%2f%2e%2e%2fa.map",
+		"studio/maps/a%2f%2fb.map", "studio/maps\\..\\a.map",
+		"studio/maps/..%5ca.map", "studio/maps/c:a.map",
+		"studio/maps/a.so%00.map", "studio/maps/a%0a.map",
+		".sk4/unsaved/maps/../../../../a.map",
+		`${ folder }/a.map`, `/${ folder }/a.map`,
+		"studio/maps/way-out/a.map", "studio/maps/way-out/new/a.map",
+		"studio/maps/old.map",
 	] ) {
-		for ( const method of [ "PUT", "DELETE" ] ) {
-			const { status } = await change( method, path, "", { body: "evil" } );
-			assert.ok( status >= 400 && status < 500, `${ method } ${ path }` );
-		}
+		await refuses( path );
 	}
+	// a link to a folder that isn't there doesn't make one
+	const { status } = await put( "studio/maps/no-folder/a.map", "", "evil" );
+	assert.equal( status, 403 );
 	// it points to nothing yet: the link is replaced, and not followed
-	await put( "studio/dangling", "", "mine" );
+	await put( "studio/maps/dangling.map", "", "mine" );
 
-	assert.deepEqual( await readdir( outside ), [] );
-	assert.equal( await contentOf( "project.json" ), before );
-	assert.equal( await contentOf( "secret.txt" ), SECRET );
-	assert.equal( await readFile( join( folder, "secret.txt" ), "utf8" ), SECRET );
-	assert.ok( !( await readdir( project ) ).includes( "new.txt" ) );
-	assert.ok( !( await readdir( folder ) ).includes( "new.txt" ) );
+	assert.deepEqual( await readdir( outside ), [ "old.map" ] );
+	assert.equal( await readFile( join( outside, "old.map" ), "utf8" ), SECRET );
+	assert.ok( !( await readdir( folder ) ).includes( "a.map" ) );
 
-	const data = await ask( "/files/data/base/new.txt?base=&session=" + ME,
+	const data = await ask( "/files/data/base/maps/a.map?base=&session=" + ME,
 		{ method: "PUT", body: "evil" } );
 	assert.equal( data.status, 404 );
 } );
 
+test( "nothing but maps is written", async () => {
+	await take( ME );
+	const programs = [ "studio.so", "autoexec.cfg", "maps/script.script" ];
+	for ( const name of programs ) {
+		await writeFile( inProject( `studio/${ name }` ), SECRET );
+	}
+	const before = await contentOf( "project.json" );
+	const all = async ( folder = project ) => ( await Promise.all(
+		( await readdir( folder, { withFileTypes: true } ) ).map( ( entry ) => {
+			const path = join( folder, entry.name );
+			return entry.isDirectory() ? all( path ) : path;
+		} ) ) ).flat().concat( folder ).sort();
+
+	for ( const [ target, link ] of [
+		[ "../studio.so", "library.map" ], [ "../autoexec.cfg", "config.map" ],
+		[ "script.script", "script.map" ], [ "..", "up" ],
+		[ "../../project.json", "project.map" ],
+	] ) {
+		await symlink( target, inProject( `studio/maps/${ link }` ) );
+	}
+	const there = await all();
+
+	for ( const path of [
+		// the engine loads and runs these
+		"studio/studio.so", "studio/studio.dll", "studio/studio.dylib",
+		"studio/STUDIO.SO", "studio/gamex86.so", "studio/autoexec.cfg",
+		"studio/default.cfg", "studio/script/a.script", "studio/def/a.def",
+		"studio/pak000.pk4",
+
+		// not by another folder, end or case either
+		"studio/maps/studio.so", "studio/maps/a.map.so", "studio/maps/a.cfg",
+		"studio/maps/a.MAP", "studio/MAPS/a.map", "STUDIO/maps/a.map",
+		"studio/a.map", "studio/maps", "studio/maps/", "studio/maps/.map",
+		"studio/maps/.git/a.map", "maps/a.map", "a.map",
+		"project.json", "secret.txt", ".sk4/project.json", ".sk4/maps/a.map",
+		".sk4/unsaved/studio.so", ".sk4/unsaved/maps/a.so",
+		".sk4/unsaved/INDEX.JSON", ".sk4/unsaved/maps/index.json",
+
+		// a link has the name of a map, and is something else
+		"studio/maps/library.map", "studio/maps/config.map",
+		"studio/maps/script.map", "studio/maps/project.map",
+		"studio/maps/up/a.map", "studio/maps/up/new/a.map",
+	] ) {
+		await refuses( path );
+	}
+
+	assert.deepEqual( await all(), there, "not even a folder is new" );
+	assert.equal( await contentOf( "project.json" ), before );
+	for ( const name of programs ) {
+		assert.equal( await contentOf( `studio/${ name }` ), SECRET );
+	}
+} );
+
+test( "a map behind a link is written, and the link stays", async () => {
+	await take( ME );
+	await writeFile( inProject( "studio/maps/real.map" ), "old" );
+	await symlink( "real.map", inProject( "studio/maps/alias.map" ) );
+
+	const path = "studio/maps/alias.map";
+	const { version } = fileOf( await list(), "project", path );
+	assert.equal( ( await put( path, version, "new" ) ).status, 200 );
+	assert.equal( await contentOf( "studio/maps/real.map" ), "new" );
+	assert.equal( await readlink( inProject( path ) ), "real.map" );
+} );
+
 test( "a copy of what isn't saved needs no version", async () => {
 	await take( ME );
-	const path = ".sk4/unsaved/index.json";
-	assert.equal( ( await put( path, "", "1" ) ).status, 200 );
-	assert.equal( ( await put( path, "", "2" ) ).status, 200 );
-	assert.equal( await contentOf( path ), "2" );
-	assert.ok( fileOf( await list(), "project", path ) );
-	assert.equal( ( await change( "DELETE", path, "" ) ).status, 200 );
-	assert.equal( ( await change( "DELETE", path, "" ) ).status, 200 );
+	for ( const name of [ "maps/game/a.map", "index.json" ] ) {
+		const path = `.sk4/unsaved/${ name }`;
+		assert.equal( ( await put( path, "", "1" ) ).status, 200 );
+		assert.equal( ( await put( path, "", "2" ) ).status, 200 );
+		assert.equal( await contentOf( path ), "2" );
+		assert.ok( fileOf( await list(), "project", path ) );
+		assert.equal( ( await change( "DELETE", path, "" ) ).status, 200 );
+		assert.equal( ( await change( "DELETE", path, "" ) ).status, 200 );
+	}
 } );
 
 test( "another page can't write", async () => {
@@ -428,16 +511,16 @@ test( "another page can't write", async () => {
 		{ Origin: "http://evil.example" }, { Origin: "null" },
 		{ "Sec-Fetch-Site": "cross-site" }, { Host: "evil.example" },
 	] ) {
-		const { status } = await put( "studio/evil.txt", "", "", { headers } );
+		const { status } = await put( "studio/maps/evil.map", "", "", { headers } );
 		assert.equal( status, 403, JSON.stringify( headers ) );
 	}
 	const { port } = server.access;
 	const answer = await new Promise( ( done, fail ) => send( {
 		host: "127.0.0.1", port, method: "PUT",
-		path: `/files/project/studio/evil.txt?base=&session=${ ME }`,
+		path: `/files/project/studio/maps/evil.map?base=&session=${ ME }`,
 	}, ( response ) => done( response.resume() ) ).on( "error", fail ).end() );
 	assert.equal( answer.statusCode, 403, "without an origin" );
-	assert.ok( !( await readdir( inProject( "studio" ) ) ).includes( "evil.txt" ) );
+	assert.ok( !( await readdir( inProject( "studio/maps" ) ) ).includes( "evil.map" ) );
 } );
 
 /*
@@ -477,11 +560,11 @@ test( "a second one has to insist", async () => {
 	assert.equal( refused.status, 423 );
 	assert.ok( JSON.parse( refused.text ).since <= Date.now() );
 	assert.equal(
-		( await put( "studio/x.txt", "", "", { session: OTHER } ) ).status, 410 );
+		( await put( "studio/maps/x.map", "", "", { session: OTHER } ) ).status, 410 );
 
 	assert.equal( ( await take( OTHER, { insists: true } ) ).status, 200 );
 	await page.hear( "taken" );
-	assert.equal( ( await put( "studio/x.txt", "", "" ) ).status, 410 );
+	assert.equal( ( await put( "studio/maps/x.map", "", "" ) ).status, 410 );
 	assert.equal( ( await ask( `/api/events?session=${ ME }` ) ).status, 410 );
 	assert.equal( ( await take( "x" ) ).status, 400 );
 } );
@@ -496,16 +579,57 @@ test( "a project is free when its page is gone", async () => {
 	assert.equal( ( await take( ME ) ).status, 200 );
 } );
 
+// the other end may be gone without a word, then `close` comes late
+test( "nothing is written to a stream that has ended", ( t ) => {
+	t.mock.timers.enable( { apis: [ "setInterval" ] } );
+
+	class Stream extends EventEmitter {
+		written = 0;
+		writeHead() {}
+		write() {
+			assert.ok( !this.isEnded, "write after end" );
+			this.written++;
+		}
+		end() {
+			this.isEnded = true;
+		}
+	}
+	const session = new Session;
+	const [ first, second, third ] = [ new Stream, new Stream, new Stream ];
+
+	session.take( ME );
+	session.listen( first, {} );
+	t.mock.timers.tick( 60_000 );
+	assert.ok( first.written > 1, "it pings" );
+
+	session.listen( second, {} );
+	t.mock.timers.tick( 60_000 );
+	session.take( OTHER, true );
+	t.mock.timers.tick( 60_000 );
+	assert.ok( first.isEnded && second.isEnded );
+
+	// the late one doesn't end the stream of today
+	session.listen( third, {} );
+	first.emit( "close" );
+	second.emit( "close" );
+	assert.ok( session.isWatched );
+	third.emit( "close" );
+	assert.ok( !session.isWatched );
+	t.mock.timers.tick( 60_000 );
+} );
+
 test( "a page hears what others do to the files", async () => {
 	await take( ME, { insists: true } );
 	const page = await listen( ME );
 	const path = "studio/theirs.txt";
 
 	// its own files are no news
-	await put( "studio/ours.txt", "", "ours" );
+	await put( "studio/maps/ours.map", "", "ours" );
 	await writeFile( inProject( path ), "theirs" );
 	const { changed } = await page.hear( "files" );
-	assert.deepEqual( changed.map( ( file ) => file.path ), [ path ] );
+	const paths = changed.map( ( file ) => file.path );
+	assert.ok( paths.includes( path ) );
+	assert.ok( !paths.includes( "studio/maps/ours.map" ) );
 
 	await rm( inProject( path ) );
 	assert.deepEqual( ( await page.hear( "files" ) ).removed, [ path ] );

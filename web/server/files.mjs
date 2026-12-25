@@ -8,7 +8,7 @@ import { createHash, randomUUID } from "node:crypto";
 import {
 	mkdir, open, readdir, realpath, rename, rm, stat, writeFile,
 } from "node:fs/promises";
-import { basename, dirname, join, sep } from "node:path";
+import { basename, dirname, join, relative, sep } from "node:path";
 
 // Another one after every write, whatever the clock says
 function versionOf( { dev, ino, size, mtimeNs, ctimeNs } ) {
@@ -163,30 +163,31 @@ export class SharedFolder {
 	 * Writing
 	 */
 
-	// Where a file is to be written, with the folder for it. A link stays a
-	// link, what it points to is written, if that is inside. Null if it isn't
+	// What a file really is, after all links, may be written as well
+	#mayWrite( file ) {
+		return this.has( file ) && this.isWritable(
+			relative( this.root, file ).split( sep ).join( "/" ) );
+	}
+
+	// Which file is to be written. A link stays a link, what it points to is
+	// written. Null if that isn't allowed
 	async #place( path ) {
 		if ( !SharedFolder.isPlain( path ) || !this.isWritable( path ) ) {
 			return null;
 		}
 
-		const parts = path.split( "/" );
-		let folder = this.root;
-		for ( const part of parts.slice( 0, -1 ) ) {
-			await mkdir( join( folder, part ) ).catch( ( error ) => {
-				if ( error.code !== "EEXIST" ) {
-					throw error;
-				}
-			} );
-			folder = await realpath( join( folder, part ) );
-			if ( !this.has( folder ) ) {
-				return null;
-			}
+		let file = this.root;
+		for ( const part of path.split( "/" ) ) {
+			const next = join( file, part );
+			file = await realpath( next ).catch( () => next );
 		}
+		return this.#mayWrite( file ) ? file : null;
+	}
 
-		const name = join( folder, parts.at( -1 ) );
-		const file = await realpath( name ).catch( () => name );
-		return this.has( file ) ? file : null;
+	// False if there is something else in the way, like a link to nowhere
+	static async #makeFolder( folder ) {
+		await mkdir( folder, { recursive: true } ).catch( () => {} );
+		return await realpath( folder ).catch( () => null ) === folder;
 	}
 
 	// `base` is the version that the writer has seen, "" if there was no file
@@ -204,7 +205,7 @@ export class SharedFolder {
 	write( path, base, bytes ) {
 		return this.#inTurn( async () => {
 			const file = await this.#place( path );
-			if ( !file ) {
+			if ( !file || !await SharedFolder.#makeFolder( dirname( file ) ) ) {
 				return null;
 			}
 			const old = await this.#check( file, path, base );
@@ -229,16 +230,6 @@ export class SharedFolder {
 
 	remove( path, base ) {
 		return this.#inTurn( async () => {
-			if ( !this.isWritable( path ) ) {
-				return false;
-			}
-			if ( !this.files.has( path ) ) {
-				if ( base === null ) {
-					return true;
-				}
-				throw new ChangedError( null );
-			}
-
 			const file = await this.#place( path );
 			if ( !file ) {
 				return false;
@@ -278,6 +269,15 @@ export const UNSAVED = ".sk4/unsaved/";
 
 export const isUnsaved = ( path ) =>
 	path.startsWith( UNSAVED ) && !isHidden( path.slice( UNSAVED.length ) );
+
+// What a page may write, which is what the editor saves: maps, and copies of
+// them. The engine loads a library and runs scripts from the same folders, so
+// anything else could be a program
+export const isSaved = ( content ) => ( path ) => !isHidden(
+	path.startsWith( UNSAVED ) ? path.slice( UNSAVED.length ) : path )
+	&& ( path === `${ UNSAVED }index.json` || path.endsWith( ".map" )
+		&& [ `${ content }/`, UNSAVED ].some( ( folder ) =>
+			path.startsWith( `${ folder }maps/` ) ) );
 
 // `content` is the folder of the project that the engine reads
 export const isContent = ( content ) => ( path ) =>

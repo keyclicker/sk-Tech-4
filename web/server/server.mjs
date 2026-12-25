@@ -20,7 +20,8 @@ import { gzip } from "node:zlib";
 
 import { Access } from "./access.mjs";
 import {
-	ChangedError, SharedFolder, UNSAVED, isContent, isGameData, isUnsaved,
+	ChangedError, SharedFolder, UNSAVED, isContent, isGameData, isSaved,
+	isUnsaved,
 } from "./files.mjs";
 import { Session } from "./session.mjs";
 
@@ -110,9 +111,9 @@ export class EditorServer {
 			project: await SharedFolder.open( project.path,
 				( path ) => path === "project.json" || isOfContent( path )
 					|| UNSAVED.startsWith( path ) || isUnsaved( path ),
-				( path ) => isOfContent( path ) || isUnsaved( path ) ),
+				isSaved( project.content ) ),
 		};
-		server.writable = [ `${ project.content }/`, UNSAVED ];
+		server.writable = [ `${ project.content }/maps/`, UNSAVED ];
 		server.page = await SharedFolder.open( page );
 
 		await new Promise( ( done, fail ) => {

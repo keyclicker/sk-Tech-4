@@ -20,10 +20,10 @@ export class Session {
 				return holder.since;
 			}
 			this.tell( "taken", {} );
-			holder.stream?.end();
+			Session.#hangUp( holder );
 		}
 		if ( holder?.id !== id ) {
-			this.#holder = { id, since: Date.now(), stream: null };
+			this.#holder = { id, since: Date.now(), stream: null, ping: null };
 		}
 		return null;
 	}
@@ -39,7 +39,7 @@ export class Session {
 	// Server-sent events, until one side ends it
 	listen( response, headers ) {
 		const holder = this.#holder;
-		holder.stream?.end();
+		Session.#hangUp( holder );
 		holder.stream = response;
 		holder.wasHere = true;
 
@@ -47,13 +47,21 @@ export class Session {
 			"Content-Type": "text/event-stream", "Cache-Control": "no-store" } );
 		response.write( ": welcome\n\n" );
 
-		const ping = setInterval( () => response.write( ": ping\n\n" ), PING );
+		holder.ping =
+			setInterval( () => response.write( ": ping\n\n" ), PING );
 		response.on( "close", () => {
-			clearInterval( ping );
 			if ( holder.stream === response ) {
-				holder.stream = null;
+				Session.#hangUp( holder );
 			}
 		} );
+	}
+
+	// Nothing may be written after the end, and it can take long until the
+	// stream is closed
+	static #hangUp( holder ) {
+		clearInterval( holder.ping );
+		holder.stream?.end();
+		holder.stream = null;
 	}
 
 	tell( event, data ) {

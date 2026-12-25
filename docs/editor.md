@@ -331,9 +331,11 @@ The server reads and writes files, and later starts programs, so (decision 132):
 - It serves a file only if it has found it in the folders `base`, `d3xp` and `demo`
   of the game or in the content of the project. Nothing that begins with a dot, no
   key of the game, and no link that leads out: the server names those at the start.
-- It writes only into the content of the project and `.sk4/unsaved`. The path has to
-  be made of plain names, and the folder that it really is, after all links, has to
-  be inside of the project.
+- It writes only what the editor saves: `maps/**/*.map` of the content, and the
+  copies of them in `.sk4/unsaved` with their `index.json`. The engine loads a
+  library and runs `autoexec.cfg` from the same content, so a page that could write
+  any file could start any program. What a path really is, after all links, has to
+  be such a file as well.
 - There is no encryption of its own. Browsers have WebGPU only for `https://` and
   for the machine itself, so from elsewhere it is a tunnel, `ssh -L
   8090:localhost:8090 <host>`, or a proxy with a certificate.
