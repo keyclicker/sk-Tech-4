@@ -221,7 +221,10 @@ void idEditor::Quit() {
 			  } },
 			{ "Don't save",
 				[this] {
-					(void)recovery->Discard();
+					// what stays is offered at the next start
+					if ( const auto gone = recovery->Discard(); !gone ) {
+						Fail( gone.error() );
+					}
 					quit = true;
 				} },
 			{ "Cancel", [] {} } } );
