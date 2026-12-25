@@ -534,6 +534,40 @@ TEST( list, onlyWhatCanBeSeen ) {
 	CHECK_EQ( chosen, 5 );
 }
 
+TEST( list, grid ) {
+	kitListEvent_t last;
+	int            numDescribed = 0;
+	uiTest_t       test( [&]( idKit &ui ) {
+        numDescribed = 0;
+        const kitListEvent_t event = KitGrid( ui, "Tiles", 1000,
+				  { 100.0f, 60.0f }, [&]( int tile, idKitItem &item ) {
+                item->label = ui.Keep( "tile " + std::to_string( tile ) );
+                numDescribed++;
+            } );
+        last = event.type != kitListEvent_t::NONE ? event : last;
+    } );
+
+	// 390 wide, so three in a line, and a line more at each end
+	CHECK_EQ( numDescribed, 21 );
+	CHECK_EQ( test.Node( "Tiles" ).content.y, 334 * 60 );
+	CHECK_RECT( test.Node( "tile 4" ), 130, 60, 130, 60 );
+
+	test.Do( "click tile 4" );
+	CHECK_EQ( last.type, kitListEvent_t::CHOOSE );
+	CHECK_EQ( last.row, 4 );
+	test.Do( "key down" );
+	CHECK_EQ( last.row, 7 );
+	test.Do( "key left" );
+	CHECK_EQ( last.row, 6 );
+
+	// the last one is alone in its line, and as wide as the others
+	test.Do( "key end" );
+	CHECK_RECT( test.Node( "tile 999" ), 0, 240, 130, 60 );
+	test.Do( "key enter" );
+	CHECK_EQ( last.type, kitListEvent_t::OPEN );
+	CHECK_EQ( last.row, 999 );
+}
+
 TEST( list, becomesShorter ) {
 	int      num = 100;
 	uiTest_t test( [&]( idKit &ui ) {

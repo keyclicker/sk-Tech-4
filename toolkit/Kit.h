@@ -102,6 +102,7 @@ struct kitMemory_t {
 	kitVec_t scroll;
 	kitVec_t content;         // pixels, of what is scrolled
 	float    room = 0.0f;     // pixels that there were for it
+	float    width = 0.0f;    // the same across
 	double   start = 0.0;     // of a value, when its drag began
 	int      current = -1;    // row that the keyboard is at
 	bool     changed = false; // by a drag that has not ended
@@ -248,6 +249,8 @@ public:
 	void SetFocus( kitId_t id );
 	bool HasFocusMoved() const { return focusMoved; } // by a key, just now
 	bool IsUnderMouse( kitId_t id ) const { return under == id; }
+	// a button of the mouse went down on it and is not up yet
+	bool IsHeld( kitId_t id ) const { return id != KIT_NO_ID && held == id; }
 	kitVec_t Mouse() const { return mouse; }
 
 	// It moved, rather than something else that came to be below it

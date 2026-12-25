@@ -118,6 +118,12 @@ void idEditor::DescribeKeys( idKit &ui ) {
 		if ( ui.Shortcut( 'F' ) ) {
 			LookAtSelection();
 		}
+		if ( ui.Shortcut( 'B' ) ) {
+			ToggleAssets();
+		}
+		if ( ui.Shortcut( 'B', KIT_SHIFT ) ) {
+			ShowInAssets();
+		}
 		if ( ui.Shortcut( KIT_KEY_ESCAPE ) ) {
 			Select( {} );
 		}
@@ -161,6 +167,8 @@ void idEditor::DescribeKeyList( idKit &ui ) {
 		{ "    by a number", "Digits" },
 		{ "    done, or take it back", "Enter, Esc" },
 		{ "Tool: move, rotate, size, brush", "1 2 3 4" },
+		{ "Asset browser", "B" },
+		{ "What the selection is made of, in it", "Shift+B" },
 		{ "Off the grid while dragging", "Ctrl" },
 		{ "Smaller or larger grid, hide it", "[ ] 0" },
 		{ "Move by a step of the grid", "Arrows, Page up, Page down" },

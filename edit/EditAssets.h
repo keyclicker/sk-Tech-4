@@ -44,6 +44,13 @@ struct editAsset_t {
 editAsset_t EditAsset_Make( std::string_view type, std::string_view name );
 // What the key `model` of an entity names: a decl, a particle or a file
 editAsset_t EditAsset_OfModel( std::string_view name );
+// One of those that EditAssets_Find has found
+editAsset_t EditAsset_OfKind( std::string_view kind, std::string_view name );
+
+// The names of a kind that a pattern fits to. A kind is a type of decls, and
+// models are the files that the renderer can load as well
+std::vector<std::string> EditAssets_Find( const idEditDecls &decls,
+	std::string_view kind, std::string_view pattern = "*" );
 
 struct editReference_t {
 	editAsset_t asset;

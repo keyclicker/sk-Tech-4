@@ -10,10 +10,12 @@
 /*
 ==============================================================================
 
-    Lists and trees
+    Lists, trees and grids
 
     Only the rows that can be seen are described, so a list costs the same
     with ten rows and with a hundred thousand. All rows have one height.
+
+    A grid is a list of tiles, as many beside each other as there is room for.
 
     The program knows what is selected, and hears what the user has done:
 
@@ -50,6 +52,12 @@ using kitDescribeRow_t = std::function<void( int row, idKitItem &item )>;
 // Reveal is a row to scroll to now, for a program that has chosen it by itself
 kitListEvent_t KitList( idKit &ui, std::string_view label, int numRows,
 	const kitDescribeRow_t &describe, kitLayout_t layout = {},
+	int reveal = -1 );
+
+// Rows of a grid are its tiles, which are columns. The size is in units, they
+// are wider if there is room left
+kitListEvent_t KitGrid( idKit &ui, std::string_view label, int numTiles,
+	kitVec_t size, const kitDescribeRow_t &describe, kitLayout_t layout = {},
 	int reveal = -1 );
 
 // Which rows a tree has, by what is open. The items are given in the order of

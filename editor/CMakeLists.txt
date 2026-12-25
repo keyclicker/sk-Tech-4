@@ -21,12 +21,15 @@ add_subdirectory( webgpu )
 
 add_executable( sktech4-editor
 	Editor.cpp
+	EditorAssetUse.cpp
+	EditorAssets.cpp
 	EditorCommands.cpp
 	EditorInspector.cpp
 	EditorJobs.cpp
 	EditorKeys.cpp
 	EditorLevel.cpp
 	EditorOutliner.cpp
+	EditorPictures.cpp
 	EditorProblems.cpp
 	EditorScene.cpp
 	EditorScript.cpp
@@ -54,6 +57,7 @@ target_link_libraries( sktech4-editor PRIVATE
 	editor-webgpu
 	host-webgpu
 	miniz
+	preview-webgpu
 	SDL3::SDL3
 	stb
 	${CMAKE_DL_LIBS}

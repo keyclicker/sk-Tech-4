@@ -103,50 +103,6 @@ static idJson FactsToJson(
 }
 
 /*
-================
-MakeNote
-
-The same for a person, in a line that fits below a small picture
-================
-*/
-static std::string MakeNote(
-	const previewAsset_t &asset, const previewFacts_t &facts ) {
-	const auto number = []( float value ) {
-		return std::to_string( idMath::Ftoi( value + 0.5f ) );
-	};
-
-	if ( facts.isBroken ) {
-		return "broken";
-	}
-	if ( facts.lacksImages ) {
-		return "lacks images";
-	}
-	if ( asset.type == previewType_t::MATERIAL ) {
-		if ( facts.look == "light" || facts.look == "fog" ) {
-			return facts.look;
-		}
-		std::string note =
-			number( asset.size.x ) + " x " + number( asset.size.y );
-		for ( const std::string &word : { facts.surface, facts.look } ) {
-			if ( word != "none" && word != "opaque" ) {
-				note += " " + word;
-			}
-		}
-		return note;
-	}
-
-	const idVec3 size = facts.bounds[1] - facts.bounds[0];
-	std::string  note =
-		number( size.x ) + " x " + number( size.y ) + " x " + number( size.z );
-	if ( facts.isMarker ) {
-		note += " no model";
-	} else if ( asset.type != previewType_t::PARTICLE ) {
-		note += ", " + std::to_string( facts.numTriangles ) + " tris";
-	}
-	return note;
-}
-
-/*
 ==============================================================================
 
     The program
@@ -197,7 +153,7 @@ editResult_t<idJson> idPreviewProgram::Draw( const idJson &request ) {
 
 		sheet.tiles.push_back( { std::move( picture ),
 			json.Find( "label" ) ? json.Find( "label" )->GetUTF8() : "",
-			MakeNote( asset, facts ) } );
+			Preview_Note( asset, facts ) } );
 		results.Append( FactsToJson( asset, facts ) );
 	}
 

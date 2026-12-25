@@ -311,6 +311,118 @@ class EditorTest(EditorCase):
         self.assertGreater(light["lit"], light["wire"])
 
 
+class AssetsTest(EditorCase):
+    """The asset browser."""
+
+    def test_find(self):
+        """By kind, folder and name, in a view that comes back."""
+        self.use("""
+            size 1600 1000
+            key B
+            finish
+            expect no Front
+            expect no Top
+            expect Assets > textures/studio/panel
+            expect no Assets > test_smoke
+            click Folders > models
+            expect no Assets > textures/studio/panel
+            expect Assets > models/test/figure
+
+            click Folders > All
+            click Assets > Search
+            type studio
+            expect label:3
+            type nothing like it
+            expect label:0
+
+            click Kind > Particles
+            click Assets > Search
+            key ctrl+A
+            key delete
+            finish
+            expect label:1
+            expect Assets > test_smoke
+            click Kind > Models
+            finish
+            click Assets > Assets > figure
+            expect label:12 x 20 x 74, 48 tris
+
+            hover Camera > Camera
+            key B
+            expect Front
+            expect Top
+            expect no Folders
+            """)
+
+    def test_long_folder(self):
+        """Folders change while the window shows them. For ASan."""
+        name = "textures/a_folder_with_a_long_name/panel"
+        (self.project / "studio/materials/long.mtr").write_text(
+            f"{name} {{ diffusemap textures/studio/panel.jpg }}\n")
+        self.use(f"""
+            size 1600 1000
+            key B
+            click Folders > textures
+            key right
+            finish
+            click Folders > a_folder_with_a_long_name
+            expect Assets > {name}
+            """)
+
+    def test_unusable(self):
+        """What no level can have is only there when somebody asks."""
+        self.use("""
+            size 1600 1000
+            key B
+            click Kind > Entities
+            click Assets > Search
+            type ammo_
+            finish
+            expect label:0
+            click Unusable
+            expect Assets > ammo_types
+            """)
+
+    def test_show(self):
+        """What a selected thing is made of."""
+        self.use("""
+            size 1600 1000
+            areas x0.7(0,5)
+            click Camera > Camera @ 0.5 0.95
+            areas x0.5(4,8)
+            key shift+B
+            finish
+            expect label:textures/studio/panel
+            click Outliner > Entities > studio_door
+            click Outliner > Entities > door
+            click Edit
+            click Show in assets
+            finish
+            expect label:studio_door
+            expect Assets > studio_door_slow
+            """)
+
+    def test_paint(self):
+        """The one that is chosen is for the next brush, too."""
+        text = (self.project / "studio/maps/studio.map").read_text()
+        before = text.count("textures/studio/door")
+        self.use("""
+            size 1600 1000
+            areas x0.5(0,x0.6(8,5))
+            finish
+            click Assets > textures/studio/door
+            expect Material = textures/studio/door
+            click Camera > Camera @ 0.5 0.95
+            expect Inspector > a brush of the world
+            click Assets > Paint
+            key ctrl+Z
+            double click Assets > textures/studio/door
+            key ctrl+S
+            """)
+        text = (self.project / "studio/maps/studio.map").read_text()
+        self.assertEqual(text.count("textures/studio/door"), before + 6)
+
+
 class SafetyTest(EditorCase):
     """What isn't saved is not lost, and what others have saved neither."""
 
