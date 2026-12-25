@@ -52,8 +52,9 @@ class Sk4Test(unittest.TestCase):
             "XDG_CONFIG_HOME": str(self.folder / "config"),
         }
 
-    def start(self, *arguments, text="", cwd=None, data=True):
-        command = [SK4, *arguments]
+    def start(self, *arguments, text="", cwd=None, data=True,
+              sk4=SK4):
+        command = [sk4, *arguments]
         if data:
             command[1:1] = ["--data", self.data]
         return subprocess.run(

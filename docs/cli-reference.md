@@ -188,6 +188,25 @@ what can't be found there. Needs the files of the engine.
   `image`, or `file` for models, sounds, GUIs and maps
 - `name` (string, required): of the decl, or the path of the file
 
+## `asset.picture`
+
+Draw an asset into a PNG, and tell its size in units, its triangles, what kind
+of surface it is. A material is on a flat square under a lamp, with a checker
+behind if one can look through; a light is what it throws on a white floor. This
+needs a GPU, but no window. Needs the files of the engine.
+
+- `type` (`material` or `model` or `entityDef` or `particle`, required): what it
+  is. A `model` is a decl or a file
+- `name` (string, required): of the decl, or the path of a model
+- `--path` (path): the PNG to write, in `.sk4/previews` of the project if there
+  is none
+- `--size` (integer, default `512`): of the picture in pixels, it is square
+- `--skin` (string): a skin for a model
+- `--animation` (string): let a model take a pose of this animation: a name that
+  its decl has, or an .md5anim
+- `--time` (number): seconds since it began, for an animation, a particle and
+  materials that move. Without it there is something to see
+
 ## `image.info`
 
 The files of an image, their format and size. The engine takes the first that it
@@ -783,8 +802,9 @@ The version of the engine, and which game data and project are in use.
 | `no-project` | 1 | the operation needs a project, and there is none |
 | `not-supported` | 1 | this build can't do it |
 | `no-game` | 1 | the operation needs a running game, and there is none |
-| `no-gpu` | 1 | the game can't draw on this machine |
+| `no-gpu` | 1 | nothing can be drawn on this machine |
 | `game-failed` | 1 | the game reported an error, crashed or ended |
+| `preview-failed` | 1 | the program that draws assets gave up, crashed or ended |
 | `map-leaks` | 1 | the outside of the map can get in, see `details` |
 | `timeout` | 1 | it took longer than it may |
 | `check-failed` | 1 | the game is not in the state that was asked for |

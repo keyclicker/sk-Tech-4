@@ -21,6 +21,7 @@ add_library( edit STATIC
 	EditGameOutput.cpp
 	EditHelper.cpp
 	EditHistory.cpp
+	EditIngredients.cpp
 	EditLiveGame.cpp
 	EditMap.cpp
 	EditMapChanges.cpp
@@ -30,7 +31,9 @@ add_library( edit STATIC
 	EditMapParser.cpp
 	EditMapQuery.cpp
 	EditMedia.cpp
+	EditModels.cpp
 	EditOperation.cpp
+	EditPreviewer.cpp
 	EditPrimitive.cpp
 	EditProject.cpp
 	EditRecovery.cpp
@@ -40,6 +43,7 @@ add_library( edit STATIC
 	EditText.cpp
 	EditTransform.cpp
 	AssetOperations.cpp
+	AssetPictures.cpp
 	ClassOperations.cpp
 	DeclOperations.cpp
 	EngineOperations.cpp

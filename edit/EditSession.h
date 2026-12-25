@@ -14,6 +14,7 @@
 #include "EditDocuments.h"
 #include "EditLiveGame.h"
 #include "EditOperation.h"
+#include "EditPreviewer.h"
 #include "EditProject.h"
 
 /*
@@ -154,6 +155,12 @@ public:
 	editResult_t<idJson> AskGame(
 		std::string_view operation, const idJson &parms );
 
+	// Let a program with a GPU draw a picture of assets, see EditPreviewer.h.
+	// It is started when somebody asks, and ends with the session. `folder` is
+	// for what it prints
+	editResult_t<idJson> AskPreviewer( const idJson &request,
+		const editStates_t &ingredients, const std::filesystem::path &folder );
+
 	// Another session with nothing open, that writes no files: for operations
 	// that have to begin from what is on disk
 	idEditSession Separate() const;
@@ -176,7 +183,8 @@ private:
 	std::vector<editFileChange_t> unsaved;           // for Finish
 	bool                          hasFailed = false; // an operation has
 
-	std::unique_ptr<idEditLiveGame> game;
+	std::unique_ptr<idEditLiveGame>  game;
+	std::unique_ptr<idEditPreviewer> previewer;
 
 	template<class function_t>
 	editAnswer_t Answer( const function_t &function );
@@ -186,6 +194,7 @@ private:
 	editResult_t<idJson> RunChange(
 		const idEditOperation &operation, const idEditParms &parms );
 	editResult_t<void> OpenContent();
+	editResult_t<void> CheckSaved( const char *who ) const;
 	idJson TakeUnsaved();
 	idJson FilesToJson( const std::vector<editFileChange_t> &list ) const;
 };

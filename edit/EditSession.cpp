@@ -111,6 +111,24 @@ editResult_t<const idEditDecls *> idEditSession::Decls() {
 
 /*
 ================
+idEditSession::CheckSaved
+
+Another program reads files, and would not see what is only in documents
+================
+*/
+editResult_t<void> idEditSession::CheckSaved( const char *who ) const {
+	if ( documents.ChangedPaths().empty() ) {
+		return {};
+	}
+	return std::unexpected( editError_t{ .code = EDIT_NOT_SUPPORTED,
+		.message = std::string( "there are changes that no file has yet, " )
+			+ who + " would not see them",
+		.hint = "a batch without --atomic and --dry-run writes each of "
+				"them" } );
+}
+
+/*
+================
 idEditSession::StartGame
 ================
 */
@@ -121,12 +139,8 @@ editResult_t<idEditLiveGame *> idEditSession::StartGame(
 			.message = "a game runs already",
 			.hint = "`game.stop` ends it" } );
 	}
-	if ( !documents.ChangedPaths().empty() ) {
-		return std::unexpected( editError_t{ .code = EDIT_NOT_SUPPORTED,
-			.message = "there are changes that no file has yet, the game "
-					   "would not see them",
-			.hint = "a batch without --atomic and --dry-run writes each of "
-					"them" } );
+	if ( const auto saved = CheckSaved( "the game" ); !saved ) {
+		return std::unexpected( saved.error() );
 	}
 
 	const auto project = GetProject();
@@ -191,6 +205,51 @@ editResult_t<void> idEditSession::StopGame() {
 		const std::unique_ptr<idEditLiveGame> last = std::move( game );
 		return last->Stop();
 	} );
+}
+
+/*
+================
+idEditSession::AskPreviewer
+================
+*/
+editResult_t<idJson> idEditSession::AskPreviewer( const idJson &request,
+	const editStates_t &ingredients, const std::filesystem::path &folder ) {
+	if ( const auto saved = CheckSaved( "the picture" ); !saved ) {
+		return std::unexpected( saved.error() );
+	}
+
+	const editStates_t declFiles = EditPreviewer_DeclFiles( decls );
+	if ( previewer && !previewer->IsCurrent( ingredients, declFiles ) ) {
+		previewer.reset();
+	}
+	if ( !previewer ) {
+		const auto variables = GetVariables();
+		if ( !variables ) {
+			return std::unexpected( variables.error() );
+		}
+
+		auto started = idEditPreviewer::Start(
+			settings.programs, *variables, folder, declFiles );
+		if ( !started ) {
+			return std::unexpected( started.error() );
+		}
+		previewer = *std::move( started );
+	}
+
+	std::vector<std::string> said;
+	editResult_t<idJson> result = previewer->Ask( request, ingredients, said );
+	for ( const std::string &warning : said ) {
+		AddWarning( warning );
+	}
+
+	// the next one gets another try
+	const bool hasFailed = !result
+		&& ( result.error().code == EDIT_NO_GPU
+			|| result.error().code == EDIT_PREVIEW_FAILED );
+	if ( hasFailed || !previewer->IsRunning() ) {
+		previewer.reset();
+	}
+	return result;
 }
 
 idEditSession idEditSession::Separate() const {

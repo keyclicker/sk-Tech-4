@@ -187,6 +187,10 @@ static std::string_view TypeOfModel( std::string_view name ) {
 											   : ASSET_FILE;
 }
 
+editAsset_t EditAsset_OfModel( std::string_view name ) {
+	return EditAsset_Make( TypeOfModel( name ), name );
+}
+
 /*
 ==============================================================================
 

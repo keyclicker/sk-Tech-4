@@ -5,42 +5,10 @@
 #include "../renderer/ModelManager.h"
 #include "EditAssets.h"
 #include "EditLexer.h"
+#include "EditModels.h"
 #include "EditSession.h"
 #include "MapParms.h"
 #include "Operations.h"
-
-/*
-================
-MeshOf
-
-The mesh of a `model` decl, or of the one that it inherits. Empty if it has
-none
-================
-*/
-static std::string MeshOf( const idEditDecls &decls, std::string name ) {
-	constexpr int MAX_DEPTH = 32; // one can inherit from itself
-
-	for ( int i = 0; i < MAX_DEPTH; i++ ) {
-		const editDeclPlace_t *place = decls.Find( DECL_MODELDEF, name );
-		if ( !place ) {
-			break;
-		}
-
-		std::string            parent;
-		const editReferences_t uses =
-			EditAssets_InDecl( *place->source->file, *place->decl );
-		for ( const editReference_t &reference : uses.list ) {
-			if ( !idStr::Icmp( reference.key.c_str(), "mesh" ) ) {
-				return reference.asset.name;
-			}
-			if ( !idStr::Icmp( reference.key.c_str(), "inherit" ) ) {
-				parent = reference.asset.name;
-			}
-		}
-		name = std::move( parent );
-	}
-	return {};
-}
 
 static idJson Surface(
 	std::string_view material, int numVerts, int numTriangles ) {
@@ -118,7 +86,7 @@ static editResult_t<idJson> ModelInfo(
 
 	// as the game does it: a decl comes first
 	const std::string name = parms.GetString( "name" );
-	const std::string mesh = MeshOf( **decls, name );
+	const std::string mesh = EditModel_MeshOf( **decls, name );
 	const std::string path =
 		mesh.empty() ? EditAsset_Make( ASSET_FILE, name ).name : mesh;
 

@@ -27,6 +27,8 @@ A level as the game shows it, to look at and to change, with everything that
 - `host/`: the engine as a guest of a program that draws with it. It starts the
   engine on the device of the toolkit and lets figures stand. Only such programs
   use it, and it doesn't know them.
+- `preview/`: pictures of assets on top of `host/`, for the asset browser and for
+  `sk4`: [cli.md](cli.md).
 - The engine starts as in `sk4`, with an `idCommon` that throws, and in addition
   the renderer and the game module. No session, no sound, no console, no
   configuration of the player.

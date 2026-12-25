@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -50,3 +51,10 @@ editOrigin_t EditFiles_Origin( idFile &file );
 // nullptr if there is no such file
 std::unique_ptr<idFile> EditFiles_Open( const std::string &path );
 editResult_t<std::string> EditFiles_Read( idFile &file );
+
+// When a file of the system was written, as a text to compare
+std::string EditFiles_Written( const std::filesystem::path &path );
+
+// Two texts that differ if somebody has written the file in between. Empty if
+// there is none
+std::string EditFiles_State( const std::string &path );
