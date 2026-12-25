@@ -55,6 +55,10 @@ if( Python3_FOUND )
 	if( NOT EMSCRIPTEN )
 		add_subdirectory( cli )
 	endif()
+
+	if( NOT SKTECH4_STATIC_GAME )
+		add_subdirectory( ${PROJECT_SOURCE_DIR}/samples/dapple/tests dapple )
+	endif()
 endif()
 
 # builds tools for this machine, and tests that start them

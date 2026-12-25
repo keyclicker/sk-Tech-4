@@ -1,0 +1,163 @@
+// What lies flat on the screen
+
+dapple/sky_morning {
+	{
+		blend	blend
+		map		textures/dapple/sky_morning
+		clamp
+		colored
+	}
+}
+
+dapple/sky_noon {
+	{
+		blend	blend
+		map		textures/dapple/sky_noon
+		clamp
+		colored
+	}
+}
+
+dapple/sky_evening {
+	{
+		blend	blend
+		map		textures/dapple/sky_evening
+		clamp
+		colored
+	}
+}
+
+dapple/icons/sun {
+	{
+		blend	blend
+		map		textures/dapple/icons/sun
+		clamp
+		colored
+	}
+}
+
+dapple/icons/shade {
+	{
+		blend	blend
+		map		textures/dapple/icons/shade
+		clamp
+		colored
+	}
+}
+
+dapple/icons/undo {
+	{
+		blend	blend
+		map		textures/dapple/icons/undo
+		clamp
+		colored
+	}
+}
+
+dapple/icons/restart {
+	{
+		blend	blend
+		map		textures/dapple/icons/restart
+		clamp
+		colored
+	}
+}
+
+dapple/icons/sound {
+	{
+		blend	blend
+		map		textures/dapple/icons/sound
+		clamp
+		colored
+	}
+}
+
+dapple/icons/silent {
+	{
+		blend	blend
+		map		textures/dapple/icons/silent
+		clamp
+		colored
+	}
+}
+
+dapple/icons/bubble {
+	{
+		blend	blend
+		map		textures/dapple/icons/bubble
+		clamp
+		colored
+	}
+}
+
+dapple/icons/dot {
+	{
+		blend	blend
+		map		textures/dapple/icons/dot
+		clamp
+		colored
+	}
+}
+
+dapple/icons/ring {
+	{
+		blend	blend
+		map		textures/dapple/icons/ring
+		clamp
+		colored
+	}
+}
+
+dapple/icons/move {
+	{
+		blend	blend
+		map		textures/dapple/icons/move
+		clamp
+		colored
+	}
+}
+
+dapple/icons/petal {
+	{
+		blend	blend
+		map		textures/dapple/icons/petal
+		clamp
+		colored
+	}
+}
+
+dapple/name {
+	{
+		blend	blend
+		map		textures/dapple/name
+		clamp
+		colored
+	}
+}
+
+fonts/font_12 {
+	{
+		blend	blend
+		map		fonts/font_12
+		clamp
+		colored
+	}
+}
+
+fonts/font_24 {
+	{
+		blend	blend
+		map		fonts/font_24
+		clamp
+		colored
+	}
+}
+
+fonts/font_48 {
+	{
+		blend	blend
+		map		fonts/font_48
+		clamp
+		colored
+	}
+}

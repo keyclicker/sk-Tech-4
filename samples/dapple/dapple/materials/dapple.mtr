@@ -1,0 +1,86 @@
+// Dapple: soft light from two pictures of the same colours. The sun shows the
+// one, the sky the other, which is darker where the sky can't see. The game
+// tells the colour of the sky in global0 to global2
+
+dapple/clay {
+	noshadows
+
+	{
+		blend	diffusemap
+		map		textures/dapple/palette
+		linear
+	}
+	{
+		blend	add
+		map		textures/dapple/palette_sky
+		linear
+		red		global0
+		green	global1
+		blue	global2
+	}
+}
+
+// Nobody sees it. It is a little smaller than what throws the shadow, and as
+// round as the rules think it is
+dapple/shadow {
+	forceShadows
+	noselfshadow
+	discrete
+	noimpact
+
+	{
+		blend	GL_ZERO, GL_ONE
+		map		_white
+	}
+}
+
+// where something touches the ground
+dapple/contact {
+	noshadows
+	polygonOffset	1
+
+	{
+		blend	filter
+		map		textures/dapple/contact
+		clamp
+	}
+}
+
+// the sun and its path
+dapple/bright {
+	noshadows
+
+	{
+		map		textures/dapple/palette
+		linear
+	}
+}
+
+dapple/glow {
+	noshadows
+
+	{
+		blend	add
+		map		textures/dapple/glow
+		clamp
+		red		0.9
+		green	0.7
+		blue	0.35
+	}
+}
+
+// the box around it all, which is only there because a level has to be closed
+dapple/nothing {
+	noshadows
+}
+
+// It reaches as far on all sides
+lights/dapple/sun {
+	lightFalloffImage	_white
+
+	{
+		map		_white
+		clamp
+		colored
+	}
+}

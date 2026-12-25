@@ -1,0 +1,98 @@
+Version 2
+// Made by samples/dapple/make
+{
+"classname" "worldspawn"
+"title" "Warm wool"
+"hint" "A sheep in the sun gets hot. Take it somewhere cool."
+"board" "4"
+"sun" "0.85"
+"shows" "sheep_1"
+"shows_way" "1 0"
+"solution" "sheep_1 0 2; sun 0.44"
+{
+ brushDef3
+ {
+  ( -1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 1 0 0 1536 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 -1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 -1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+ }
+}
+{
+ brushDef3
+ {
+  ( -1 0 0 1536 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 -1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 -1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+ }
+}
+{
+ brushDef3
+ {
+  ( -1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 -1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 1 0 1536 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 -1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+ }
+}
+{
+ brushDef3
+ {
+  ( -1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 -1 0 1536 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 -1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+ }
+}
+{
+ brushDef3
+ {
+  ( -1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 -1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 -1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 1 1536 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+ }
+}
+{
+ brushDef3
+ {
+  ( -1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 1 0 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 -1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 1 0 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 -1 1536 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+  ( 0 0 1 -1552 ) ( ( 0.01 0 0 ) ( 0 0.01 0 ) ) "dapple/nothing" 0 0 0
+ }
+}
+}
+{
+"classname" "garden_sheep"
+"name" "sheep_1"
+"origin" "-16 -48 0"
+}
+{
+"classname" "garden_daisy"
+"name" "daisy_1"
+"origin" "16 16 0"
+}
+{
+"classname" "garden_mushroom"
+"name" "mushroom_1"
+"origin" "-48 48 0"
+}
+{
+"classname" "garden_tree"
+"name" "tree_1"
+"origin" "-16 48 0"
+}

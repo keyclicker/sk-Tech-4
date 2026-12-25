@@ -1,0 +1,12 @@
+// There is no menu, the first level is the title. But the engine begins with
+// one, and this one begins the game
+
+windowDef Desktop {
+	rect		0, 0, 640, 480
+	backcolor	1, 0.94, 0.86, 1
+
+	// the engine forgets a command that is given in onActivate
+	onTime 0 {
+		set "cmd" "begin" ;
+	}
+}

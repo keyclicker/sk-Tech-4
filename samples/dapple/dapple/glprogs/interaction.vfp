@@ -1,0 +1,62 @@
+!!ARBvp1.0
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# A light on a surface, our own and simple: the normal map, the colors of the
+# surface and of the light, no specular.
+
+# as deep as in the pass before, to the last bit
+OPTION	ARB_position_invariant;
+
+ATTRIB	st = vertex.attrib[8];
+ATTRIB	tangent = vertex.attrib[9];
+ATTRIB	bitangent = vertex.attrib[10];
+ATTRIB	normal = vertex.attrib[11];
+PARAM	middle = { 0, 0.5, 0, 1 };
+TEMP	toLight, color;
+
+SUB		toLight, program.env[4], vertex.position;
+DP3		result.texcoord[0].x, tangent, toLight;
+DP3		result.texcoord[0].y, bitangent, toLight;
+DP3		result.texcoord[0].z, normal, toLight;
+
+DP4		result.texcoord[1].x, st, program.env[10];
+DP4		result.texcoord[1].y, st, program.env[11];
+
+MOV		result.texcoord[2], middle;
+DP4		result.texcoord[2].x, vertex.position, program.env[9];
+
+DP4		result.texcoord[3].x, vertex.position, program.env[6];
+DP4		result.texcoord[3].y, vertex.position, program.env[7];
+DP4		result.texcoord[3].w, vertex.position, program.env[8];
+
+DP4		result.texcoord[4].x, st, program.env[12];
+DP4		result.texcoord[4].y, st, program.env[13];
+
+MOV		color, program.env[17];
+MAD		result.color, vertex.color, program.env[16], color;
+END
+
+!!ARBfp1.0
+OPTION	ARB_precision_hint_fastest;
+TEMP	toLight, normal, light, color;
+
+# the cube map makes the length one, that of an ambient light has no direction
+TEX		toLight, fragment.texcoord[0], texture[0], CUBE;
+MAD		toLight, toLight, 2.0, -1.0;
+
+# x is in alpha, as the renderer packs a normal map
+TEX		normal, fragment.texcoord[1], texture[1], 2D;
+MOV		normal.x, normal.a;
+MAD		normal, normal, 2.0, -1.0;
+DP3_SAT	light, toLight, normal;
+
+TXP		color, fragment.texcoord[3], texture[3], 2D;
+MUL		light, light, color;
+TXP		color, fragment.texcoord[2], texture[2], 2D;
+MUL		light, light, color;
+
+TEX		color, fragment.texcoord[4], texture[4], 2D;
+MUL		color, color, program.env[0];
+MUL		color, color, light;
+MUL		result.color, color, fragment.color;
+END

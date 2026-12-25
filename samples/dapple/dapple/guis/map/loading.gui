@@ -1,0 +1,6 @@
+// While a level is loaded, which takes no time
+
+windowDef Desktop {
+	rect		0, 0, 640, 480
+	backcolor	1, 0.94, 0.86, 1
+}

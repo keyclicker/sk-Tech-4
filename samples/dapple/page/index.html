@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light">
+	<meta name="description" content="A little game about a garden and its sun.">
+	<title>Dapple</title>
+	<link rel="icon" href="icon.svg">
+	<link rel="stylesheet" href="style.css">
+	<script type="module" src="main.js"></script>
+</head>
+
+<!-- data-state is what is shown, main.js sets it -->
+<body data-state="loading">
+	<main id="start">
+		<h1><img src="name.png" alt="Dapple" width="768" height="256"></h1>
+
+		<!-- the sun goes over the island while the game loads -->
+		<svg id="scene" viewBox="0 0 400 250" aria-hidden="true">
+			<path id="way" d="M 50 170 A 150 130 0 0 1 350 170"/>
+			<path class="soil" d="M 92 182 q 20 44 62 48 q 46 26 88 0 q 48 -6 66 -48 z"/>
+			<path class="grass" d="M 80 176 q 0 -14 26 -15 h 188 q 26 1 26 15 q 0 16 -26 16 q -10 9 -22 0 h -50 q -10 10 -22 0 h -64 q -12 9 -22 0 h -8 q -26 0 -26 -16 z"/>
+
+			<g id="daisy" transform="translate( 200 164 )">
+				<path class="stem" d="M 0 0 q -5 -20 0 -38"/>
+				<path class="leaf" d="M -1 -8 q 18 -14 26 -3 q -12 11 -26 3 z"/>
+				<g id="flower" transform="translate( 0 -44 )"></g>
+			</g>
+
+			<g id="sun">
+				<circle class="glow" r="40"/>
+				<circle class="disc" r="21"/>
+				<circle class="ink" cx="-7" cy="-2" r="2.6"/>
+				<circle class="ink" cx="7" cy="-2" r="2.6"/>
+				<path class="smile" d="M -5 5 q 5 5 10 0"/>
+			</g>
+		</svg>
+
+		<p id="text" aria-live="polite">Waking up the garden</p>
+		<button id="play">Play</button>
+	</main>
+
+	<canvas id="canvas"></canvas>
+	<button id="fullscreen" aria-label="Full screen" title="Full screen">
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M 4 9 V 4 H 9 M 15 4 H 20 V 9 M 20 15 V 20 H 15 M 9 20 H 4 V 15"/>
+		</svg>
+	</button>
+</body>
+</html>

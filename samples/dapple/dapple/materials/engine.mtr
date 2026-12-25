@@ -1,0 +1,75 @@
+// What the engine asks for by name
+
+_default {
+	{
+		blend	diffusemap
+		map		_default
+	}
+}
+
+// what the collision model of a map is made with
+_tracemodel {
+	collision
+}
+
+lights/defaultpointlight {
+	lightFalloffImage	_white
+
+	{
+		map		_white
+		clamp
+		colored
+	}
+}
+
+lights/defaultprojectedlight {
+	lightFalloffImage	_white
+
+	{
+		map		_white
+		clamp
+		colored
+	}
+}
+
+// from one level to another it only gets bright
+wipeMaterial {
+	{
+		blend	blend
+		map		_white
+		red		1
+		green	0.94
+		blue	0.86
+		alpha	1 - parm0
+	}
+}
+
+wipe2Material {
+	{
+		blend	blend
+		map		_white
+		red		1
+		green	0.94
+		blue	0.86
+		alpha	1 - parm0
+	}
+}
+
+console {
+	{
+		blend	blend
+		map		_white
+		red		0.29
+		green	0.21
+		blue	0.25
+		alpha	0.85
+	}
+}
+
+textures/bigchars {
+	{
+		blend	blend
+		map		textures/bigchars
+		colored
+	}
+}

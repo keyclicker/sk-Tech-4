@@ -10,14 +10,14 @@ set( CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR} )
 set( CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR} )
 
 set( SKTECH4_STATIC_GAME "" CACHE STRING
-	"Game to link into the executables instead of loading it: base or d3xp" )
-set_property( CACHE SKTECH4_STATIC_GAME PROPERTY STRINGS "" base d3xp )
+	"Game to link into the executables instead of loading it" )
+set_property( CACHE SKTECH4_STATIC_GAME PROPERTY STRINGS "" base d3xp dapple )
 
 option( SKTECH4_CLIENT "Build sktech4, the client with a window" ON )
 
 if( EMSCRIPTEN AND NOT SKTECH4_STATIC_GAME )
 	message( FATAL_ERROR "The web has no modules to load, "
-		"set SKTECH4_STATIC_GAME to base or d3xp" )
+		"set SKTECH4_STATIC_GAME" )
 endif()
 
 include( cmake/webgpu.cmake )
@@ -53,6 +53,7 @@ add_subdirectory( tools )
 add_subdirectory( edit )
 add_subdirectory( toolkit )
 add_subdirectory( game )
+add_subdirectory( samples )
 add_subdirectory( sys )
 add_subdirectory( host )
 add_subdirectory( preview )

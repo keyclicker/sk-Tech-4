@@ -1,0 +1,100 @@
+// All sounds are of the player's own hand, so none has a place in the world
+
+sound dapple/click {
+	global
+	no_occlusion
+	volume	-10
+	sound/dapple/click.ogg
+}
+
+sound dapple/grab {
+	global
+	no_occlusion
+	volume	-10
+	sound/dapple/grab.ogg
+}
+
+sound dapple/hop {
+	global
+	no_occlusion
+	volume	-8
+	sound/dapple/hop.ogg
+}
+
+sound dapple/drop {
+	global
+	no_occlusion
+	volume	-8
+	sound/dapple/drop.ogg
+}
+
+sound dapple/nudge {
+	global
+	no_occlusion
+	volume	-9
+	sound/dapple/nudge.ogg
+}
+
+sound dapple/sad {
+	global
+	no_occlusion
+	volume	-7
+	sound/dapple/sad.ogg
+}
+
+sound dapple/win {
+	global
+	no_occlusion
+	volume	-4
+	sound/dapple/win.ogg
+}
+
+sound dapple/happy1 {
+	global
+	no_occlusion
+	volume	-6
+	sound/dapple/happy1.ogg
+}
+
+sound dapple/happy2 {
+	global
+	no_occlusion
+	volume	-6
+	sound/dapple/happy2.ogg
+}
+
+sound dapple/happy3 {
+	global
+	no_occlusion
+	volume	-6
+	sound/dapple/happy3.ogg
+}
+
+sound dapple/happy4 {
+	global
+	no_occlusion
+	volume	-6
+	sound/dapple/happy4.ogg
+}
+
+sound dapple/happy5 {
+	global
+	no_occlusion
+	volume	-6
+	sound/dapple/happy5.ogg
+}
+
+sound dapple/happy6 {
+	global
+	no_occlusion
+	volume	-6
+	sound/dapple/happy6.ogg
+}
+
+sound dapple/music {
+	global
+	no_occlusion
+	looping
+	volume	-9
+	sound/dapple/music.ogg
+}

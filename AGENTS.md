@@ -200,6 +200,15 @@ node web/serve.mjs build/web-debug/www
   node tests/web/editor_test.mjs build/web-release/editor-www /tmp/pictures
   ```
 
+- `samples/dapple` is a game of its own, not Doom: its module, its content, its
+  page. A change to `idGame`, `idGameEdit` or the renderer has to keep it alive:
+
+  ```sh
+  ctest --preset linux-release -R dapple      # a robot plays all of it
+  cmake --preset web-dapple && scripts/heavy.sh cmake --build --preset web-dapple
+  node samples/dapple/tests/page_test.mjs build/web-dapple/dapple-www
+  ```
+
 - New source files go into the `CMakeLists.txt` of their directory.
 - `base.so` and `d3xp.so` have their own copy of `idlib` and its state.
 - Servers are announced to and looked up at a master server only if

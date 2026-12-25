@@ -1,0 +1,96 @@
+// What stands in the garden. Made by samples/dapple/make, from pieces.py
+//
+// casts        what throws its shadow: the middle and the radii of balls that
+//              are stretched, in cells
+// casts_grown  the same after it has grown in the sun
+// wants        sun or shade
+// feels        where it feels the sun: how high, and how far around
+// movable      the player can move it
+
+
+entityDef garden_daisy {
+	"garden_piece"	"1"
+	"model"	"models/dapple/daisy.md5mesh"
+	"angle"	"225"
+	"casts"	"0 0 0.42 0.21 0.21 0.2"
+	"wants"	"sun"
+	"feels"	"0.45 0.15"
+	"editor_mins"	"-14 -14 0"
+	"editor_maxs"	"14 14 32"
+	"editor_color"	".5 .9 .5"
+	"editor_usage"	"A flower. It opens in the sun."
+}
+
+entityDef garden_mushroom {
+	"garden_piece"	"1"
+	"model"	"models/dapple/mushroom.md5mesh"
+	"angle"	"225"
+	"casts"	"0 0 0.45 0.28 0.28 0.17"
+	"wants"	"shade"
+	"feels"	"0.5 0.16"
+	"editor_mins"	"-14 -14 0"
+	"editor_maxs"	"14 14 32"
+	"editor_color"	".5 .9 .5"
+	"editor_usage"	"It is happy in the shade."
+}
+
+entityDef garden_tree {
+	"garden_piece"	"1"
+	"model"	"models/dapple/tree.md5mesh"
+	"angle"	"225"
+	"casts"	"0 0 0.45 0.085 0.085 0.55, 0 0 1.3 0.5 0.5 0.5"
+	"editor_mins"	"-14 -14 0"
+	"editor_maxs"	"14 14 32"
+	"editor_color"	".5 .9 .5"
+	"editor_usage"	"A tree. It stays where it is."
+}
+
+entityDef garden_rock {
+	"garden_piece"	"1"
+	"model"	"models/dapple/rock.md5mesh"
+	"angle"	"225"
+	"casts"	"0 0 0.16 0.4 0.36 0.3"
+	"editor_mins"	"-14 -14 0"
+	"editor_maxs"	"14 14 32"
+	"editor_color"	".5 .9 .5"
+	"editor_usage"	"A rock, too low for shade but in the morning and the evening."
+}
+
+entityDef garden_pot {
+	"garden_piece"	"1"
+	"model"	"models/dapple/pot.md5mesh"
+	"angle"	"225"
+	"casts"	"0 0 0.17 0.24 0.24 0.24, 0 0 0.6 0.06 0.06 0.45, 0 0 1.08 0.41 0.41 0.41"
+	"movable"	"1"
+	"editor_mins"	"-14 -14 0"
+	"editor_maxs"	"14 14 32"
+	"editor_color"	".5 .9 .5"
+	"editor_usage"	"A small tree in a pot, which the player can move."
+}
+
+entityDef garden_sheep {
+	"garden_piece"	"1"
+	"model"	"models/dapple/sheep.md5mesh"
+	"angle"	"225"
+	"casts"	"0 0 0.4 0.4 0.3 0.27"
+	"wants"	"shade"
+	"movable"	"1"
+	"feels"	"0.5 0.17"
+	"editor_mins"	"-14 -14 0"
+	"editor_maxs"	"14 14 32"
+	"editor_color"	".5 .9 .5"
+	"editor_usage"	"A sheep, which the player can move. It is hot in its wool."
+}
+
+entityDef garden_bean {
+	"garden_piece"	"1"
+	"model"	"models/dapple/bean.md5mesh"
+	"angle"	"225"
+	"casts"	"0 0 0.2 0.1 0.1 0.14"
+	"feels"	"0.2 0.1"
+	"casts_grown"	"0 0 0.65 0.05 0.05 0.7, 0 0 1.4 0.6 0.6 0.1"
+	"editor_mins"	"-14 -14 0"
+	"editor_maxs"	"14 14 32"
+	"editor_color"	".5 .9 .5"
+	"editor_usage"	"A sprout. In the sun it grows an umbrella of a leaf."
+}

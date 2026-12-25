@@ -840,3 +840,19 @@ all of it back.
 Passed over: the game in the engine that the editor has already, which is what makes
 it draw, and would have to be put back as it was; a tab of its own, which has to
 load every block again.
+
+## 140. A sample game has a module of its own
+
+Dapple has no player, no entities and nothing of `game/`, so Doom 3 plays as
+before and the sample shows what the engine alone gives. What it needed from the
+engine is general: the place of the system's cursor, antialiasing on WebGPU.
+Passed over: a mod with scripts, which can't be without Doom's player; a third
+variant of `game/`, which would bring all of Doom for a board with nine things.
+
+## 141. The rules of the sample don't look at the picture
+
+Sun and shade are computed from simple shapes, the shadows that are seen come from
+the renderer. So the whole game is played in `ctest` without a GPU, and a level is
+solved by the script that makes it.
+Passed over: to read the picture back, which is late, and different from one GPU to
+the next.
