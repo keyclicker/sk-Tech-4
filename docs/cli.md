@@ -164,10 +164,12 @@ JSON to a result or an error. They are in one table.
 
 ## Pictures of assets
 
-`asset.picture` draws one asset:
+`asset.picture` draws one asset, `asset.sheet` everything that a pattern finds,
+with names and sizes below. Whoever builds a level chooses by them:
 
 ```sh
-sk4 asset picture material textures/base_wall/lfwall13f3
+sk4 asset sheet material "textures/base_floor/*"
+sk4 asset sheet model "models/mapobjects/lights/*"
 sk4 asset picture model monster_demon_imp --animation walk --time 0.4
 ```
 
@@ -182,7 +184,9 @@ sk4 asset picture model monster_demon_imp --animation walk --time 0.4
 - What moves is shown at a moment at which there is something to see, a strobe
   when it is bright. `time` is for another one.
 - Every asset has the same light, so a dark one is dark beside others.
-- What the engine can't use is `broken`, and the warnings say why.
+- A sheet leaves out what lacks an image or a mesh, as most of the materials in
+  the demo do. `skipped` counts them. What the engine can't use is `broken`, and
+  the warnings say why. `next` is the `offset` of the next page.
 - `sktech4-preview` draws. It is a process of its own with the engine and a GPU,
   asked over a private channel (decision 121). It ends with the session, so in a
   `sk4 batch` only the first picture waits for its start. Without a GPU the error
@@ -195,7 +199,9 @@ sk4 asset picture model monster_demon_imp --animation walk --time 0.4
 | --- | --- |
 | One picture | 0.6-1 s |
 | The next one of a batch | 0.04 s |
+| A sheet with 48 | 0.7-1.5 s |
 | One that is there already | 0.1 s |
+| Such a sheet | 0.1-0.4 s |
 
 `idPreview` knows neither the process nor `sk4`: the editor can draw with it on
 its own device, for the asset browser.

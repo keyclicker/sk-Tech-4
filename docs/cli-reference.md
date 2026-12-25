@@ -207,6 +207,25 @@ needs a GPU, but no window. Needs the files of the engine.
 - `--time` (number): seconds since it began, for an animation, a particle and
   materials that move. Without it there is something to see
 
+## `asset.sheet`
+
+Draw all assets that a pattern finds into one PNG, with their names and sizes,
+to choose by the look. Those that lack an image or a mesh are left out,
+`skipped` counts them. Needs the files of the engine.
+
+- `type` (`material` or `model` or `entityDef` or `particle`, required): what it
+  is. A `model` is a decl or a file
+- `pattern` (string, default `"*"`): for the whole name, `*` is any text and `?`
+  any character
+- `--path` (path): the PNG to write, in `.sk4/previews` of the project if there
+  is none
+- `--limit` (integer, default `48`): no more pictures than this. If there are
+  more assets, `next` is the `offset` for the rest
+- `--offset` (integer, default `0`): how many assets to leave out at the
+  beginning
+- `--columns` (integer, default `8`): how many are in a row
+- `--size` (integer, default `192`): of each picture, in pixels
+
 ## `image.info`
 
 The files of an image, their format and size. The engine takes the first that it

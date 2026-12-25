@@ -18,6 +18,10 @@ namespace fs = std::filesystem;
 static const std::vector<const char *> pictureTypes = { "material", "model",
 	"entityDef", "particle" };
 
+// models that the renderer can load
+static constexpr const char *modelExtensions[] = { ".lwo", ".ase", ".ma",
+	".md5mesh" };
+
 /*
 ==============================================================================
 
@@ -230,6 +234,37 @@ static editAsset_t AssetOf( const std::string &type, const std::string &name ) {
 
 /*
 ================
+CheckSheet
+
+The device can't draw a page that is larger
+================
+*/
+static editResult_t<void> CheckSheet(
+	int size, int limit, int columns, int offset ) {
+	constexpr int MAX_PAGE = 8192;
+	constexpr int TEXTS = 80; // around a picture and above all
+
+	if ( const auto checked = CheckSize( size ); !checked ) {
+		return checked;
+	}
+	if ( limit < 1 || columns < 1 || offset < 0 ) {
+		return EditFail( EDIT_INVALID_PARAMETER,
+			"\"limit\" and \"columns\" have to be 1 or more, \"offset\" 0 "
+			"or more" );
+	}
+
+	const int numColumns = std::min( columns, limit );
+	const int numRows = ( limit + numColumns - 1 ) / numColumns;
+	if ( std::max( numColumns, numRows + 1 ) > MAX_PAGE / ( size + TEXTS ) ) {
+		return EditFail( EDIT_INVALID_PARAMETER,
+			"so many pictures of this size don't fit on a page of 8192 "
+			"pixels" );
+	}
+	return {};
+}
+
+/*
+================
 MakeRequest
 
 One asset, and what the program can't know about it
@@ -341,8 +376,8 @@ static editResult_t<idJson> AssetPicture(
 	if ( !assets.Exists( assets.Resolve( asset ) ) ) {
 		return std::unexpected( editError_t{ .code = EDIT_NOT_FOUND,
 			.message = "there is no " + type + " \"" + name + "\"",
-			.hint = "`sk4 decl list --type " + type
-				+ " <pattern>` looks for one" } );
+			.hint = "`sk4 asset sheet " + type
+				+ " <pattern>` shows all that fit" } );
 	}
 
 	idEditIngredients ingredients( decls, assets );
@@ -401,6 +436,164 @@ static editResult_t<idJson> AssetPicture(
 }
 
 /*
+==============================================================================
+
+    Many in one picture
+
+==============================================================================
+*/
+
+/*
+================
+FindAll
+
+The names that a pattern fits to. Models are decls, and then the files
+================
+*/
+static std::vector<std::string> FindAll( const idEditDecls &decls,
+	const std::string &type, const std::string &pattern ) {
+	const declType_t         declType = EditDecl_TypeFromName( type );
+	std::vector<std::string> names;
+
+	for ( const editDeclPlace_t &place : decls.Decls() ) {
+		if ( place.decl->type == declType
+			&& EditFiles_Matches( place.decl->name, pattern ) ) {
+			names.push_back( place.decl->name );
+		}
+	}
+	if ( type == "model" ) {
+		for ( const char *extension : modelExtensions ) {
+			for ( std::string &path : EditFiles_Tree( "models", extension ) ) {
+				if ( EditFiles_Matches( path, pattern ) ) {
+					names.push_back( std::move( path ) );
+				}
+			}
+		}
+	}
+	return names;
+}
+
+// what is in front of the last slash that all names have in common
+static std::string CommonFolder( const std::vector<std::string> &names ) {
+	std::string common = names[0];
+
+	for ( const std::string &name : names ) {
+		const auto end = std::ranges::mismatch( common, name ).in1;
+		common.erase( end, common.end() );
+	}
+	common.resize( common.rfind( '/' ) + 1 );
+	return common;
+}
+
+/*
+================
+AssetSheet
+================
+*/
+static editResult_t<idJson> AssetSheet(
+	idEditSession &session, const idEditParms &parms ) {
+	const auto opened = session.Decls();
+	if ( !opened ) {
+		return std::unexpected( opened.error() );
+	}
+	const idEditDecls &decls = **opened;
+	const idEditAssets assets( session.Documents(), decls );
+
+	const std::string type = parms.GetString( "type" );
+	const std::string pattern = parms.GetString( "pattern" );
+	const int         size = parms.GetInteger( "size" );
+	const int         offset = parms.GetInteger( "offset" );
+	const int         limit = parms.GetInteger( "limit" );
+	const int         columns = parms.GetInteger( "columns" );
+
+	if ( const auto checked = CheckSheet( size, limit, columns, offset );
+		!checked ) {
+		return std::unexpected( checked.error() );
+	}
+
+	const std::vector<std::string> found = FindAll( decls, type, pattern );
+	if ( found.empty() ) {
+		return std::unexpected( editError_t{ .code = EDIT_NOT_FOUND,
+			.message = "no " + type + " fits to \"" + pattern + "\"",
+			.hint = "a pattern is for the whole name, `*pipe*` finds all with "
+					"a pipe in it" } );
+	}
+
+	// there is nothing to see in one that lacks its images
+	idEditIngredients        ingredients( decls, assets );
+	std::vector<std::string> shown;
+	int                      numSkipped = 0;
+	size_t                   next = offset;
+	for ( ; next < found.size() && std::ssize( shown ) < limit; next++ ) {
+		if ( ingredients.Add( AssetOf( type, found[next] ) ) ) {
+			shown.push_back( found[next] );
+		} else {
+			numSkipped++;
+		}
+	}
+
+	idJson counts = idJson::Object( {
+		{ "total", found.size() },
+		{ "skipped", numSkipped },
+	} );
+	if ( next < found.size() ) {
+		counts.Set( "next", next );
+	}
+	if ( shown.empty() ) {
+		return std::unexpected( editError_t{ .code = EDIT_NOT_FOUND,
+			.message = "there is nothing to show",
+			.hint = "`skipped` in `details` are those that lack an image or a "
+					"mesh",
+			.details = std::move( counts ) } );
+	}
+
+	const std::string folder = CommonFolder( shown );
+	idJson            list = idJson::Array();
+	for ( const std::string &name : shown ) {
+		idJson request = MakeRequest( assets, type, name );
+		request.Set( "label", name.substr( folder.size() ) );
+		list.Append( std::move( request ) );
+	}
+
+	const std::string title = type + " " + pattern + ": "
+		+ std::to_string( offset + 1 ) + " to " + std::to_string( next )
+		+ " of " + std::to_string( found.size() )
+		+ ( numSkipped ? ", without " + std::to_string( numSkipped )
+					+ " that lack files"
+					   : "" )
+		+ ( folder.empty() ? "" : ", all in " + folder );
+	const auto drawn = Draw( session, parms, "sheet_" + type,
+		idJson::Object( {
+			{ "title", title },
+			{ "size", size },
+			{ "columns", std::min<int>( columns, std::ssize( shown ) ) },
+			{ "assets", list },
+		} ),
+		ingredients.States() );
+	if ( !drawn ) {
+		return drawn;
+	}
+
+	idJson result = idJson::Object();
+	for ( const char *member : { "file", "width", "height", "cached" } ) {
+		result.Set( member, *drawn->Find( member ) );
+	}
+	for ( const auto &[name, value] : counts.GetObject() ) {
+		result.Set( name, value );
+	}
+
+	idJson described = idJson::Array();
+	for ( size_t i = 0; i < shown.size(); i++ ) {
+		idJson one = idJson::Object();
+		Describe(
+			one, list.GetArray()[i], drawn->Find( "assets" )->GetArray()[i] );
+		described.Append( std::move( one ) );
+	}
+	result.Set( "assets", std::move( described ) );
+	return result;
+}
+
+/*
 ================
 Asset_AddPictures
 ================
@@ -447,5 +640,40 @@ void Asset_AddPictures( idEditOperationTable &table ) {
 		},
 		.needs = EDIT_NEEDS_FILES,
 		.function = AssetPicture,
+	} );
+
+	table.Add( {
+		.name = "asset.sheet",
+		.help = "Draw all assets that a pattern finds into one PNG, with their "
+				"names and sizes, to choose by the look. Those that lack an "
+				"image or a mesh are left out, `skipped` counts them.",
+		.parms = {
+			typeParm,
+			{ .name = "pattern",
+				.help = "for the whole name, `*` is any text and `?` any "
+						"character",
+				.defaultValue = "*",
+				.positional = true },
+			pathParm,
+			{ .name = "limit",
+				.help = "no more pictures than this. If there are more assets, "
+						"`next` is the `offset` for the rest",
+				.type = EDIT_INTEGER,
+				.defaultValue = 48 },
+			{ .name = "offset",
+				.help = "how many assets to leave out at the beginning",
+				.type = EDIT_INTEGER,
+				.defaultValue = 0 },
+			{ .name = "columns",
+				.help = "how many are in a row",
+				.type = EDIT_INTEGER,
+				.defaultValue = 8 },
+			{ .name = "size",
+				.help = "of each picture, in pixels",
+				.type = EDIT_INTEGER,
+				.defaultValue = 192 },
+		},
+		.needs = EDIT_NEEDS_FILES,
+		.function = AssetSheet,
 	} );
 }
