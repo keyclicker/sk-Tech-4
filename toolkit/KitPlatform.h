@@ -105,6 +105,10 @@ public:
 
 	virtual void SetCursor( kitCursor_t cursor ) = 0;
 
+	// While a button is held: the mouse goes on where the screen ends, and
+	// comes back to where it was. Not every platform can
+	virtual void HoldMouse( bool isHeld ) {}
+
 	// Text goes to the caret there, an input method opens beside it. Nobody
 	// takes text if it is null
 	virtual void SetTextInput( const kitRect_t *caret ) = 0;

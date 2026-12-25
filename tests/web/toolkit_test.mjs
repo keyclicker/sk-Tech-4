@@ -6,10 +6,9 @@
 //
 // Skipped without Playwright or a graphics card for WebGPU, see browser.mjs.
 
-import { join } from "node:path";
-
 import { serve } from "../../web/serve.mjs";
 import { check, launch, skip } from "./browser.mjs";
+import { Robot } from "./robot.mjs";
 
 const SCALE = 1.25;
 
@@ -38,44 +37,12 @@ page.on( "console", ( message ) => {
  * The interface as the toolkit tells it
  */
 
-const tree = async () => JSON.parse( await page.evaluate( () =>
-	window.gallery.UTF8ToString( window.gallery._Gallery_Tree() ) ) );
+const robot = new Robot( page, () =>
+	window.gallery.UTF8ToString( window.gallery._Gallery_Tree() ),
+	{ scale: SCALE, pictures } );
 
 const frames = () => page.evaluate( () =>
 	window.gallery._Gallery_NumFrames() );
-
-function* walk( node ) {
-	yield node;
-	for ( const child of node.children ?? [] ) {
-		yield* walk( child );
-	}
-}
-
-async function find( role, label ) {
-	const found = [ ...walk( await tree() ) ].find( ( node ) =>
-		node.role === role && node.label === label );
-	if ( !found ) {
-		throw new Error( `no ${ role } "${ label }"` );
-	}
-	return found;
-}
-
-// until it has drawn what a person has just done
-const settle = () => page.waitForTimeout( 150 );
-
-async function click( role, label, options ) {
-	const [ x, y, width, height ] = ( await find( role, label ) ).rect;
-
-	await page.mouse.click( ( x + width / 2 ) / SCALE,
-		( y + height / 2 ) / SCALE, options );
-	await settle();
-}
-
-async function takePicture( name ) {
-	if ( pictures ) {
-		await page.screenshot( { path: join( pictures, `${ name }.png` ) } );
-	}
-}
 
 async function use() {
 	await page.goto( `http://localhost:${ server.address().port }/` );
@@ -86,55 +53,55 @@ async function use() {
 	}
 	await page.waitForFunction( () =>
 		window.gallery._Gallery_NumFrames() > 0 );
-	await settle();
-	await takePicture( "web-dark" );
+	await robot.settle();
+	await robot.takePicture( "web-dark" );
 
 	const pixels = () => page.evaluate( () =>
 		Math.round( innerWidth * devicePixelRatio ) );
-	const width = ( await tree() ).rect[ 2 ];
+	const width = ( await robot.tree() ).rect[ 2 ];
 	check( width === await pixels(),
 		"a pixel of the canvas is one of the screen" );
 
 	// the mouse
-	await click( "toggle", "Light" );
-	check( ( await find( "toggle", "Light" ) ).state?.includes( "checked" ),
+	await robot.click( "toggle", "Light" );
+	check( ( await robot.find( "toggle", "Light" ) ).state?.includes( "checked" ),
 		"the mouse presses a button" );
-	await takePicture( "web-light" );
-	await click( "toggle", "Dark" );
+	await robot.takePicture( "web-light" );
+	await robot.click( "toggle", "Dark" );
 
-	const rowOf = async () => [ ...walk( await tree() ) ]
+	const rowOf = async () => ( await robot.all() )
 		.find( ( node ) => node.role === "row" ).label;
 	const first = await rowOf();
 	await page.mouse.move( 100, 400 );
 	await page.mouse.wheel( 0, 1000 );
-	await settle();
+	await robot.settle();
 	check( await rowOf() !== first, "the wheel scrolls" );
 
 	// the keyboard, an input method and the clipboard
-	await click( "text-field", "Search" );
+	await robot.click( "text-field", "Search" );
 	await page.keyboard.type( "light_00" );
-	await settle();
-	check( ( await find( "text-field", "Search" ) ).value === "light_00",
+	await robot.settle();
+	check( ( await robot.find( "text-field", "Search" ) ).value === "light_00",
 		"typing goes into a field" );
 
-	await click( "text-field", "Name" );
+	await robot.click( "text-field", "Name" );
 	await page.keyboard.press( "Control+a" );
 	await page.keyboard.insertText( "Їжак" );
 	await page.keyboard.press( "Enter" );
-	await settle();
-	check( ( await find( "text-field", "Name" ) ).value === "Їжак",
+	await robot.settle();
+	check( ( await robot.find( "text-field", "Name" ) ).value === "Їжак",
 		"and so does text that no key has" );
 
 	await page.evaluate( () => navigator.clipboard.writeText( "from outside" ) );
-	await click( "text-field", "Name" );
+	await robot.click( "text-field", "Name" );
 	await page.keyboard.press( "Control+a" );
 	await page.keyboard.press( "Control+v" );
-	await settle();
+	await robot.settle();
 	await page.keyboard.press( "Control+a" );
 	await page.keyboard.press( "Control+c" );
 	await page.keyboard.press( "Enter" );
-	await settle();
-	check( ( await find( "text-field", "Name" ) ).value === "from outside",
+	await robot.settle();
+	check( ( await robot.find( "text-field", "Name" ) ).value === "from outside",
 		"it takes what was copied elsewhere" );
 	check( await page.evaluate( () => navigator.clipboard.readText() )
 		=== "from outside", "and copies" );
@@ -144,8 +111,8 @@ async function use() {
 	const { windowId } = await devtools.send( "Browser.getWindowForTarget" );
 	await devtools.send( "Browser.setWindowBounds",
 		{ windowId, bounds: { width: 900, height: 600 } } );
-	await settle();
-	const smaller = ( await tree() ).rect[ 2 ];
+	await robot.settle();
+	const smaller = ( await robot.tree() ).rect[ 2 ];
 	check( smaller < width && smaller === await pixels(),
 		"it follows the size of the window" );
 

@@ -786,3 +786,28 @@ only when a level asks for it.
 Passed over: a class of our own for all kinds, which the original game wouldn't
 load; to leave the choice to the editor, so that `sk4` and an agent have to know it
 as well.
+
+## 130. A page loads the blocks of files that are read, and waits for them
+
+A level of the demo needs a third of its pack, and 256 KB is small enough for that.
+A request that waits works in every browser, and the browser's cache answers the
+second time. The engine and `edit/` read files as always.
+Passed over: the whole game before the start, as in the engine's page, which is
+461 MB in memory and half a minute on Wi-Fi; Asyncify or JSPI, by which anything
+could run in the middle of a read; the editor in a Worker, where the file system of
+the browser can wait, but input, the clipboard and the canvas need a second way.
+
+## 131. The server of the editor is Node, without packages
+
+It is there for the web build anyway, and its HTTP is used by many. What we have to
+write is who may do what.
+Passed over: HTTP in `sk4`, a parser of our own for what comes from outside; a
+framework, for a dozen addresses.
+
+## 132. The server trusts its own page only
+
+By the names that the browser sends, `Host`, `Origin` and `Sec-Fetch-Site`, for
+every request. A token is needed from the outside: on the machine itself it would
+only protect from other users of it.
+Passed over: a password, which people choose and use again; CORS, which keeps a
+stranger from the answer, but not from the request.

@@ -17,6 +17,11 @@ add_library( preview-webgpu STATIC
 )
 target_link_libraries( preview-webgpu PUBLIC preview host-webgpu )
 
+# a page draws them in the editor
+if( EMSCRIPTEN )
+	return()
+endif()
+
 # it has the engine of sktech4 in it, without its window
 add_executable( sktech4-preview
 	main.cpp

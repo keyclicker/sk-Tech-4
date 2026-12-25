@@ -25,10 +25,8 @@
 
 #include "../cli/Settings.h"
 #include "../sys/sys_tool.h"
-#include "../sys/sys_toolkit.h"
-#include "../toolkit/webgpu/KitSurface.h"
 #include "EditorScript.h"
-#include "webgpu/EditorView.h"
+#include "EditorWindow.h"
 
 /*
 ==============================================================================
@@ -37,79 +35,6 @@
 
 ==============================================================================
 */
-
-class idEditorWindow final : public idToolkitWindow::idClient {
-public:
-	idEditorWindow( std::unique_ptr<idToolkitWindow> newWindow,
-		std::unique_ptr<idKitDevice> newDevice, const editorStart_t &start )
-		: window( std::move( newWindow ) ),
-		  device( std::move( newDevice ) ),
-		  surface( *device, window->Native() ),
-		  editor( *device, start.settings, start.isVerbose ),
-		  view( *window, *device, surface.Format(), editor ) {
-		editor.Start( start.map );
-	}
-
-	void Run() { window->Run( *this ); }
-
-	void Event( kitEvent_t event ) override {
-		view.Ui().Event( std::move( event ) );
-	}
-	void Frame() override;
-	void Expose() override { exposed = true; }
-	bool WantsToQuit() override { return editor.WantsToQuit(); }
-
-	// it asks in the window
-	bool Close() override {
-		editor.Quit();
-		view.Ui().Invalidate();
-		return editor.WantsToQuit();
-	}
-
-	double NextWake() override {
-		constexpr double SOON = 0.05;
-		if ( editor.IsMoving() || editor.HasWork() ) {
-			return window->Time();
-		}
-		return exposed ? window->Time() + SOON
-					   : std::min( view.Ui().NextWake(), editor.NextRest() );
-	}
-
-private:
-	std::unique_ptr<idToolkitWindow> window;
-	std::unique_ptr<idKitDevice>     device;
-	idKitSurface                     surface;
-	idEditor                         editor;
-	idEditorView                     view;
-	bool                             exposed = true;
-};
-
-void idEditorWindow::Frame() {
-	if ( editor.Rest( window->Time() ) ) {
-		view.Ui().Invalidate();
-	}
-	if ( !exposed && !editor.IsMoving() && !view.Ui().NeedsFrame() ) {
-		return;
-	}
-
-	const idToolkitWindow::viewSize_t size = window->Size();
-	view.SetView( size.width, size.height, size.scale );
-	view.Update();
-	view.Prepare();
-	exposed = !surface.Draw(
-		size.width, size.height, [&]( auto pass ) { view.Draw( pass ); } );
-
-	if ( !device->Error().empty() ) {
-		fprintf( stderr, "WebGPU: %s\n", device->Error().c_str() );
-		Sys_ExitTool( EXIT_FAILURE );
-	}
-
-	// the user has seen what it is
-	if ( !exposed && editor.HasWork() ) {
-		editor.DoWork();
-		view.Ui().Invalidate();
-	}
-}
 
 static int RunWindow( const editorStart_t &start ) {
 	int result = EXIT_FAILURE;

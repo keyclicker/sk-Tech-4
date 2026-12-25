@@ -126,6 +126,7 @@ private:
 
 	bool     isFlying = false;
 	bool     isSteering = false; // a drag moves the camera
+	bool     holdsMouse = false; // so that it doesn't end at the screen
 	float    speed = 400.0f;     // units in a second
 	double   flownUntil = 0.0;
 	kitVec_t lastDrag;

@@ -136,7 +136,7 @@ EMSCRIPTEN_KEEPALIVE int Gallery_NumFrames() {
 
 int main() {
 	RunWindow();
-	return EXIT_SUCCESS;
+	emscripten_exit_with_live_runtime();
 }
 
 #else

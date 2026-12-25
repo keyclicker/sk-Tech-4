@@ -27,7 +27,7 @@ set( SKTECH4_SANITIZE "" CACHE STRING
 
 include( CMakeDependentOption )
 cmake_dependent_option( SKTECH4_EDITOR "Build sktech4-editor" ON
-	"SKTECH4_CLIENT;SKTECH4_WEBGPU;NOT EMSCRIPTEN" OFF )
+	"SKTECH4_CLIENT;SKTECH4_WEBGPU" OFF )
 
 if( EMSCRIPTEN )
 	include( cmake/web.cmake )

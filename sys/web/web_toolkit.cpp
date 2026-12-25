@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <cmath>
+#include <cstdlib>
 #include <string>
 #include <utility>
 
@@ -29,6 +30,7 @@ void Web_PlaceField( double x, double y );
 void Web_LeaveField();
 void Web_WatchSize();
 void Web_SetCursor( const char *name );
+void Web_HoldMouse( bool isHeld );
 void Web_WriteClipboard( const char *text );
 void Web_ReadClipboard();
 bool Web_IsMac();
@@ -48,6 +50,10 @@ public:
 
 	double Time() override { return emscripten_get_now() * 0.001; }
 	void SetCursor( kitCursor_t cursor ) override;
+	void HoldMouse( bool isHeld ) override {
+		isMouseHeld = isHeld;
+		Web_HoldMouse( isHeld );
+	}
 	void SetTextInput( const kitRect_t *caret ) override;
 	void SetClipboard( std::string_view text ) override {
 		Web_WriteClipboard( std::string( text ).c_str() );
@@ -69,6 +75,8 @@ private:
 	bool      scheduled = false;
 	long      timer = 0;
 	bool      isMac = Web_IsMac();
+	bool      isMouseHeld = false;
+	kitVec_t  mouse; // in pixels, beyond the canvas while it is held
 
 	void Frame();
 
@@ -142,6 +150,9 @@ void idToolkitWindowWeb::Schedule() {
 void idToolkitWindowWeb::Frame() {
 	scheduled = false;
 	client->Frame();
+	if ( client->WantsToQuit() ) {
+		_Exit( EXIT_SUCCESS );
+	}
 
 	emscripten_clear_timeout( timer );
 	const double wait = client->NextWake() - Time();
@@ -244,10 +255,18 @@ EM_BOOL idToolkitWindowWeb::OnMouse(
 	auto        *self = static_cast<idToolkitWindowWeb *>( data );
 	const double ratio = emscripten_get_device_pixel_ratio();
 
+	if ( self->isMouseHeld ) {
+		self->mouse = self->mouse
+			+ kitVec_t{ static_cast<float>( event->movementX * ratio ),
+				  static_cast<float>( event->movementY * ratio ) };
+	} else {
+		self->mouse = { static_cast<float>(
+							std::floor( event->clientX * ratio ) ),
+			static_cast<float>( std::floor( event->clientY * ratio ) ) };
+	}
+
 	kitEvent_t translated;
-	translated.position = { static_cast<float>(
-								std::floor( event->clientX * ratio ) ),
-		static_cast<float>( std::floor( event->clientY * ratio ) ) };
+	translated.position = self->mouse;
 	translated.modifiers = self->Modifiers(
 		event->ctrlKey, event->shiftKey, event->altKey, event->metaKey );
 	translated.button = event->button == 1 ? kitButton_t::MIDDLE
@@ -377,11 +396,11 @@ EM_BOOL idToolkitWindowWeb::OnKey(
 		return false;
 	}
 
-	// The browser's own: reload, its tools, its tabs. And a paste, which it
-	// answers with an event of its own
+	// The browser's own: reload, full screen, its tools, its tabs. And a paste,
+	// which it answers with an event of its own
 	const bool command = modifiers & KIT_CTRL;
 	const bool shift = modifiers & KIT_SHIFT;
-	if ( key == KIT_KEY_F1 + 4 || key == KIT_KEY_F12
+	if ( key == KIT_KEY_F1 + 4 || key == KIT_KEY_F1 + 10 || key == KIT_KEY_F12
 		|| ( command
 			&& ( key == 'V' || key == 'R' || key == 'T' || key == 'W'
 				|| key == 'N' || key == 'L'

@@ -87,3 +87,25 @@ if( EMSCRIPTEN AND TARGET sktech4-toolkit )
 			$<TARGET_FILE_DIR:sktech4-toolkit> )
 	set_tests_properties( web-toolkit PROPERTIES SKIP_RETURN_CODE 77 )
 endif()
+
+if( EMSCRIPTEN AND TARGET sktech4-editor )
+	add_test( NAME web-editor
+		COMMAND ${CMAKE_CROSSCOMPILING_EMULATOR}
+			${CMAKE_CURRENT_SOURCE_DIR}/web/editor_test.mjs
+			$<TARGET_FILE_DIR:sktech4-editor> )
+	set_tests_properties( web-editor PROPERTIES SKIP_RETURN_CODE 77 )
+endif()
+
+# the server of the editor, without a browser
+if( EMSCRIPTEN )
+	set( node ${CMAKE_CROSSCOMPILING_EMULATOR} )
+else()
+	find_program( SKTECH4_NODE node )
+	set( node ${SKTECH4_NODE} )
+endif()
+
+if( node )
+	add_test( NAME web-server
+		COMMAND ${node} --test
+			${CMAKE_CURRENT_SOURCE_DIR}/web/server_test.mjs )
+endif()
