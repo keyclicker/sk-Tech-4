@@ -456,6 +456,87 @@ class MapTest(Sk4Test):
                 self.assertEqual(error["code"], code)
         self.assertEqual(path().read_bytes(), before)
 
+    def test_shapes(self):
+        """Sides, edges and corners that move, and brushes cut in two."""
+        project = self.create()
+        wall = "textures/test/wall"
+
+        def call(noun, verb, *arguments):
+            return self.result(noun, verb, "a", *arguments, cwd=project)
+
+        def points(*places):
+            return [part for place in places for part in ("--points", place)]
+
+        def bounds(result):
+            return result["bounds"]["min"], result["bounds"]["max"]
+
+        call("map", "create")
+        call("entity", "create", "test_mover", "name=door", "origin=100 0 0")
+        call("brush", "create", wall, "--min", "0 0 0", "--max", "64 64 64")
+        call("brush", "create", wall, "--entity", "door",
+             "--min", "100 0 0", "--max", "108 64 64")
+
+        higher, = call("brush", "reshape", "#0", "0", "--sides", "1",
+                       "--by", "0 0 16")["brushes"]
+        self.assertEqual(bounds(higher), ([0, 0, 0], [64, 64, 80]))
+
+        # an edge, in the world whatever entity it is
+        call("brush", "reshape", "door", "0", "--by", "4 0 0",
+             *points("100 0 0", "100 64 0"))
+        sides = call("brush", "get", "door", "0")["sides"]
+        self.assertEqual(sorted(sides[0]["points"])[0], [104, 0, 0])
+        self.assertEqual(len(sides), 6)
+
+        # a brush and a patch that touch move together
+        flat = [f"{x} 0 {z}" for x in (0, 32, 64) for z in (80, 90, 100)]
+        call("patch", "create", wall, "--columns", "3", *points(*flat))
+        call("brush", "reshape", "#0", "0", "1", "--by", "0 -8 0",
+             *points("0 0 80"))
+        self.assertEqual(call("patch", "get", "#0", "1")["points"][0],
+                         [0, -8, 80])
+        self.assertEqual(
+            len(call("brush", "get", "#0", "0")["sides"]), 7)
+
+        before = self.map_file(project, "a.map").read_bytes()
+        for exit, code, *arguments in (
+            (CALLED_WRONG, "invalid-parameter", "reshape", "door", "0",
+             "--by", "0 0 1"),
+            (CALLED_WRONG, "invalid-parameter", "reshape", "door", "0",
+             "--by", "0 0 -64", "--sides", "1"),
+            (CALLED_WRONG, "invalid-parameter", "reshape", "door", "0",
+             "--by", "0 40 40", *points("104 0 0")),
+            (FAILED, "not-found", "reshape", "door", "0",
+             "--by", "0 1 0", *points("1 2 3")),
+            (CALLED_WRONG, "invalid-parameter", "clip", "door", "0",
+             "--normal", "0 0 1", "--through", "0 0 64"),
+            (CALLED_WRONG, "invalid-parameter", "clip", "door", "0",
+             "--normal", "0 0 0", "--through", "0 0 32"),
+            (FAILED, "not-supported", "clip", "#0", "1",
+             "--normal", "1 0 0", "--through", "32 0 0"),
+        ):
+            with self.subTest(arguments):
+                error = self.error(exit, "brush", arguments[0], "a",
+                                   *arguments[1:], cwd=project)
+                self.assertEqual(error["code"], code)
+        self.assertEqual(self.map_file(project, "a.map").read_bytes(), before)
+
+        def clip(*arguments):
+            return call("brush", "clip", "door", "0", "--normal", "0 0 1",
+                        *arguments)["brushes"]
+
+        lower, upper = clip("--through", "0 0 32")
+        self.assertEqual((lower["brush"], upper["brush"]), (0, 1))
+        self.assertEqual((lower["bounds"]["max"][2], upper["bounds"]["min"][2]),
+                         (32, 32))
+        self.assertEqual(lower["materials"], [wall])
+
+        upper, = clip("--through", "0 0 16", "--keep", "front",
+                      "--material", "textures/common/caulk")
+        self.assertEqual((upper["bounds"]["min"][2], upper["bounds"]["max"][2]),
+                         (16, 32))
+        self.assertIn("textures/common/caulk", upper["materials"])
+        self.assertEqual(call("map", "check")["errors"], 0)
+
     def test_level(self):
         """A level from nothing, which compiles and plays."""
         project = self.create("--startMap", "level")

@@ -39,6 +39,7 @@ add_library( edit STATIC
 	EditRecovery.cpp
 	EditReferences.cpp
 	EditSession.cpp
+	EditShape.cpp
 	EditTest.cpp
 	EditText.cpp
 	EditTexture.cpp
