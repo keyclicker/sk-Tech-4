@@ -5,6 +5,7 @@
 #include <map>
 
 #include "AssetPictures.h"
+#include "AssetPlacement.h"
 #include "EditAssets.h"
 #include "EditSession.h"
 #include "Operations.h"
@@ -149,4 +150,5 @@ void Asset_AddOperations( idEditOperationTable &table ) {
 	} );
 
 	Asset_AddPictures( table );
+	Asset_AddPlacement( table );
 }

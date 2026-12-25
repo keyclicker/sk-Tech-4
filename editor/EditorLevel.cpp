@@ -161,8 +161,24 @@ std::vector<editorHit_t> idEditorLevel::DrawnHits(
 }
 
 std::optional<float> idEditorLevel::Distance( const editorRay_t &ray ) const {
+	return Surface( ray ).transform(
+		[]( const surface_t &surface ) { return surface.distance; } );
+}
+
+// The normal of a patch is that of its first corner, the back of it counts too
+std::optional<idEditorLevel::surface_t> idEditorLevel::Surface(
+	const editorRay_t &ray ) const {
 	const std::vector<editorHit_t> hits = DrawnHits( ray );
-	return hits.empty() ? std::nullopt : std::optional( hits.front().distance );
+	if ( hits.empty() ) {
+		return std::nullopt;
+	}
+	const editorHit_t &hit = hits.front();
+
+	const auto  &surface = geometry.Shape( hit.place ).surfaces[hit.surface];
+	const idVec3 normal =
+		surface.vertexes[0].normal * geometry.Entities()[hit.place.entity].axis;
+	return surface_t{ hit.distance,
+		normal * ray.direction > 0.0f ? -normal : normal };
 }
 
 editorItem_t idEditorLevel::ItemAt( editorPlace_t place ) const {

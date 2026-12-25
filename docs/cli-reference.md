@@ -226,6 +226,18 @@ to choose by the look. Those that lack an image or a mesh are left out,
 - `--columns` (integer, default `8`): how many are in a row
 - `--size` (integer, default `192`): of each picture, in pixels
 
+## `asset.place`
+
+Put an asset into a map: an entity of a class, or one that shows a model or a
+particle. The file of a model gets a `func_static`, a decl of the type `model` a
+`func_animate` that stands idle, a particle a `func_emitter`. Needs the files of
+the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `type` (`model` or `entityDef` or `particle`, required): what it is
+- `name` (string, required): of the decl, or the path of a model
+- `--origin` (vector, required): where it is
+
 ## `image.info`
 
 The files of an image, their format and size. The engine takes the first that it

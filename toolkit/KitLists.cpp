@@ -184,7 +184,11 @@ void idListWidget::AddTile( int row ) {
 	item->layout = { .width = KitGrow(), .height = KitGrow() };
 	describe( row, item );
 
-	Follow( item, row );
+	const kitSignal_t signal = Follow( item, row );
+	if ( signal.dragged ) {
+		event = { signal.released ? kitListEvent_t::DROP : kitListEvent_t::DRAG,
+			row, signal.modifiers };
+	}
 }
 
 // the last line may be short, and its tiles are as wide as the others
@@ -229,7 +233,8 @@ kitListEvent_t idListWidget::Describe() {
 
 	if ( forMenu ) {
 		ui.Invalidate(); // the press is still for the menu
-	} else if ( event.type != kitListEvent_t::NONE ) {
+	} else if ( event.type != kitListEvent_t::NONE
+		&& event.type != kitListEvent_t::DRAG ) {
 		ui.Used();
 	}
 	return event;

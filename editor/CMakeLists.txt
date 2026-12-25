@@ -23,6 +23,7 @@ add_executable( sktech4-editor
 	Editor.cpp
 	EditorAssetUse.cpp
 	EditorAssets.cpp
+	EditorCarry.cpp
 	EditorCommands.cpp
 	EditorInspector.cpp
 	EditorJobs.cpp

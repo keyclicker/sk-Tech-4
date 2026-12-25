@@ -36,7 +36,12 @@ struct kitListEvent_t {
 		NONE,
 		CHOOSE, // a click, or the arrows went there
 		OPEN,   // a double click or enter
-		TOGGLE  // open or close what is below it in a tree
+		TOGGLE, // open or close what is below it in a tree
+
+		// of a tile: the mouse has taken it along, and let it go. The first
+		// one comes in every description until then
+		DRAG,
+		DROP
 	};
 
 	type_t  type = NONE;

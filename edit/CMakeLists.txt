@@ -44,6 +44,7 @@ add_library( edit STATIC
 	EditTransform.cpp
 	AssetOperations.cpp
 	AssetPictures.cpp
+	AssetPlacement.cpp
 	ClassOperations.cpp
 	DeclOperations.cpp
 	EngineOperations.cpp

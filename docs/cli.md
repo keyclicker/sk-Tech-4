@@ -162,6 +162,20 @@ JSON to a result or an error. They are in one table.
 - The compilers read the file on disk. A map with changes that aren't saved
   isn't compiled, so it can't be in an atomic batch.
 
+## Assets in a map
+
+`asset.place` puts one there without knowing which entity shows it:
+
+```sh
+sk4 asset place game/room model models/mapobjects/crate.lwo --origin "0 0 64"
+sk4 asset place game/room particle smoke --origin "0 0 64"
+```
+
+The file of a model gets a `func_static`, a decl of the type `model` a
+`func_animate` with its first pose, a particle a `func_emitter`, and an `entityDef`
+is one already. One that has the shape of its brushes is refused, the hint says
+what to do instead.
+
 ## Pictures of assets
 
 `asset.picture` draws one asset, `asset.sheet` everything that a pattern finds,

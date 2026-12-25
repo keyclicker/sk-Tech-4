@@ -283,6 +283,9 @@ bool idEditor::SayToolError() {
 }
 
 bool idEditor::FollowTool() {
+	if ( carry ) {
+		return FollowCarry();
+	}
 	if ( !tool.IsBusy() || !tool.Apply() ) {
 		return false;
 	}
@@ -573,7 +576,7 @@ void idEditor::DescribeViewport( idKit &ui, idKitAreas::area_t area ) {
 	// the right button turns the camera, or opens a menu if it did not
 	if ( signal.released && signal.button == kitButton_t::RIGHT
 		&& !signal.dragged && !isGivenUp ) {
-		menuPlace = PlaceIn( viewport, signal.mouse );
+		menuPlace = PlaceIn( viewport, signal.mouse, SnapStep() );
 		PointMenu( viewport, signal.mouse );
 		ui.OpenPopup( viewport.Node(), ui.Mouse() );
 	}
@@ -952,6 +955,7 @@ void idEditor::Describe( idKit &ui ) {
 	std::erase_if(
 		viewports, [&]( const auto &entry ) { return !isDescribed( entry ); } );
 
+	isCarried = false;
 	if ( question || isShowingKeys || chooser || ui.HasPopup() ) {
 		pressedArea = -1; // the next press in a view is not a second one
 	}
@@ -980,6 +984,11 @@ void idEditor::Describe( idKit &ui ) {
 		DescribeMessage( ui, "Nothing is open" );
 	}
 	DescribeStatus( ui );
+	if ( carry && !isCarried ) { // where it came from is gone
+		carry->GiveUp();
+		carry.reset();
+		ui.Invalidate();
+	}
 
 	if ( !soon.empty() ) {
 		ui.Invalidate();

@@ -27,7 +27,7 @@ bool idEditor::HasUnsaved() {
 
 // All of the text is compared, so not in every frame and not in a drag
 void idEditor::FollowUnsaved() {
-	if ( unsavedRevision != level->Revision() && !tool.IsBusy() ) {
+	if ( unsavedRevision != level->Revision() && !IsChanging() ) {
 		unsavedRevision = level->Revision();
 		hasUnsaved = HasUnsaved();
 	}
@@ -41,7 +41,7 @@ Returns whether there is something new to describe
 ================
 */
 bool idEditor::Rest( double now ) {
-	if ( !level || work || tool.IsBusy() ) {
+	if ( !level || work || IsChanging() ) {
 		return false;
 	}
 

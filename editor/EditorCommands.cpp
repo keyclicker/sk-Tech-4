@@ -259,17 +259,19 @@ void idEditor::Nudge( int right, int up, int deep ) {
 		subject.Calls( "move", idJson::Object( { { "by", by } } ) ) );
 }
 
-void idEditor::SetMaterial( const std::string &material ) {
-	const editorSubject_t subject = EditorSubject( *level, selection );
-	if ( subject.brushes.empty() ) {
-		return;
-	}
-	editorSubject_t brushes = subject;
+std::vector<editCall_t> idEditor::PaintCalls(
+	const idEditorSelection &painted, const std::string &material ) const {
+	editorSubject_t brushes = EditorSubject( *level, painted );
 	brushes.numEntities = 0;
-	Do( "Paint with " + material,
-		brushes.Calls( "set",
-			idJson::Object(
-				{ { "material", idJson::FromUTF8( material ) } } ) ) );
+	return brushes.Calls( "set",
+		idJson::Object( { { "material", idJson::FromUTF8( material ) } } ) );
+}
+
+void idEditor::SetMaterial( const std::string &material ) {
+	const auto calls = PaintCalls( selection, material );
+	if ( !calls.empty() ) {
+		Do( "Paint with " + material, calls );
+	}
 }
 
 /*
@@ -323,6 +325,11 @@ void idEditor::MakeRoom() {
 ==============================================================================
 */
 
+// between two places for a thing, 0 is anywhere
+float idEditor::SnapStep( bool isFree ) const {
+	return grid.isSnapping != isFree ? grid.size : 0.0f;
+}
+
 /*
 ================
 idEditor::PlaceIn
@@ -331,7 +338,7 @@ A point for something new, in front of what is seen at a pixel
 ================
 */
 idVec3 idEditor::PlaceIn(
-	const idEditorViewport &viewport, kitVec_t pixel ) const {
+	const idEditorViewport &viewport, kitVec_t pixel, float step ) const {
 	constexpr float AWAY = 32.0f; // from a wall, or a light is in it
 	constexpr float NOTHING = 256.0f;
 
@@ -353,8 +360,7 @@ idVec3 idEditor::PlaceIn(
 			ray.At( distance ? std::max( 0.0f, *distance - AWAY ) : NOTHING );
 	}
 	for ( int i = 0; i < 3; i++ ) {
-		point[i] =
-			EditorSnap_Round( point[i], grid.isSnapping ? grid.size : 0.0f );
+		point[i] = EditorSnap_Round( point[i], step );
 	}
 	return point;
 }
@@ -370,8 +376,8 @@ void idEditor::AddEntity( const std::string &className ) {
 	} else if ( const auto found = viewports.find( lastArea );
 		found != viewports.end() ) {
 		const idEditorCamera &camera = found->second.camera;
-		place = PlaceIn(
-			found->second, { camera.Width() * 0.5f, camera.Height() * 0.5f } );
+		place = PlaceIn( found->second,
+			{ camera.Width() * 0.5f, camera.Height() * 0.5f }, SnapStep() );
 	}
 
 	if ( const auto made = Do( "Add " + className,

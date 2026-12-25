@@ -51,6 +51,7 @@ public:
 	void Draw();
 	// what sk4 does for the editor takes real time
 	void FinishJob();
+	void FinishAssets(); // all pictures that the browser wants
 	// until the GPU has done it, too
 	void Finish() { EditorDrawing_Finish( device ); }
 
@@ -119,6 +120,13 @@ void idScriptEditor::FinishJob() {
 	while ( editor.HasJob() ) {
 		std::this_thread::sleep_for( std::chrono::milliseconds( 20 ) );
 		Wait( 0.2 );
+	}
+}
+
+void idScriptEditor::FinishAssets() {
+	Draw();
+	while ( editor.HasAssetWork() ) {
+		Draw();
 	}
 }
 
@@ -225,9 +233,7 @@ idKitRobot::result_t idScriptEditor::Do( const std::string &line ) {
 		Wait( seconds );
 	} else if ( command == "finish" ) {
 		FinishJob();
-		while ( editor.HasAssetWork() ) {
-			Draw();
-		}
+		FinishAssets();
 	} else if ( command == "theme" ) {
 		std::string name;
 		words >> name;
@@ -461,6 +467,30 @@ int Editor_Measure( const editorStart_t &start ) {
 		script.Draw();
 		MeasureAssets( script );
 		drag( "dragging above assets", brush );
+		const auto carry = [&]( const char *name ) {
+			script.FinishAssets();
+			need( robot.PressOn(
+				"Assets > Assets @ 0.05 0.1", kitButton_t::LEFT ) );
+
+			std::vector<double> times;
+			for ( int i = 0; i < NUM_FRAMES; i++ ) {
+				const std::string place = va(
+					"Camera > Camera @ %f 0.7", 0.2 + 0.6 * i / NUM_FRAMES );
+
+				const auto frame = clock_type::now();
+				need( robot.MoveTo( place ) );
+				script.Draw();
+				script.Finish();
+				times.push_back( MillisecondsSince( frame ) );
+			}
+			need( robot.Key( "escape" ) );
+			need( robot.Release() );
+			PrintTimes( name, std::move( times ) );
+		};
+		carry( "a material over brushes" );
+		need( robot.Click( "Assets > Kind > Models" ) );
+		carry( "a model over a floor" );
+
 		need( robot.PressOn( "Camera > Camera", kitButton_t::RIGHT ) );
 		fly( "flying above assets", editorShading_t::EVEN );
 		need( robot.Release() );

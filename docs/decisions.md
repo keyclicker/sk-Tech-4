@@ -729,3 +729,13 @@ a view follows the mouse. They are in memory only: most take 1 to 4 ms, so a win
 full of them is there within a second.
 Passed over: the pictures of `sk4` from its cache, which need a second process with
 the textures of the game; a thread, which the engine can't share its renderer with.
+
+## 125. An asset is an entity of a class of the game
+
+`asset.place` knows which one: `func_static`, `func_animate`, `func_emitter`. They
+are there in every game on this engine, and its maps are full of them.
+A figure gets `anim`, the pose that the editor shows, and not `start_anim`: it moves
+only when a level asks for it.
+Passed over: a class of our own for all kinds, which the original game wouldn't
+load; to leave the choice to the editor, so that `sk4` and an agent have to know it
+as well.

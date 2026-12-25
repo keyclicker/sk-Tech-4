@@ -18,3 +18,26 @@ entityDef studio_door_slow {
 	"inherit"				"studio_door"
 	"speed"					"40"
 }
+
+// what shows a model or a particle, by the names that every game has them
+
+entityDef func_static {
+	"spawnclass"			"idStaticEntity"
+	"editor_mins"			"?"
+	"editor_maxs"			"?"
+	"editor_usage"			"Something that stands there."
+}
+
+entityDef func_animate {
+	"spawnclass"			"idAnimated"
+	"editor_mins"			"?"
+	"editor_maxs"			"?"
+	"editor_usage"			"A model that moves."
+}
+
+entityDef func_emitter {
+	"spawnclass"			"idFuncEmitter"
+	"editor_mins"			"-8 -8 -8"
+	"editor_maxs"			"8 8 8"
+	"editor_usage"			"Smoke, sparks and the like."
+}

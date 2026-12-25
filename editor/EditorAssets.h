@@ -24,14 +24,23 @@
 ==============================================================================
 */
 
+// as `edit/` calls it: `material`, `model`, `entityDef` or `particle`
+std::string_view EditorAsset_KindOf( previewType_t type );
+
 struct editorAssetEvent_t {
 	enum type_t : uint8_t {
 		CHOOSE,
-		USE // a double click, enter or the button
+		USE, // a double click, enter or the button
+
+		// The mouse takes it along, and lets it go. The first one comes in
+		// every description until then
+		DRAG,
+		DROP
 	};
 
 	type_t        type = CHOOSE;
 	editorAsset_t asset;
+	uint8_t       modifiers = 0;
 };
 
 class idEditorAssets {
@@ -57,6 +66,14 @@ public:
 
 	// Go to one and choose it. False if there is no such asset
 	bool Show( const editorAsset_t &asset );
+
+	// A door has no shape without brushes
+	bool NeedsBrushes( const editorAsset_t &asset ) const;
+	// How large it is around its origin. Nothing if that says little, as of
+	// smoke, or if it isn't known yet
+	idBounds BoundsOf( const editorAsset_t &asset ) const;
+	// may be KIT_NO_IMAGE
+	kitImage_t PictureOf( const editorAsset_t &asset ) const;
 
 	// Look for files and draw pictures for so many milliseconds. True if
 	// something is to be described again

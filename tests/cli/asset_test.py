@@ -92,6 +92,50 @@ class AssetTest(Sk4Test):
             self.error(FAILED, "model", "info", "models/bad.lwo",
                        cwd=project)["code"], "invalid-file")
 
+    def test_place(self):
+        """Each kind gets the entity that shows it."""
+        project = self.create()
+        for name in "static", "animate", "emitter":
+            self.result("decl", "create", "entityDef", f"func_{name}",
+                        '{ "spawnclass" "idStaticEntity" }', cwd=project)
+
+        def place(*arguments, **options):
+            return self.result("asset", "place", "rooms", *arguments,
+                               "--origin", "8 0 16", cwd=project, **options)
+
+        ball = place("model", "models/normals.ase")
+        self.assertEqual(ball["class"], "func_static")
+        self.assertEqual(ball["keys"], {
+            "classname": "func_static", "name": ball["entity"],
+            "model": "models/normals.ase", "origin": "8 0 16"})
+        self.assertEqual(
+            self.result("entity", "get", "rooms", ball["entity"],
+                        cwd=project)["keys"], ball["keys"])
+
+        figure = place("model", "figure")
+        self.assertEqual((figure["class"], figure["keys"]["anim"]),
+                         ("func_animate", "idle"))
+        smoke = place("particle", "test_smoke")
+        self.assertEqual((smoke["class"], smoke["keys"]["model"]),
+                         ("func_emitter", "test_smoke.prt"))
+        self.assertEqual(place("entityDef", "test_box")["class"], "test_box")
+
+    def test_place_errors(self):
+        project = self.create()
+        self.result("decl", "create", "entityDef", "gate",
+                    '{ "editor_mins" "?" }', cwd=project)
+
+        def fail(kind, name):
+            return self.error(FAILED, "asset", "place", "rooms", kind, name,
+                              "--origin", "0 0 0", cwd=project)
+
+        self.assertEqual(fail("entityDef", "nix")["code"], "not-found")
+        self.assertEqual(fail("entityDef", "gate")["code"], "not-supported")
+        self.assertIn("asset references", fail(
+            "model", "models/figure/figure.md5mesh")["hint"])
+        self.assertIn("func_emitter",
+                      fail("particle", "test_smoke")["message"])
+
     def test_errors(self):
         for kind in "image", "sound", "model":
             self.assertEqual(self.error(FAILED, kind, "info", "nix")["code"],
