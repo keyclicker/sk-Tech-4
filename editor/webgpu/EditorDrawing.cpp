@@ -2,15 +2,19 @@
 
 #include "../precompiled.h"
 
+#ifndef __EMSCRIPTEN__
 #include <webgpu/wgpu.h>
+#endif
 
 #include "../../renderer/webgpu/webgpu_host.h"
 #include "EditorDrawing.h"
 #include "EditorShader.h"
 
+#ifndef __EMSCRIPTEN__
 void EditorDrawing_Finish( const idKitDevice &device ) {
 	wgpuDevicePoll( device.Device(), true, nullptr );
 }
+#endif
 
 /*
 ==============================================================================

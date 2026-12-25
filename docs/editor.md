@@ -253,6 +253,8 @@ takes 33 ms from the mouse to the picture, as a brush does.
 - Scripts of `idKitRobot` for the whole program: `sktech4-editor --script`, on
   `tests/editor/studio`, a project of our own, with the same commands as the
   gallery and `expect`.
+- `web-editor`: the page in Chromium. `web-server`: the server alone, and what it
+  has to refuse.
 - Pictures only of our own content.
 
 ## Parts
@@ -268,19 +270,57 @@ Later, in this order unless something else is needed first: faces and textures o
 a brush, points of a patch, clipper; sounds in the asset browser; a link to the
 running game (3.1.4).
 
-## What a page needs (3.4)
+## In a page
 
-The code is the same. There, `main` ends before the device comes, which is why
-everything starts from a callback, and nothing waits.
+`node web/edit.mjs <project>` on the machine that has the project, and a browser:
+the same editor from the same code, compiled to WebAssembly.
 
-- Files: the engine and `edit/` read and write the file system of the page. A
-  server has the project, sends its files and takes the saved ones, with the
-  check of `idEditText` that nobody else has changed them.
-- Compile and run: the server starts them. `idEditorJobs` is the interface, here
-  it starts `sk4`.
-- The game is linked in, as in the page of the engine.
-- Flying needs the pointer lock of the browser. Until then the mouse ends at the
-  edge of the canvas.
+```
+ browser                                    web/edit.mjs, in Node
+ +--------------------------------+         +---------------------------+
+ | sktech4-editor.wasm            |  blocks | Host, Origin, token       |
+ |   /data, /project: web/editor/ | <------ | the game: read            |
+ |   files.js                     |         | the project: read         |
+ +--------------------------------+         +---------------------------+
+```
+
+- **What differs** is in files of its own: `editor/web/` has another `main`, the
+  window is `sys/web/web_toolkit.cpp`. `main` ends before the device comes, which
+  is why everything starts from a callback, and nothing waits.
+- **Files.** `files.js` is a file system of Emscripten. The engine reads a pack
+  here and there and can't wait, so a block of 256 KB is loaded when it is read,
+  with a request that blocks the page (decision 130). What the last start has read
+  is loaded before the start, all at once. The address of a block has the version
+  of its file, so the browser keeps it for good and nothing is loaded twice.
+- **Flying** and every other drag with the camera takes the mouse with the pointer
+  lock of the browser, so it doesn't end at the screen: `idKitPlatform::HoldMouse`.
+- **Keys** of the browser stay with it: reload, full screen, its tabs and tools.
+
+With `game/demo_mars_city1`, on the reference machine with the browser on it:
+
+| | |
+| --- | --- |
+| The first start, 148 MB of the 461 MB of the demo | 5.6 s |
+| The next ones, nothing is loaded | 3.7 s |
+| The same in a window | 1.6 s |
+
+### Who may use it
+
+The server reads files and later writes them and starts programs, so (decision
+132):
+
+- It listens on 127.0.0.1. For another `--address`, or behind a proxy with
+  `--origin`, it makes a token and prints it in the address to open. A cookie has
+  it from then on.
+- The host of a request has to be a name of the server, and its origin the page of
+  the server. So neither another page in the same browser nor a name that points
+  here can use it.
+- It serves a file only if it has found it in the folders `base`, `d3xp` and `demo`
+  of the game or in the content of the project. Nothing that begins with a dot, no
+  key of the game, and no link that leads out: the server names those at the start.
+- There is no encryption of its own. Browsers have WebGPU only for `https://` and
+  for the machine itself, so from elsewhere it is a tunnel, `ssh -L
+  8090:localhost:8090 <host>`, or a proxy with a certificate.
 
 ## Never
 

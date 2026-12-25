@@ -192,7 +192,10 @@ Outline:
             - [x] A field of the inspector takes an asset (#139)
       - [ ] Later: a lit view of a whole large level draws 21 000 surfaces, 48 ms
         a frame where the goal is 33
-- [ ] 3.4 Self-hosted web editor
+- [ ] 3.4 Self-hosted web editor: [editor.md](editor.md), "In a page"
+      - [x] The editor in a page, to look at (#146)
+      - [ ] Save, recover, one user at a time
+      - [ ] Compile and play
 - [ ] Tag `stage-3-editor`
 
 ## Open questions

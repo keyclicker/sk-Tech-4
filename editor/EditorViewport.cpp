@@ -200,8 +200,11 @@ void idEditorOverlay::UpdateWorld( const editorEntity_t &world ) {
 	const size_t size = std::max(
 		SMALLEST, ( world.shapes.size() + MAX_BLOCKS - 1 ) / MAX_BLOCKS );
 
-	size_t numBlocks = 0;
-	for ( const auto &shapes : world.shapes | std::views::chunk( size ) ) {
+	const std::span all( world.shapes );
+	size_t          numBlocks = 0;
+	for ( size_t at = 0; at < all.size(); at += size ) {
+		const auto shapes =
+			all.subspan( at, std::min( size, all.size() - at ) );
 		if ( numBlocks == blocks.size() ) {
 			blocks.emplace_back( device );
 		}
@@ -319,12 +322,20 @@ void idEditorViewport::Move(
 		lastDrag = {};
 		pivot = PointAt( signal.mouse, level );
 		flownUntil = ui.Platform().Time();
+		ui.Used(); // the menu is for a click, and that isn't known yet
 	}
 
 	isFlying =
 		signal.held && !camera.IsFlat() && signal.button == kitButton_t::RIGHT;
 	if ( isFlying ) {
 		Fly( ui );
+	}
+
+	// only a real drag, a click opens a menu at the mouse
+	if ( const bool holds = signal.held && isSteering && signal.dragged;
+		holds != holdsMouse ) {
+		holdsMouse = holds;
+		ui.Platform().HoldMouse( holds );
 	}
 
 	const kitVec_t moved = signal.drag - lastDrag;

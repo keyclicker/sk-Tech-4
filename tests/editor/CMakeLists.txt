@@ -30,7 +30,7 @@ endforeach()
 
 # The whole program, used by a robot
 find_package( Python3 COMPONENTS Interpreter )
-if( TARGET sktech4-editor AND Python3_FOUND )
+if( TARGET sktech4-editor AND Python3_FOUND AND NOT EMSCRIPTEN )
 	add_test( NAME editor-scripts
 		COMMAND ${Python3_EXECUTABLE}
 			${CMAKE_CURRENT_SOURCE_DIR}/scripts_test.py

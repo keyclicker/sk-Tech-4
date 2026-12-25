@@ -193,6 +193,13 @@ node web/serve.mjs build/web-debug/www
   build/linux-release/sktech4-editor game/demo_mc_underground --measure
   ```
 
+- The editor in a page needs both `linux-release` and `web-release`:
+
+  ```sh
+  node web/edit.mjs tests/editor/studio --data tests/data
+  node tests/web/editor_test.mjs build/web-release/editor-www /tmp/pictures
+  ```
+
 - New source files go into the `CMakeLists.txt` of their directory.
 - `base.so` and `d3xp.so` have their own copy of `idlib` and its state.
 - Servers are announced to and looked up at a master server only if

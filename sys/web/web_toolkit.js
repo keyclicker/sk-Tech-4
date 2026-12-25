@@ -22,6 +22,18 @@ const toolkitLibrary = {
 	},
 	$toolkit__deps: [ "$stringToNewUTF8", "Web_Text", "free" ],
 
+	// Whoever calls exit() means it, whatever waits to be called back. Nothing
+	// of the program runs after that, and Module.onExit gets the code. So main
+	// may not return, see emscripten_exit_with_live_runtime
+	$endOnExit__postset: `quit_ = ( code, reason ) => {
+		if ( !ABORT ) {
+			ABORT = true;
+			Module[ "onExit" ]?.( code );
+		}
+		throw reason;
+	};`,
+	$endOnExit() {},
+
 	// A field that nobody sees takes the text, as an input method and the
 	// clipboard of a browser need one
 	Web_OpenField() {
@@ -63,7 +75,7 @@ const toolkitLibrary = {
 		Module.canvas.addEventListener( "contextmenu",
 			( event ) => event.preventDefault() );
 	},
-	Web_OpenField__deps: [ "$toolkit" ],
+	Web_OpenField__deps: [ "$toolkit", "$endOnExit" ],
 
 	// where an input method opens its window, in pixels of the page
 	Web_PlaceField( x, y ) {
@@ -99,6 +111,16 @@ const toolkitLibrary = {
 		Module.canvas.style.cursor = UTF8ToString( name );
 	},
 	Web_SetCursor__deps: [ "$UTF8ToString" ],
+
+	// The browser hides the mouse and tells only how far it moves
+	Web_HoldMouse( isHeld ) {
+		if ( isHeld ) {
+			// it may say no, and then the mouse ends at the screen
+			Module.canvas.requestPointerLock()?.catch( () => {} );
+		} else {
+			document.exitPointerLock();
+		}
+	},
 
 	// a browser may say no
 	Web_WriteClipboard( text ) {

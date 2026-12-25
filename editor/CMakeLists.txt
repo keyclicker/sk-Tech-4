@@ -37,26 +37,20 @@ add_executable( sktech4-editor
 	EditorPoints.cpp
 	EditorProblems.cpp
 	EditorScene.cpp
-	EditorScript.cpp
 	EditorSurfaces.cpp
 	EditorTexture.cpp
 	EditorTool.cpp
 	EditorUpkeep.cpp
 	EditorViewport.cpp
-	main.cpp
+	EditorWindow.cpp
 	webgpu/EditorView.cpp
 
-	../cli/Settings.cpp
-	../sys/null/null_gl.cpp
 	../sys/null/null_platform.cpp
-	../sys/posix/posix_tool.cpp
-	../sys/sdl/sdl_native.cpp
-	../sys/sdl/sdl_toolkit.cpp
 )
 
 # sktech4 has the same engine, the objects are linked again
 target_sources( sktech4-editor PRIVATE
-	"$<FILTER:$<TARGET_OBJECTS:sktech4>,EXCLUDE,/(entry|sdl_[a-z]+)[.]cpp>" )
+	"$<FILTER:$<TARGET_OBJECTS:sktech4>,EXCLUDE,/(entry|sdl_[a-z]+|web_(entry|input))[.]cpp>" )
 
 target_link_libraries( sktech4-editor PRIVATE
 	arb-wgsl
@@ -65,12 +59,27 @@ target_link_libraries( sktech4-editor PRIVATE
 	host-webgpu
 	miniz
 	preview-webgpu
-	SDL3::SDL3
 	stb
-	${CMAKE_DL_LIBS}
 )
 
 if( SKTECH4_STATIC_GAME )
 	target_sources( sktech4-editor PRIVATE
 		$<TARGET_OBJECTS:${SKTECH4_STATIC_GAME}> )
 endif()
+
+if( EMSCRIPTEN )
+	add_subdirectory( web )
+	return()
+endif()
+
+target_sources( sktech4-editor PRIVATE
+	EditorScript.cpp
+	main.cpp
+
+	../cli/Settings.cpp
+	../sys/null/null_gl.cpp
+	../sys/posix/posix_tool.cpp
+	../sys/sdl/sdl_native.cpp
+	../sys/sdl/sdl_toolkit.cpp
+)
+target_link_libraries( sktech4-editor PRIVATE SDL3::SDL3 ${CMAKE_DL_LIBS} )

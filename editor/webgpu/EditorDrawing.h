@@ -20,7 +20,7 @@
 ==============================================================================
 */
 
-// Wait until everything is drawn, to measure it
+// Wait until everything is drawn, to measure it. A page can't wait
 void EditorDrawing_Finish( const idKitDevice &device );
 
 // Lines in the memory of the GPU. Set them when they are others
