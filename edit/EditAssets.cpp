@@ -990,6 +990,7 @@ std::vector<std::string> idEditAssets::ImagesOf(
 	std::ranges::stable_sort( references.list, {}, rank );
 
 	std::vector<std::string> images;
+	images.reserve( references.list.size() );
 	for ( const editReference_t &reference : references.list ) {
 		images.push_back( reference.asset.name );
 	}
