@@ -88,6 +88,11 @@ public:
 	// Asks before if something isn't saved
 	void Quit();
 	bool WantsToQuit() const { return quit; }
+	bool HasUnsaved();
+	// Copy what isn't saved now, and not when it is time for it. False if it
+	// can't
+	bool KeepCopy();
+	std::string MapPath() const; // of the level that is open, or empty
 
 	idEditorLevel &Level() { return *level; }
 	idEditorViewport *Viewport( editorViewKind_t kind );
@@ -254,7 +259,6 @@ private:
 
 	// a step of the history is not finished
 	bool IsChanging() const { return tool.IsBusy() || carry; }
-	bool HasUnsaved();
 	void FollowUnsaved();
 	bool LookAtFiles();
 	void TakeTheirs();

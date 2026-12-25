@@ -37,6 +37,7 @@ public:
 
 	// For whoever looks at it from outside
 	idKit &Ui() { return view.Ui(); }
+	idEditor &Editor() { return editor; }
 	int NumFrames() const { return numFrames; }
 
 private:

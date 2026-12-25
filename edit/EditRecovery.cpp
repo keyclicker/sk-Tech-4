@@ -150,7 +150,7 @@ editResult_t<void> idEditRecovery::Write() {
 	for ( const std::string &path : documents.ChangedPaths() ) {
 		const idEditText &text = documents.FindChanged( path )->Text();
 		copy_t            copy = { { path, documents.BaseOf( path ) },
-					   std::hash<std::string>()( text.Bytes() ) };
+					   EditText_Hash( text.Bytes() ) };
 
 		const auto old =
 			std::ranges::find_if( written, [&]( const copy_t &one ) {

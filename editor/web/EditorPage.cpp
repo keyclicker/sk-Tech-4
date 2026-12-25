@@ -70,4 +70,22 @@ EMSCRIPTEN_KEEPALIVE int Editor_NumFrames() {
 	return pageWindow ? pageWindow->NumFrames() : 0;
 }
 
+// the level that is open, `maps/game/room.map`
+EMSCRIPTEN_KEEPALIVE const char *Editor_Map() {
+	static std::string path;
+	path = pageWindow ? pageWindow->Editor().MapPath() : "";
+	return path.c_str();
+}
+
+EMSCRIPTEN_KEEPALIVE bool Editor_HasUnsaved() {
+	return pageWindow && pageWindow->Editor().HasUnsaved();
+}
+
+// the page may be gone soon
+EMSCRIPTEN_KEEPALIVE void Editor_KeepCopy() {
+	if ( pageWindow ) {
+		pageWindow->Editor().KeepCopy();
+	}
+}
+
 } // extern "C"

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <algorithm>
-#include <functional>
 #include <random>
 #include <span>
 #include <system_error>
@@ -225,8 +224,32 @@ editHunks_t idEditText::Combine(
 ==============================================================================
 */
 
+/*
+================
+EditText_Hash
+
+FNV-1a on words of 8 bytes, for texts of megabytes. The shift takes what a
+product has in its high bits back to the low ones
+================
+*/
+uint64_t EditText_Hash( std::string_view text ) {
+	constexpr uint64_t PRIME = 0x100000001b3;
+
+	uint64_t   hash = 0xcbf29ce484222325;
+	const auto add = [&]( std::string_view part ) {
+		uint64_t word = 0;
+		memcpy( &word, part.data(), part.size() );
+		hash = ( hash ^ word ) * PRIME;
+		hash ^= hash >> 32;
+	};
+	for ( size_t at = 0; at < text.size(); at += sizeof( uint64_t ) ) {
+		add( text.substr( at, sizeof( uint64_t ) ) );
+	}
+	return hash;
+}
+
 idEditText::stamp_t idEditText::StampOf( const std::string &bytes ) {
-	return { bytes.size(), std::hash<std::string>()( bytes ) };
+	return { bytes.size(), EditText_Hash( bytes ) };
 }
 
 /*

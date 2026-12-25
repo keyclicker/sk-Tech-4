@@ -464,6 +464,10 @@ void idEditor::chooser_t::Find() {
 	}
 }
 
+std::string idEditor::MapPath() const {
+	return level && level->IsOpen() ? level->Path() : "";
+}
+
 void idEditor::ChooseMap() {
 	chooser.emplace();
 	chooser->title = "Open a map";

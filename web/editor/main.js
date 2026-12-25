@@ -3,11 +3,14 @@
 
 import createEditor from "./sktech4-editor.mjs";
 import { ServerFiles } from "./files.js";
+import { Session, TakenError } from "./session.js";
 
 const $ = ( id ) => document.getElementById( id );
 
 const map = new URLSearchParams( location.search ).get( "map" ) ?? "";
+const session = new Session;
 const log = [];
+let isOver = false;
 
 function show( title, text = "" ) {
 	$( "message" ).hidden = false;
@@ -17,7 +20,9 @@ function show( title, text = "" ) {
 
 // Nothing goes on after that
 function end( title, text ) {
+	isOver = true;
 	$( "canvas" ).hidden = true;
+	$( "banner" ).hidden = true;
 	$( "again" ).hidden = false;
 	show( title, text );
 }
@@ -44,12 +49,73 @@ async function webgpuProblem() {
 	return null;
 }
 
-async function ask( address ) {
-	const answer = await fetch( address );
-	if ( !answer.ok ) {
-		throw new Error( await answer.text() );
+// Take the project. If somebody has it, the user decides
+async function takeProject() {
+	try {
+		return await session.take();
+	} catch ( error ) {
+		if ( !( error instanceof TakenError ) ) {
+			throw error;
+		}
+
+		show( "Somebody is working on this project",
+			`Another page has it open since ${ error.since.toLocaleString() }. `
+			+ "If you take over, that page can't save any more. What isn't "
+			+ "saved there is offered to you, up to its last copy." );
+		$( "insist" ).hidden = false;
+		await new Promise( ( done ) =>
+			$( "insist" ).addEventListener( "click", done, { once: true } ) );
+		$( "insist" ).hidden = true;
+		return session.take( true );
 	}
-	return answer.json();
+}
+
+function followServer( files ) {
+	const banner = $( "banner" );
+
+	session.listen( {
+		onFiles: ( news ) => files.apply( news ),
+		onAway( why ) {
+			banner.textContent = "The server doesn't answer, so nothing can be "
+				+ `saved until it does. Keep this page open. (${ why })`;
+			banner.hidden = isOver;
+		},
+		onBack( all ) {
+			banner.hidden = true;
+			files.applyAll( all );
+			files.sendCopies();
+		},
+		onTaken: () => end( "Somebody else has taken over",
+			"This page can't save any more. A copy of what wasn't saved is "
+			+ "offered to whoever has the project now." ),
+	} );
+}
+
+// Closing a page is so easy that it has to ask, and it may just vanish
+function followEditor( editor ) {
+	addEventListener( "beforeunload", ( event ) => {
+		if ( !isOver && editor._Editor_HasUnsaved() ) {
+			event.preventDefault();
+		}
+	} );
+	document.addEventListener( "visibilitychange", () => {
+		if ( !isOver && document.hidden ) {
+			editor._Editor_KeepCopy();
+		}
+	} );
+
+	// the address opens the same level again
+	let shown = "";
+	setInterval( () => {
+		const path = isOver ? "" : editor.UTF8ToString( editor._Editor_Map() );
+		if ( path && path !== shown ) {
+			shown = path;
+			const name = path.replace( /^maps\//, "" ).replace( /\.map$/, "" );
+			document.title = `${ name } - sk-Tech 4 editor`;
+			history.replaceState( null, "",
+				`?map=${ encodeURIComponent( name ).replaceAll( "%2F", "/" ) }` );
+		}
+	}, 1_000 );
 }
 
 // What was read of the files until the level was there: about the same as the
@@ -84,17 +150,22 @@ async function start() {
 				? end( "The editor has stopped", log.slice( -10 ).join( "\n" ) )
 				: end( "The editor is closed" ),
 		} ),
-		ask( "api/files" ).then( async ( list ) => {
-			const files = new ServerFiles( list );
+		takeProject().then( async ( folders ) => {
+			const files = new ServerFiles( session.id, folders );
+			followServer( files );
 			await files.load( memory.read(), ( part ) =>
 				show( "Loading the game", `${ Math.round( part * 100 ) } %` ) );
 			return files;
 		} ),
 	] );
 
+	if ( isOver ) {
+		return;
+	}
 	files.mount( editor.FS );
 	$( "message" ).hidden = true;
 	editor.callMain( map ? [ map ] : [] );
+	followEditor( editor );
 
 	setTimeout( () => memory.write( files.used ), memory.after );
 
