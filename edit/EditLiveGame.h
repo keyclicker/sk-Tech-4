@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-#include "EditGameOutput.h"
+#include "EditHelper.h"
 #include "EditProject.h"
 #include "EditResult.h"
 
@@ -17,9 +17,8 @@
 
     A running game
 
-    The engine as a process of its own, so a crash of the game is an answer
-    and not the end of whoever asked. It plays as many tics as it is told to
-    and stands still in between, see framework/RemoteControl.h.
+    The engine as a process of its own, see EditHelper.h. It plays as many tics
+as it is told to and stands still in between, see framework/RemoteControl.h.
 
     Each game begins with an empty folder for its saves, and nothing in it
     depends on a clock: the same requests give the same game.
@@ -53,15 +52,13 @@ public:
 		const editLiveGame_t &setup, std::vector<std::string> command,
 		const std::filesystem::path &folder );
 
-	~idEditLiveGame();
-
 	idEditLiveGame( const idEditLiveGame & ) = delete;
 	idEditLiveGame &operator=( const idEditLiveGame & ) = delete;
 
 	const editLiveGame_t &GetSetup() const { return setup; }
 
 	// what it prints
-	const std::filesystem::path &GetLog() const { return log; }
+	const std::filesystem::path &GetLog() const { return helper->GetLog(); }
 
 	// Do what an operation asks for. What the engine warned about meanwhile is
 	// added to `warnings`
@@ -69,21 +66,19 @@ public:
 		std::vector<std::string> &warnings );
 
 	// False after an answer that was the last one
-	bool IsRunning() const { return process != nullptr; }
+	bool IsRunning() const { return helper->IsRunning(); }
 
 	// Let it quit in order, an error if it can't
-	editResult_t<void> Stop();
+	editResult_t<void> Stop() { return helper->Stop(); }
 
 private:
 	editLiveGame_t                setup;
 	std::unique_ptr<idSysLock>    lock; // of its folder
-	std::filesystem::path         log;
-	std::unique_ptr<idSysProcess> process;
+	std::unique_ptr<idEditHelper> helper;
 
 	explicit idEditLiveGame( editLiveGame_t setup )
 		: setup( std::move( setup ) ) {}
 
 	editResult_t<std::filesystem::path> TakeFolder(
 		const std::filesystem::path &games );
-	editError_t Lost( bool isHanging );
 };
