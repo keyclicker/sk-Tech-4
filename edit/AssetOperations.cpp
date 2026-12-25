@@ -4,6 +4,7 @@
 
 #include <map>
 
+#include "AssetPictures.h"
 #include "EditAssets.h"
 #include "EditSession.h"
 #include "Operations.h"
@@ -146,4 +147,6 @@ void Asset_AddOperations( idEditOperationTable &table ) {
 		.needs = EDIT_NEEDS_FILES,
 		.function = AssetReferences,
 	} );
+
+	Asset_AddPictures( table );
 }

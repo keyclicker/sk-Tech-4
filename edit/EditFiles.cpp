@@ -154,3 +154,37 @@ editResult_t<std::string> EditFiles_Read( idFile &file ) {
 	}
 	return bytes;
 }
+
+/*
+================
+EditFiles_Written
+
+The system knows the time better than the engine, which counts seconds. How
+wide its number is differs between systems
+================
+*/
+std::string EditFiles_Written( const std::filesystem::path &path ) {
+	std::error_code error;
+	const auto      time = std::filesystem::last_write_time( path, error );
+	const auto      nanoseconds =
+		std::chrono::duration_cast<std::chrono::nanoseconds>(
+			time.time_since_epoch() );
+
+	return std::to_string( static_cast<int64_t>( nanoseconds.count() ) );
+}
+
+/*
+================
+EditFiles_State
+================
+*/
+std::string EditFiles_State( const std::string &path ) {
+	const std::unique_ptr<idFile> file = EditFiles_Open( path );
+	if ( !file ) {
+		return {};
+	}
+
+	const std::string origin = EditFiles_Origin( *file ).path;
+	return origin + " " + EditFiles_Written( origin ) + " "
+		+ std::to_string( file->Length() );
+}

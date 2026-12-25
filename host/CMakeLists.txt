@@ -7,6 +7,7 @@ endif()
 
 add_library( host STATIC
 	HostEngine.cpp
+	HostMaterials.cpp
 	HostPoses.cpp
 	../cli/ToolEngine.cpp
 )

@@ -26,7 +26,8 @@ APIS = {
     "WebGPU": (
         r"\b(wgpu[A-Z]|WGPU)",
         ("renderer/webgpu/", "toolkit/webgpu/", "toolkit/gallery/",
-            "editor/webgpu/", "host/webgpu/", "tests/toolkit/pictures.cpp"),
+            "editor/webgpu/", "host/webgpu/", "preview/webgpu/",
+            "tests/toolkit/pictures.cpp"),
     ),
 }
 
@@ -51,7 +52,8 @@ TOOLKIT_INCLUDES = re.compile(
 # Modules on top of the engine, and who may include them besides themselves
 USERS = {
     "editor": ("tests/editor/",),
-    "host": ("editor/",),
+    "host": ("editor/", "preview/"),
+    "preview": ("editor/",),
 }
 MODULE_INCLUDE = re.compile(
     rf"""\s*#\s*include\s*"(?:[^"]*/)?({"|".join(USERS)})/"""

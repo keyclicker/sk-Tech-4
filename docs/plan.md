@@ -170,6 +170,9 @@ Outline:
                   #114, #115)
             - [x] Step, input, state, pictures, conditions (#116, #117)
             - [x] Tests of a project (#118)
+      - [x] 3.1.5 What a level without an editor was missing
+            - [x] Limits of long lists, the scale of new textures (#126, #127)
+            - [x] Pictures of assets (#134)
 - [x] 3.2 UI toolkit on WebGPU, standalone: [toolkit.md](toolkit.md)
       - [x] 3.2.1 Design (#107)
       - [x] 3.2.2 Core: tree, layout, input, focus (#108)
@@ -183,7 +186,7 @@ Outline:
       - [x] 3.3.4 Tools: move, rotate, scale, create, undo, save (#129)
       - [x] 3.3.5 Problems, compile, run (#132)
       - [ ] 3.3.6 Faces, textures, points of patches
-      - [ ] 3.3.7 Asset browser
+      - [ ] 3.3.7 Asset browser. `preview/` draws its pictures
 - [ ] 3.4 Self-hosted web editor
 - [ ] Tag `stage-3-editor`
 

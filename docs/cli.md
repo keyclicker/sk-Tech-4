@@ -19,6 +19,8 @@ four ways to call it.
 - `edit/`: the editing API, a library of the engine. No window, no drawing, no
   terminal, no global selection. It may use `idlib`, `framework`,
   `cm` and `tools`. The engine and the game don't know it, and build without.
+- `preview/`: draws assets, for a program with a GPU. `sktech4-preview` does it
+  for `sk4`.
 - `cli/`: the executable `sk4`. Turns arguments into operations and results
   into text. No logic that the editor would miss.
 - `sk4` starts only the parts of the engine that an operation says it needs:
@@ -159,6 +161,44 @@ JSON to a result or an error. They are in one table.
   outside to an entity, and no `.lin` file stays behind.
 - The compilers read the file on disk. A map with changes that aren't saved
   isn't compiled, so it can't be in an atomic batch.
+
+## Pictures of assets
+
+`asset.picture` draws one asset:
+
+```sh
+sk4 asset picture material textures/base_wall/lfwall13f3
+sk4 asset picture model monster_demon_imp --animation walk --time 0.4
+```
+
+- A material is on a flat square, as large as the texture is on a new brush, and
+  its size in units is in the answer. There is even light, and a lamp close by
+  that shows bumps and what shines. A checker is behind what one can look
+  through. A light is shown by what it throws on a white floor, a material that
+  the game doesn't draw by its image for editors, as `"look": "hidden"`.
+- Models and entities are seen from the side that shows most of them. An entity
+  without a model is a box in the color of its class. With `animation` a figure
+  takes a pose, otherwise it stands as it was made.
+- What moves is shown at a moment at which there is something to see, a strobe
+  when it is bright. `time` is for another one.
+- Every asset has the same light, so a dark one is dark beside others.
+- What the engine can't use is `broken`, and the warnings say why.
+- `sktech4-preview` draws. It is a process of its own with the engine and a GPU,
+  asked over a private channel (decision 121). It ends with the session, so in a
+  `sk4 batch` only the first picture waits for its start. Without a GPU the error
+  is `no-gpu`, after a crash of the driver `preview-failed` with the log.
+- Pictures stay in `.sk4/previews` of the project, under a name that is made of
+  all that is in them (decision 122). Without a project there has to be a `path`.
+- It reads files, so a batch with changes that aren't saved has no pictures.
+
+| With the demo, on a Radeon 890M | |
+| --- | --- |
+| One picture | 0.6-1 s |
+| The next one of a batch | 0.04 s |
+| One that is there already | 0.1 s |
+
+`idPreview` knows neither the process nor `sk4`: the editor can draw with it on
+its own device, for the asset browser.
 
 ## Example: a level from nothing
 

@@ -2,6 +2,7 @@
 
 #include "precompiled.h"
 
+#include "../host/HostMaterials.h"
 #include "EditorScene.h"
 
 constexpr float CUBE_SIZE = 512.0f;
@@ -24,19 +25,6 @@ enum : int {
 ==============================================================================
 */
 
-static const idMaterial *FindLightMaterial( const char *name, bool isAmbient ) {
-	const std::string text = std::string( "material " ) + name + " {\n"
-		+ ( isAmbient ? "\tambientLight\n" : "" )
-		+ "\tnoShadows\n\tlightFalloffImage _noFalloff\n"
-		  "\t{\n\t\tforceHighQuality\n\t\tmap _white\n\t\tcolored\n\t}\n}\n";
-
-	idDecl *decl =
-		declManager->CreateNewDecl( DECL_MATERIAL, name, "materials/_editor" );
-	decl->SetText( text.c_str() );
-	decl->Invalidate();
-	return declManager->FindMaterial( name );
-}
-
 void idEditorScene::AddEvenLights() {
 	const auto add = [&]( const char *name, bool isAmbient, float strength ) {
 		renderLight_t light = {};
@@ -44,7 +32,7 @@ void idEditorScene::AddEvenLights() {
 		light.pointLight = true;
 		light.noShadows = true;
 		light.lightRadius = idVec3( 1.0f, 1.0f, 1.0f ) * MAX_WORLD_SIZE;
-		light.shader = FindLightMaterial( name, isAmbient );
+		light.shader = HostMaterial_Light( name, isAmbient );
 		light.allowLightInViewID = VIEW_EVEN;
 		light.shaderParms[SHADERPARM_RED] = strength;
 		light.shaderParms[SHADERPARM_GREEN] = strength;

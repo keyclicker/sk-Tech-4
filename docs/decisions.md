@@ -693,3 +693,31 @@ because most walls have 256 texels. The image is the one for editors
 (`qer_editorimage`): where it differs from the color image it fits better.
 Without an image it is 64 units, as before.
 Passed over: 128 units for everything, which is right for 16 % of the sides.
+
+## 121. Another process draws assets for `sk4`
+
+`sktech4-preview` has the renderer, the game and a device, and answers over the
+private channel of decision 90. `sk4` starts it when a picture is asked for and
+isn't there. So `sk4` needs no GPU library, starts in milliseconds and survives a
+driver. The code that draws is `preview/`, on top of `host/`: the editor uses it in
+its own process, where the device and the engine are there already.
+Passed over: a renderer in `sk4`, which every call would carry and a driver could
+crash; the game over `game.picture`, which needs a map to put things into; a
+renderer that is not the engine's, which would show materials as they are not.
+
+## 122. A picture is named after what is in it
+
+The name has a number made of the request and of the state of each decl and file
+that one sees in the picture: textures, meshes, skins, what is inherited. A file
+with that name is the right one, so nothing has to be thrown away after a change
+and two processes can't disturb each other. The oldest ones go when there are 500.
+Passed over: a time for the whole project, after which every change of a script
+draws all pictures again; asking the engine which files it has read, which needs
+the engine to run.
+
+## 123. Assets are lit the same and not made brighter
+
+One light for all, so that a dark wall is dark next to a white one: that is what
+one wants to know. It is about as bright as white can be without losing the lines
+in it.
+Passed over: an exposure for each picture, which makes all of them the same grey.

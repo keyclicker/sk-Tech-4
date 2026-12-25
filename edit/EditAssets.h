@@ -42,6 +42,8 @@ struct editAsset_t {
 };
 
 editAsset_t EditAsset_Make( std::string_view type, std::string_view name );
+// What the key `model` of an entity names: a decl, a particle or a file
+editAsset_t EditAsset_OfModel( std::string_view name );
 
 struct editReference_t {
 	editAsset_t asset;
