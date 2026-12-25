@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 SKIPPED = 77
 
 
-class EditorTest(unittest.TestCase):
+class EditorCase(unittest.TestCase):
     """Each test has a project of its own, a copy of studio/."""
 
     def setUp(self):
@@ -40,12 +40,15 @@ class EditorTest(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertEqual(run.stderr, "")
 
+
+class EditorTest(EditorCase):
+    """Look at a level and change it."""
+
     def test_open(self):
         self.use("expect label:Opened maps/studio.map")
         self.use("""
-            click Search
             type rooms
-            click maps/rooms.map
+            key enter
             expect label:Opened maps/rooms.map
             """, map_name="")
 
@@ -92,6 +95,7 @@ class EditorTest(unittest.TestCase):
             expect Inspector > lamp
             click Top > Top @ 0.6 0.6
             expect no Inspector > lamp
+            key escape
             press Top > Top @ 0.6 0.25
             move Top > Top @ 0.75 0.4
             release
@@ -133,6 +137,131 @@ class EditorTest(unittest.TestCase):
         text = (self.project / "studio/maps/studio.map").read_text()
         self.assertEqual(text.count('"light_radius" "96 96 96"'), 2)
         self.assertNotIn('"speed" "55"', text)
+
+    def test_move(self):
+        """With the mouse, a key, a number and the arrows."""
+        self.use("""
+            size 1600 1000
+            click Outliner > Entities > light
+            click lamp
+            drag Top > Top @ 0.734 0.1 -64 32
+            expect Inspector > X = -160
+            expect Inspector > Y = -32
+            expect label:Move lamp by -64 -32 0
+            key ctrl+Z
+            expect Inspector > X = -96
+            key ctrl+shift+Z
+            expect Inspector > X = -160
+            key ctrl+Z
+
+            hover Top > Top @ 0.5 0.5
+            key G
+            key X
+            key 3
+            key 2
+            expect label:Move lamp by 32 0 0   [32]
+            key enter
+            expect Inspector > X = -64
+            expect Inspector > Y = 0
+
+            # and one that is taken back leaves no step
+            key G
+            hover Top > Top @ 0.9 0.9
+            key escape
+            expect label:Taken back
+            expect Inspector > X = -64
+            key pageup
+            expect Inspector > Z = 136
+            key left
+            expect Inspector > X = -72
+
+            click Inspector > X
+            key ctrl+A
+            type 10
+            key enter
+            expect Inspector > X = 10
+            key escape
+            hover Top > Top @ 0.5 0.5
+            key G
+            expect label:Select something first
+            """)
+
+    def test_brushes(self):
+        """Draw one, change it, make a room and a door."""
+        self.use("""
+            size 1600 1000
+            click Material
+            key ctrl+A
+            type textures/studio/door
+            key enter
+            click Brush
+            press Top > Top @ 0.6 0.4
+            move Top > Top @ 0.8 0.7
+            release
+            expect Inspector > a brush of the world
+            expect label:1 selected
+
+            key 1
+            hover Top > Top @ 0.5 0.5
+            key S
+            key X
+            key 2
+            key enter
+            key R
+            key 9
+            key 0
+            key enter
+            expect label:Rotate a brush by 90° around Z   [90]
+
+            key ctrl+Z
+            key ctrl+Z
+            menu Top > Top @ 0.7 0.55
+            click Make a room of it
+            expect label:6 selected
+            key ctrl+Z
+            key escape
+            menu Top > Top @ 0.6 0.55
+            expect Inspector > a brush of the world
+            click Make an entity of it…
+            type studio_door
+            key enter
+            expect Inspector > classname = studio_door
+            menu Top > Top @ 0.7 0.55
+            click Give brushes to the world
+            expect Inspector > a brush of the world
+            key ctrl+S
+            """)
+        text = (self.project / "studio/maps/studio.map").read_text()
+        self.assertEqual(text.count('"studio_door"'), 1)
+        self.assertIn("textures/studio/door", text)
+
+    def test_add_and_delete(self):
+        self.use("""
+            size 1600 1000
+            click Add
+            click Light
+            expect Outliner > Entities > light_1
+            key shift+D
+            expect Outliner > Entities > light_2
+            key delete
+            expect no Outliner > Entities > light_2
+            key ctrl+Z
+            expect Outliner > Entities > light_2
+
+            # what was done, and back to before all of it
+            click Edit
+            click History
+            click As it was opened
+            expect no Outliner > Entities > light_1
+            """)
+
+    def test_keys_are_listed(self):
+        self.use("""
+            key F1
+            expect Keys > Duplicate, delete
+            key escape
+            expect no Keys
+            """)
 
     def test_expect(self):
         """The robot tells what it doesn't find."""

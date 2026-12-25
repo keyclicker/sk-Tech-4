@@ -81,6 +81,9 @@ kitEdit_t KitTextField( idKit &ui, std::string_view label, std::string &value,
 		item->layout.width = KitGrow( 1.0f, 40.0f );
 	}
 
+	if ( text.begins && !ui.Last( item.Id() ) ) {
+		ui.SetFocus( item.Id() );
+	}
 	const kitSignal_t signal =
 		ui.Behave( item, KIT_FOCUSABLE | KIT_TAKES_TEXT );
 	const kitId_t id = item.Id();
@@ -114,7 +117,9 @@ kitEdit_t KitTextField( idKit &ui, std::string_view label, std::string &value,
 
 		if ( ends ) {
 			ui.StopEditing();
-			if ( signal.focused ) {
+			if ( signal.focused && text.leaves ) {
+				ui.SetFocus( KIT_NO_ID );
+			} else if ( signal.focused ) {
 				ui.StartEditing( id, value ).SelectAll();
 			}
 		}
@@ -147,6 +152,12 @@ static std::string FormatNumber( double value, const kitNumber_t &number ) {
 	if ( text.starts_with( '-' )
 		&& text.find_first_not_of( "-0." ) == std::string::npos ) {
 		text.erase( 0, 1 );
+	}
+	if ( number.isShort && text.contains( '.' ) ) {
+		text.erase( text.find_last_not_of( '0' ) + 1 );
+		if ( text.ends_with( '.' ) ) {
+			text.pop_back();
+		}
 	}
 	return text;
 }

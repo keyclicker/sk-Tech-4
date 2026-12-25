@@ -93,6 +93,7 @@ struct kitNumber_t {
 	double max = 1e30; // with both, the field shows how far it is
 	double step = 0.1; // of an arrow key and of a pixel of a drag
 	int    decimals = 3;
+	bool   isShort = false; // no zeros at the end, `-2272` and `0.5`
 
 	std::string_view unit; // behind the number, "°" or " m"
 };
@@ -105,6 +106,9 @@ kitEdit_t KitNumber( idKit &ui, std::string_view label, double &value,
 struct kitText_t {
 	std::string_view hint;         // shown while it is empty
 	bool             live = false; // the value follows every letter
+	// Enter gives the keyboard back, for a program where letters are commands
+	bool             leaves = false;
+	bool             begins = false; // has the keyboard when it is new
 };
 
 // Enter and leaving the field take the text over, escape gives it up

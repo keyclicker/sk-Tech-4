@@ -495,6 +495,22 @@ Delete brushes and patches of an entity. Those behind them get new numbers.
 - `brushes` (list of integer, required): their numbers in the entity, from 0.
   Patches count as well
 
+## `brush.duplicate`
+
+Copy brushes and patches of an entity. The copies come behind the others. Needs
+the files of the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `brushes` (list of integer, required): their numbers in the entity, from 0.
+  Patches count as well
+- `--by` (vector, required): how far, in the world
+- `--lockTextures` (boolean, default `true`): textures of brushes go with them,
+  or with false they stay where they are in the world. Brushes in the format of
+  Quake can't lock them
+
 ## `brush.move`
 
 Move brushes and patches of an entity. Needs the files of the engine. Changes

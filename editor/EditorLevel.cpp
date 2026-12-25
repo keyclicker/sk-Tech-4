@@ -87,6 +87,15 @@ idBounds idEditorLevel::Bounds() const {
 	return all.IsCleared() ? idBounds( vec3_origin ).Expand( 256.0f ) : all;
 }
 
+idBounds idEditorLevel::Start() const {
+	for ( int i = 0; i < map->NumEntities(); i++ ) {
+		if ( map->ClassName( i ) == "info_player_start" ) {
+			return idBounds( geometry.Entities()[i].origin );
+		}
+	}
+	return idBounds( Bounds().GetCenter() );
+}
+
 void idEditorLevel::Enter( idEditorCamera &camera ) const {
 	constexpr float EYES = 68.0f; // above the feet
 

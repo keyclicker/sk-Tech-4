@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <map>
+#include <unordered_map>
 
 #include "precompiled.h"
 
@@ -324,6 +325,18 @@ static int ReadIndex( std::string_view address ) {
 	return index;
 }
 
+// names are compared without case
+static std::string Lower( std::string_view text ) {
+	std::string lower( text );
+
+	for ( char &c : lower ) {
+		if ( c >= 'A' && c <= 'Z' ) {
+			c += 'a' - 'A';
+		}
+	}
+	return lower;
+}
+
 std::string idEditMap::Address( int entity ) const {
 	const std::string_view known = NameOf( entity );
 
@@ -333,6 +346,24 @@ std::string idEditMap::Address( int entity ) const {
 		return std::string( known );
 	}
 	return "#" + std::to_string( entity );
+}
+
+std::vector<std::string> idEditMap::Addresses() const {
+	std::unordered_map<std::string, int> count;
+	for ( int i = 0; i < NumEntities(); i++ ) {
+		count[Lower( NameOf( i ) )]++;
+	}
+
+	std::vector<std::string> addresses;
+	addresses.reserve( entities.size() );
+	for ( int i = 0; i < NumEntities(); i++ ) {
+		const std::string_view known = NameOf( i );
+		addresses.push_back( !known.empty() && ReadIndex( known ) == -1
+					&& count[Lower( known )] == 1
+				? std::string( known )
+				: "#" + std::to_string( i ) );
+	}
+	return addresses;
 }
 
 editResult_t<int> idEditMap::Resolve( std::string_view address ) const {
@@ -800,22 +831,6 @@ editResult_t<void> idEditMap::RenameKey(
 
 ==============================================================================
 */
-
-/*
-================
-Lower
-================
-*/
-static std::string Lower( std::string_view text ) {
-	std::string lower( text );
-
-	for ( char &c : lower ) {
-		if ( c >= 'A' && c <= 'Z' ) {
-			c += 'a' - 'A';
-		}
-	}
-	return lower;
-}
 
 /*
 ================

@@ -622,7 +622,7 @@ second way to change a level, with its own errors.
 ## 101. What changed is found by comparing
 
 The scene keeps the text of each brush as a hash, and an id for each entity. After
-a change it makes again what differs. 11 000 hashes take less than a millisecond.
+a change it makes again what differs.
 Passed over: to follow the hunks that the history tells of, which gives the same
 with much more to get wrong: indices move, steps are undone in parts.
 

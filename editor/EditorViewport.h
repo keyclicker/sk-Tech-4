@@ -3,6 +3,7 @@
 #pragma once
 
 #include "EditorLevel.h"
+#include "EditorTool.h"
 #include "webgpu/EditorDrawing.h"
 
 /*
@@ -22,17 +23,6 @@ enum class editorShading_t : uint8_t {
 	WIRE
 };
 
-struct editorGrid_t {
-	float size = 8.0f; // units, a power of two
-	bool  isShown = true;
-
-	static constexpr float MIN = 0.125f;
-	static constexpr float MAX = 256.0f;
-	void SetSize( float newSize ) {
-		size = idMath::ClampFloat( MIN, MAX, newSize );
-	}
-};
-
 // What all viewports show over the level, made again when it has changed
 class idEditorOverlay {
 public:
@@ -50,8 +40,9 @@ public:
 	int Revision() const { return revision; }
 
 private:
-	idEditorLineBuffer wire;  // every edge
-	idEditorLineBuffer marks; // of what the engine shows nothing
+	idEditorLineBuffer wire;         // every edge
+	size_t             numLines = 0; // of it, the last time
+	idEditorLineBuffer marks;        // of what the engine shows nothing
 	idEditorLineBuffer selected;
 	int                levelRevision = -1;
 	int                selectionRevision = -1;
@@ -73,8 +64,9 @@ public:
 
 	// Describe it as the rest of its parent, and do what the mouse and the
 	// keys of a flight say. What it returns is for the editor, unless the
-	// camera is steered with it
-	kitSignal_t Describe( idKit &ui, const idEditorLevel &level );
+	// camera is steered with it. The function describes what is in it
+	kitSignal_t Describe( idKit &ui, const idEditorLevel &level,
+		const std::function<void( idKitItem &item )> &describe );
 	bool IsSteering() const { return isSteering; }
 	bool IsFlying() const { return isFlying; }
 	float FlySpeed() const { return speed; }
@@ -85,6 +77,7 @@ public:
 		const idEditorLevel   &level;
 		const idEditorOverlay &overlay;
 		const editorGrid_t    &grid;
+		const idEditorLines   &tool; // its handles
 		const kitTheme_t      &theme;
 		float                  scale;        // pixels of a unit
 		int                    milliseconds; // of materials that move
@@ -95,6 +88,8 @@ public:
 	kitId_t Node() const { return node; }
 	kitImage_t Image() const { return image; }
 	const idKitPicture *Picture() const { return picture.get(); }
+	// the mouse, if it is over it
+	std::optional<kitVec_t> Mouse() const { return mouse; }
 	void Resize( int width, int height ); // the picture
 
 private:
@@ -103,6 +98,8 @@ private:
 	kitId_t                       node = KIT_NO_ID;
 	std::unique_ptr<idKitPicture> picture;
 	idEditorLineBuffer            gridLines;
+	idEditorLineBuffer            toolLines;
+	std::optional<kitVec_t>       mouse;
 
 	bool     isFlying = false;
 	bool     isSteering = false; // a drag moves the camera
@@ -125,8 +122,9 @@ private:
 
 		bool operator==( const drawn_t & ) const = default;
 	};
-	drawn_t drawn;
-	bool    isStale = true;
+	drawn_t       drawn;
+	idEditorLines drawnTool;
+	bool          isStale = true;
 
 	void Move(
 		idKit &ui, const kitSignal_t &signal, const idEditorLevel &level );

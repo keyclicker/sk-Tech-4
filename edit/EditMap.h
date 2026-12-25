@@ -95,6 +95,8 @@ public:
 	// else as #<index>. Resolve fails with EDIT_NOT_FOUND, or with
 	// EDIT_AMBIGUOUS for a name that several have
 	std::string Address( int entity ) const;
+	// of all entities. One by one takes a look at each name for each of them
+	std::vector<std::string> Addresses() const;
 	editResult_t<int> Resolve( std::string_view address ) const;
 
 	// What the points of patches are relative to. Zero for the world

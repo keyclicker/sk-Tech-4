@@ -9,6 +9,7 @@
 #include "../edit/EditSession.h"
 #include "../toolkit/KitWidgets.h"
 #include "EditorLevel.h"
+#include "EditorTool.h"
 
 /*
 ==============================================================================
@@ -80,6 +81,11 @@ private:
 	std::string              brushes; // about those of the world
 	std::vector<std::string> materials;
 
+	// where it is and how large, numbers to type
+	editorSubject_t subject;
+	double          position[3] = {};
+	double          size[3] = {};
+
 	std::string newKey;
 	std::string newValue;
 
@@ -93,5 +99,6 @@ private:
 	void RemoveKey( const std::string &key );
 	void DescribeField( idKit &ui, field_t &field, bool isOwn );
 	void DescribeNewKey( idKit &ui );
+	void DescribePlace( idKit &ui );
 	std::optional<editorItem_t> DescribeLinks( idKit &ui );
 };
