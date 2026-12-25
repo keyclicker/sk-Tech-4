@@ -171,6 +171,7 @@ static int Run( std::span<char *> arguments ) {
 	}
 	start.settings = *settings;
 	start.settings.author = "editor";
+	start.settings.saving = EDIT_SAVE_BY_HAND;
 
 	if ( script ) {
 		return Editor_RunScript( start, script );

@@ -37,18 +37,30 @@ struct editorGrid_t {
 class idEditorOverlay {
 public:
 	explicit idEditorOverlay( const idKitDevice &device )
-		: wire( device ), marks( device ) {}
+		: wire( device ), marks( device ), selected( device ) {}
 
-	void Update( const idEditorLevel &level, const kitTheme_t &theme );
+	void Update( const idEditorLevel &level, const idEditorSelection &selection,
+		const kitTheme_t &theme );
 
 	const idEditorLineBuffer &Wire() const { return wire; }
 	const idEditorLineBuffer &Marks() const { return marks; }
+	const idEditorLineBuffer &Selected() const { return selected; }
+
+	// another number is another look
+	int Revision() const { return revision; }
 
 private:
 	idEditorLineBuffer wire;  // every edge
 	idEditorLineBuffer marks; // of what the engine shows nothing
-	int                revision = -1;
+	idEditorLineBuffer selected;
+	int                levelRevision = -1;
+	int                selectionRevision = -1;
 	const kitTheme_t  *theme = nullptr;
+	int                revision = 0;
+
+	void UpdateLevel( const idEditorLevel &level );
+	void UpdateSelection(
+		const idEditorLevel &level, const idEditorSelection &selection );
 };
 
 class idEditorViewport {
@@ -60,8 +72,10 @@ public:
 	editorShading_t shading;
 
 	// Describe it as the rest of its parent, and do what the mouse and the
-	// keys of a flight say. Returns whether the camera is flying
-	void Describe( idKit &ui, const idEditorLevel &level );
+	// keys of a flight say. What it returns is for the editor, unless the
+	// camera is steered with it
+	kitSignal_t Describe( idKit &ui, const idEditorLevel &level );
+	bool IsSteering() const { return isSteering; }
 	bool IsFlying() const { return isFlying; }
 	float FlySpeed() const { return speed; }
 

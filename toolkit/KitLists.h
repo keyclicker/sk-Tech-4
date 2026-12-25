@@ -47,8 +47,10 @@ struct kitListEvent_t {
 // KIT_EXPANDABLE and KIT_EXPANDED
 using kitDescribeRow_t = std::function<void( int row, idKitItem &item )>;
 
+// Reveal is a row to scroll to now, for a program that has chosen it by itself
 kitListEvent_t KitList( idKit &ui, std::string_view label, int numRows,
-	const kitDescribeRow_t &describe, kitLayout_t layout = {} );
+	const kitDescribeRow_t &describe, kitLayout_t layout = {},
+	int reveal = -1 );
 
 // Which rows a tree has, by what is open. The items are given in the order of
 // the open tree, every one before what is below it

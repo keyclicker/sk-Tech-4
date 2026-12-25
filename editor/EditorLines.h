@@ -25,12 +25,16 @@ struct editorLine_t {
 	kitColor_t color;
 	idVec3     to;
 	float      width;
+
+	bool operator==( const editorLine_t & ) const = default;
 };
 static_assert( sizeof( editorLine_t ) == 32 );
 
 struct editorCorner_t {
 	idVec3     xyz;
 	kitColor_t color;
+
+	bool operator==( const editorCorner_t & ) const = default;
 };
 static_assert( sizeof( editorCorner_t ) == 16 );
 
@@ -61,6 +65,8 @@ public:
 		const idVec3 &tip, const idVec3 &base, float radius, kitColor_t color );
 	void Cube( const idVec3 &center, const idMat3 &axis, float half,
 		kitColor_t color );
+
+	bool operator==( const idEditorLines & ) const = default;
 
 	const std::vector<editorLine_t> &Lines() const { return lines; }
 	const std::vector<editorCorner_t> &Triangles() const { return triangles; }

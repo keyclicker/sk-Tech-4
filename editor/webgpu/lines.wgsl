@@ -36,7 +36,7 @@ fn toTarget( clip: vec4f ) -> vec4f {
 	return vec4f( clip.x, -clip.y, z - view.closer * clip.w, clip.w );
 }
 
-const NEAR = 0.05;
+const NEAR = 1.0; // nearer than the near plane of the engine
 
 @vertex
 fn lineVertex( line: line_t, @builtin( vertex_index ) index: u32 )

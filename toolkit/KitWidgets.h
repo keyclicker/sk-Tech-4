@@ -46,6 +46,10 @@ void KitSpacer( idKit &ui );
 bool KitButton(
 	idKit &ui, std::string_view label, const kitOptions_t &options = {} );
 
+// One that shows only its icon. The label is its tip, without another one
+bool KitIconButton( idKit &ui, std::string_view label, kitIcon_t icon,
+	const kitOptions_t &options = {} );
+
 // A button that stays down as long as the value is true. These return whether
 // the user has changed the value
 bool KitToggle( idKit &ui, std::string_view label, bool &value,

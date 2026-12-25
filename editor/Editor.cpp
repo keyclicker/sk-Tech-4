@@ -7,10 +7,11 @@
 #include "Editor.h"
 
 static constexpr std::string_view CONTENTS[] = { "Camera", "Top", "Front",
-	"Side" };
+	"Side", "Outliner", "Inspector" };
 static_assert( std::size( CONTENTS ) == idEditor::NUM_CONTENTS );
 
-static constexpr std::string_view LAYOUT = "y0.62(0,x0.5(1,2))";
+static constexpr std::string_view LAYOUT =
+	"x0.18(4,x0.76(y0.62(0,x0.5(1,2)),5))";
 
 static constexpr std::string_view SHADINGS[] = { "Lit", "Even", "Wire" };
 
@@ -18,7 +19,12 @@ idEditor::idEditor(
 	const idKitDevice &device, editSettings_t settings, bool isVerbose )
 	: device( device ),
 	  engine( isVerbose ),
-	  session( table, engine, std::move( settings ) ) {
+	  session( table, engine, std::move( settings ) ),
+	  inspector( session,
+		  [this](
+			  const std::string &step, const std::vector<editCall_t> &calls ) {
+			  soon.emplace_back( [=, this] { Do( step, calls ); } );
+		  } ) {
 	EditorDrawing_ShareDevice( device );
 	ResetAreas();
 }
@@ -113,8 +119,178 @@ void idEditor::Open( std::string map ) {
 			return;
 		}
 		viewports.clear();
+		selection.Clear();
+		inspector.ForgetClasses();
 		Say( "Opened " + map );
 	} );
+}
+
+/*
+==============================================================================
+
+    Changing and selecting
+
+==============================================================================
+*/
+
+bool idEditor::Do(
+	const std::string &step, const std::vector<editCall_t> &calls ) {
+	const editAnswer_t answer = session.RunAll( step, calls );
+	if ( !answer.result ) {
+		Fail( answer.result.error() );
+		return false;
+	}
+	Say( step );
+	return true;
+}
+
+void idEditor::Undo( bool isRedo ) {
+	idEditHistory &history = session.History();
+	const auto     find = [&]() -> std::string {
+        std::string name;
+        for ( const editStep_t &step : history.Steps() ) {
+            if ( step.undone ) {
+                return isRedo ? step.name : name;
+            }
+            name = step.name;
+        }
+        return isRedo ? "" : name;
+	};
+	const std::string name = find();
+
+	const editResult_t<void> done = isRedo ? history.Redo() : history.Undo();
+	if ( !done ) {
+		Fail( done.error() );
+		return;
+	}
+	Say( ( isRedo ? "Again: " : "Undone: " ) + name );
+}
+
+void idEditor::Save() {
+	const editAnswer_t answer = session.Save();
+	if ( !answer.result ) {
+		Fail( answer.result.error() );
+		return;
+	}
+	Say( answer.result->Find( "files" )->GetArray().empty()
+			? "There is nothing to save"
+			: "Saved " + level->Path() );
+}
+
+void idEditor::Select( std::vector<editorItem_t> items ) {
+	soon.emplace_back(
+		[this, items = std::move( items )] { selection.Set( items ); } );
+}
+
+void idEditor::LookAtSelection() {
+	constexpr float SMALLEST = 64.0f; // or a lamp fills the view
+
+	idBounds bounds = level->Bounds( selection );
+	if ( bounds.IsCleared() ) {
+		return;
+	}
+	bounds.AddBounds( idBounds( bounds.GetCenter() ).Expand( SMALLEST ) );
+
+	for ( auto &[area, viewport] : viewports ) {
+		viewport.camera.Frame( bounds );
+	}
+}
+
+void idEditor::DescribeOutliner( idKit &ui ) {
+	const auto choice = outliner.Describe( ui, *level, selection );
+	if ( !choice ) {
+		return;
+	}
+	Select( choice->items );
+	if ( choice->isAimed ) {
+		soon.emplace_back( [this] { LookAtSelection(); } );
+	}
+}
+
+void idEditor::DescribeInspector( idKit &ui ) {
+	if ( const auto item = inspector.Describe( ui, *level, selection ) ) {
+		Select( { *item } );
+	}
+}
+
+/*
+================
+idEditor::Point
+
+The left button in a viewport. A click selects, and again at the same place
+what is behind. A drag selects what is in a rectangle
+================
+*/
+void idEditor::Point(
+	idKit &ui, idKitAreas::area_t area, const kitSignal_t &signal ) {
+	constexpr float SAME_PLACE = 3.0f;
+
+	const idEditorViewport      &viewport = viewports.at( area );
+	const idEditorLevel::sight_t sight = { viewport.camera,
+		viewport.shading == editorShading_t::WIRE, hasMarks };
+	const bool isMore = signal.modifiers & ( KIT_SHIFT | KIT_CTRL );
+
+	if ( signal.dragged ) {
+		box = { area, signal.mouse - signal.drag, signal.mouse };
+	}
+	if ( !signal.released ) {
+		return;
+	}
+
+	idEditorSelection wanted;
+	if ( box.area == area ) {
+		box.area = -1;
+		const kitRect_t rect = { std::min( box.from.x, box.to.x ),
+			std::min( box.from.y, box.to.y ), std::abs( box.to.x - box.from.x ),
+			std::abs( box.to.y - box.from.y ) };
+		if ( isMore ) {
+			wanted = selection;
+		}
+		wanted.Add( level->PickInside( sight, rect ) );
+		Select( wanted.Items() );
+		ui.Invalidate();
+		return;
+	}
+
+	const std::vector<editorItem_t> hits = level->Pick( sight, signal.mouse );
+	const bool isAgain = ( signal.mouse - lastClick ).Length() <= SAME_PLACE;
+	lastClick = signal.mouse;
+
+	if ( hits.empty() ) {
+		if ( !isMore ) {
+			Select( {} );
+		}
+		return;
+	}
+	if ( isMore ) {
+		wanted = selection;
+		wanted.Toggle( hits.front() );
+		Select( wanted.Items() );
+		return;
+	}
+
+	size_t next = 0;
+	if ( isAgain && selection.Num() == 1 ) {
+		const auto now = std::ranges::find( hits, selection.Active() );
+		if ( now != hits.end() ) {
+			next = ( now - hits.begin() + 1 ) % hits.size();
+		}
+	}
+	Select( { hits[next] } );
+}
+
+void idEditor::DescribeBox( idKit &ui, const kitRect_t &rect ) const {
+	const idKitItem item = ui.Open( kitRole_t::GROUP, "", "box" );
+	item->look = kitLook_t::PREVIEW;
+	item->layer = 1;
+	item->flags |= KIT_FLOAT;
+	item->floating = { .side = kitFloat_t::POINT,
+		.point = { rect.x + std::min( box.from.x, box.to.x ),
+			rect.y + std::min( box.from.y, box.to.y ) } };
+	item->layout.width =
+		KitFixed( std::abs( box.to.x - box.from.x ) / ui.Scale() );
+	item->layout.height =
+		KitFixed( std::abs( box.to.y - box.from.y ) / ui.Scale() );
 }
 
 /*
@@ -229,7 +405,15 @@ void idEditor::DescribeViewport( idKit &ui, idKitAreas::area_t area ) {
 		viewport.shading = viewport.camera.IsFlat() ? editorShading_t::WIRE
 													: editorShading_t::EVEN;
 	}
-	viewport.Describe( ui, *level );
+	const kitSignal_t signal = viewport.Describe( ui, *level );
+	if ( !viewport.IsSteering() && signal.button == kitButton_t::LEFT ) {
+		Point( ui, area, signal );
+	}
+	if ( box.area == area ) {
+		if ( const kitNode_t *last = ui.Last( viewport.Node() ) ) {
+			DescribeBox( ui, last->rect );
+		}
+	}
 }
 
 void idEditor::DescribeArea(
@@ -253,7 +437,11 @@ void idEditor::DescribeArea(
 			}
 		}
 	}
-	DescribeViewport( ui, area );
+	switch ( content ) {
+		case OUTLINER: DescribeOutliner( ui ); break;
+		case INSPECTOR: DescribeInspector( ui ); break;
+		default: DescribeViewport( ui, area ); break;
+	}
 }
 
 void idEditor::DrawViewports(
@@ -261,8 +449,7 @@ void idEditor::DrawViewports(
 	if ( !level || !level->IsOpen() ) {
 		return;
 	}
-	level->Follow();
-	overlay->Update( *level, Theme() );
+	overlay->Update( *level, selection, Theme() );
 
 	for ( auto &[area, viewport] : viewports ) {
 		const int index = ui.Tree().Find( viewport.Node() );
@@ -302,12 +489,42 @@ void idEditor::DescribeMenus( idKit &ui ) {
 				 { .disabled = !level } ) ) {
 			ChooseMap();
 		}
+		if ( KitMenuItem( ui, "Save", { .shortcut = "Ctrl+S" },
+				 { .disabled = !level || !level->IsOpen() } ) ) {
+			soon.emplace_back( [this] { Save(); } );
+		}
 		KitSeparator( ui );
 		if ( KitMenuItem( ui, "Quit", { .shortcut = "Ctrl+Q" } ) ) {
 			quit = true;
 		}
 	}
+	const bool isOpen = level && level->IsOpen();
+	if ( const idKitMenu menu = KitMenu( ui, "Edit" ); menu ) {
+		const std::vector<editStep_t> &steps = session.History().Steps();
+		const bool                     canUndo =
+			std::ranges::contains( steps, false, &editStep_t::undone );
+		const bool canRedo =
+			std::ranges::contains( steps, true, &editStep_t::undone );
+		if ( KitMenuItem( ui, "Undo", { .shortcut = "Ctrl+Z" },
+				 { .disabled = !canUndo } ) ) {
+			soon.emplace_back( [this] { Undo( false ); } );
+		}
+		if ( KitMenuItem( ui, "Redo", { .shortcut = "Ctrl+Shift+Z" },
+				 { .disabled = !canRedo } ) ) {
+			soon.emplace_back( [this] { Undo( true ); } );
+		}
+		KitSeparator( ui );
+		if ( KitMenuItem( ui, "Select nothing", { .shortcut = "Esc" },
+				 { .disabled = selection.IsEmpty() } ) ) {
+			Select( {} );
+		}
+	}
 	if ( const idKitMenu menu = KitMenu( ui, "View" ); menu ) {
+		if ( KitMenuItem( ui, "Look at selection", { .shortcut = "F" },
+				 { .disabled = selection.IsEmpty() } ) ) {
+			LookAtSelection();
+		}
+		KitSeparator( ui );
 		if ( KitMenuItem(
 				 ui, "Grid", { .shortcut = "0", .checked = grid.isShown } ) ) {
 			grid.isShown = !grid.isShown;
@@ -335,7 +552,7 @@ void idEditor::DescribeMenus( idKit &ui ) {
 	}
 
 	KitSpacer( ui );
-	if ( level && level->IsOpen() ) {
+	if ( isOpen ) {
 		KitLabel( ui, ui.Keep( level->Path() ), { .tone = kitTone_t::MUTED } );
 	}
 }
@@ -351,6 +568,24 @@ void idEditor::DescribeKeys( idKit &ui ) {
 	// the letters steer it
 	if ( IsMoving() && !isAnimated ) {
 		return;
+	}
+	if ( level && level->IsOpen() ) {
+		if ( ui.Shortcut( 'S', KIT_CTRL ) ) {
+			soon.emplace_back( [this] { Save(); } );
+		}
+		if ( ui.Shortcut( 'Z', KIT_CTRL ) ) {
+			soon.emplace_back( [this] { Undo( false ); } );
+		}
+		if ( ui.Shortcut( 'Z', KIT_CTRL | KIT_SHIFT )
+			|| ui.Shortcut( 'Y', KIT_CTRL ) ) {
+			soon.emplace_back( [this] { Undo( true ); } );
+		}
+		if ( ui.Shortcut( 'F' ) ) {
+			LookAtSelection();
+		}
+		if ( ui.Shortcut( KIT_KEY_ESCAPE ) ) {
+			Select( {} );
+		}
 	}
 	if ( ui.Shortcut( '[' ) ) {
 		grid.SetSize( grid.size * 0.5f );
@@ -374,6 +609,10 @@ void idEditor::DescribeStatus( idKit &ui ) {
 		{ .key = "Status",
 			.tone = hasFailed ? kitTone_t::BAD : kitTone_t::NORMAL } );
 	KitSpacer( ui );
+	if ( !selection.IsEmpty() ) {
+		KitLabel( ui, ui.Keep( va( "%d selected", selection.Num() ) ),
+			{ .key = "Selected" } );
+	}
 
 	for ( const auto &[area, viewport] : viewports ) {
 		if ( viewport.IsFlying() ) {
@@ -396,6 +635,13 @@ void idEditor::DescribeMessage( idKit &ui, std::string_view text ) {
 void idEditor::Describe( idKit &ui ) {
 	if ( isAnimated ) {
 		milliseconds = static_cast<int>( ui.Platform().Time() * 1000.0 );
+	}
+
+	for ( const auto &function : std::exchange( soon, {} ) ) {
+		function();
+	}
+	if ( level && level->IsOpen() ) {
+		level->Follow( selection );
 	}
 
 	const auto isDescribed = [&]( const auto &entry ) {
@@ -422,4 +668,8 @@ void idEditor::Describe( idKit &ui ) {
 		DescribeMessage( ui, "Nothing is open" );
 	}
 	DescribeStatus( ui );
+
+	if ( !soon.empty() ) {
+		ui.Invalidate();
+	}
 }

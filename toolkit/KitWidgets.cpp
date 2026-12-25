@@ -89,6 +89,19 @@ bool KitButton(
 	return ui.Behave( item ).clicked;
 }
 
+bool KitIconButton( idKit &ui, std::string_view label, kitIcon_t icon,
+	const kitOptions_t &options ) {
+	idKitItem item = KitOpenWidget(
+		ui, kitRole_t::BUTTON, label, kitLook_t::FLAT_BUTTON, options );
+	item->icon = icon;
+	item->layout.padding = KitEdges( 4.0f, 0.0f );
+	item->layout.width = KitFixed( KIT_ICON_SIZE + 8.0f );
+	if ( options.tip.empty() ) {
+		item->tip = item->label;
+	}
+	return ui.Behave( item ).clicked;
+}
+
 static bool ShowToggle(
 	idKit &ui, idKitItem &item, bool &value, uint32_t behavior ) {
 	const bool clicked = ui.Behave( item, behavior ).clicked;
