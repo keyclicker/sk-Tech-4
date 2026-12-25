@@ -33,6 +33,7 @@ add_library( edit STATIC
 	EditMedia.cpp
 	EditModels.cpp
 	EditOperation.cpp
+	EditPatchShape.cpp
 	EditPreviewer.cpp
 	EditPrimitive.cpp
 	EditProject.cpp

@@ -537,6 +537,67 @@ class MapTest(Sk4Test):
         self.assertIn("textures/common/caulk", upper["materials"])
         self.assertEqual(call("map", "check")["errors"], 0)
 
+    def test_patches(self):
+        """The usual shapes, their caps, and more points for them."""
+        project = self.create()
+        wall = "textures/test/wall"
+
+        def call(noun, verb, *arguments):
+            return self.result(noun, verb, "a", *arguments, cwd=project)
+
+        def create(shape, *arguments):
+            return call("patch", "create", wall, "--shape", shape,
+                        "--min", "0 0 0", "--max", "64 32 128", *arguments)
+
+        call("map", "create")
+        tube = create("cylinder")
+        self.assertEqual((tube["patch"], tube["bounds"]),
+                         (0, {"min": [0, 0, 0], "max": [64, 32, 128]}))
+        shown = call("patch", "get", "#0", "0")
+        self.assertEqual((shown["columns"], shown["rows"]), (9, 3))
+
+        caps = call("patch", "cap", "#0", "0", "--material",
+                    "textures/test/floor")["patches"]
+        self.assertEqual([one["patch"] for one in caps], [1, 2])
+        self.assertEqual([one["bounds"]["max"][2] for one in caps], [0, 128])
+        self.assertEqual(call("patch", "get", "#0", "2")["material"],
+                         "textures/test/floor")
+
+        # the curve between a wall and a floor
+        create("bevel", "--axis", "y", "--turn", "90", "--inside")
+        corner = call("patch", "cap", "#0", "3", "--corners")["patches"]
+        self.assertEqual(len(corner), 2)
+
+        before = self.map_file(project, "a.map").read_bytes()
+        larger, = call("patch", "resize", "#0", "3", "--columns", "7",
+                       "--rows", "5")["patches"]
+        self.assertEqual((larger["columns"], larger["rows"]), (7, 5))
+        self.assertEqual(larger["bounds"]["max"], [64, 32, 128])
+        call("patch", "resize", "#0", "3", "--columns", "3", "--rows", "3")
+        self.assertEqual(
+            call("patch", "get", "#0", "3")["points"][4], [64, 16, 0])
+        for _ in range(2):
+            call("patch", "flip", "#0", "1", "2")
+        self.assertEqual(self.map_file(project, "a.map").read_bytes(), before)
+
+        for code, *arguments in (
+            ("invalid-parameter", "create", "a", wall),
+            ("invalid-parameter", "create", "a", wall, "--shape", "flat"),
+            ("invalid-parameter", "create", "a", wall, "--shape", "bevel",
+             "--min", "0 0 0", "--max", "8 8 0"),
+            ("invalid-parameter", "create", "a", wall, "--shape", "bevel",
+             "--min", "0 0 0", "--max", "8 8 8", "--turn", "45"),
+            ("invalid-parameter", "resize", "a", "#0", "0"),
+            ("invalid-parameter", "resize", "a", "#0", "0", "--rows", "4"),
+        ):
+            with self.subTest(arguments):
+                error = self.error(CALLED_WRONG, "patch", *arguments,
+                                   cwd=project)
+                self.assertEqual(error["code"], code)
+        create("flat", "--axis", "x")
+        self.error(CALLED_WRONG, "patch", "cap", "a", "#0", "6", cwd=project)
+        self.assertEqual(call("map", "check")["errors"], 0)
+
     def test_level(self):
         """A level from nothing, which compiles and plays."""
         project = self.create("--startMap", "level")

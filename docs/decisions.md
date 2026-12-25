@@ -705,6 +705,14 @@ is repaired behind the user's back.
 Passed over: numbers of corners; the hull of the new corners, as in some
 editors, which loses the corners that went inside without a word.
 
+## 111. A cap is a patch from the curve to a point
+
+One patch for each end, whatever the tube looks like: its curve is that of the
+tube, so there is no gap at any subdivision, and all rows end in the middle. The
+corners outside of a bevel are filled the same way, towards the corner.
+Passed over: a cap that is a grid with two curved sides, as in Radiant, which
+needs another case for each shape and has thin triangles at its corners.
+
 ## 120. A texture on a new brush has two texels in a unit
 
 So an image of 256 texels covers 128 units and one of 64 covers 32, along each
