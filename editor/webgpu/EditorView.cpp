@@ -32,9 +32,13 @@ void idEditorView::Update() {
 }
 
 void idEditorView::Prepare() {
-	editor.DrawViewports( ui, [&]( idEditor::picture_t changed ) {
+	const auto setImage = [&]( idEditor::picture_t changed ) {
 		renderer.SetImage( changed.image, changed.picture->View() );
-	} );
+	};
+	editor.DrawViewports( ui, setImage );
+	if ( editor.WorkOnAssets( ui, setImage ) ) {
+		ui.Invalidate();
+	}
 	painter.Paint( ui.Tree(), ui.Theme(), ui.Scale() );
 	renderer.Prepare( list, fonts.Atlas(), width, height );
 }

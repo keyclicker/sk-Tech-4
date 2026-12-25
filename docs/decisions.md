@@ -721,3 +721,11 @@ One light for all, so that a dark wall is dark next to a white one: that is what
 one wants to know. It is about as bright as white can be without losing the lines
 in it.
 Passed over: an exposure for each picture, which makes all of them the same grey.
+
+## 124. The editor draws pictures of assets between two frames
+
+For a few milliseconds of each, on its own thread and device, and not at all while
+a view follows the mouse. They are in memory only: most take 1 to 4 ms, so a window
+full of them is there within a second.
+Passed over: the pictures of `sk4` from its cache, which need a second process with
+the textures of the game; a thread, which the engine can't share its renderer with.

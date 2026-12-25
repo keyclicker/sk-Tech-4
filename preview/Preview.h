@@ -67,6 +67,10 @@ struct previewFacts_t {
 	idVec3 from; // where the camera is: a direction, for all but materials
 };
 
+// The same for a person, in a line that fits below a small picture
+std::string Preview_Note(
+	const previewAsset_t &asset, const previewFacts_t &facts );
+
 class idPreview {
 public:
 	idPreview();

@@ -65,8 +65,8 @@ Rows and columns. A size is fixed, that of the content, or a share of the rest.
 Units go in and whole pixels come out, at any scale: an edge or a line is sharp
 at 125 % too. What doesn't fit gets smaller, and its text ends in dots.
 
-Lists and trees describe only the rows that can be seen. The gallery has one of
-100 000.
+Lists, trees and grids describe only the rows that can be seen. The gallery has a
+list of 100 000.
 
 ## Keyboard
 

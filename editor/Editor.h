@@ -7,6 +7,7 @@
 #include "../edit/EditRecovery.h"
 #include "../edit/Operations.h"
 #include "../host/HostEngine.h"
+#include "EditorAssets.h"
 #include "EditorInspector.h"
 #include "EditorJobs.h"
 #include "EditorLevel.h"
@@ -41,6 +42,7 @@ public:
 		INSPECTOR,
 		PROBLEMS,
 		HISTORY,
+		ASSETS,
 		NUM_CONTENTS
 	};
 
@@ -70,6 +72,11 @@ public:
 	bool FollowTool();
 	void DrawViewports(
 		const idKit &ui, const std::function<void( picture_t )> &setImage );
+	// The pictures of the asset browser, unless a view needs the time. True if
+	// something is to be described again
+	bool WorkOnAssets(
+		const idKit &ui, const std::function<void( picture_t )> &setImage );
+	bool HasAssetWork() const { return assets && assets->HasWork(); }
 
 	// time passes for the user, not only for events
 	bool IsMoving() const;
@@ -102,6 +109,7 @@ private:
 	std::unique_ptr<idEditorDrawing> drawing;
 	std::unique_ptr<idEditorOverlay> overlay;
 	std::unique_ptr<idEditorLevel>   level;
+	std::unique_ptr<idEditorAssets>  assets;
 
 	idKitAreas                                     areas;
 	std::map<idKitAreas::area_t, idEditorViewport> viewports;
@@ -175,6 +183,13 @@ private:
 	std::optional<chooser_t> chooser;
 	std::optional<idVec3>    menuPlace; // of the menu in a viewport
 
+	// where everything was before the asset browser took some of the room
+	struct behindAssets_t {
+		idKitAreas       areas;
+		std::vector<int> contents; // of the window with the browser
+	};
+	std::optional<behindAssets_t> behindAssets;
+
 	bool  isLight = false;
 	bool  isAnimated = false;
 	bool  isShowingKeys = false;
@@ -244,6 +259,11 @@ private:
 	void DescribeToolKeys( idKit &ui );
 	void DescribeKeyList( idKit &ui );
 	void ShowContent( content_t content );
+	std::vector<int> ShownContents() const;
+	void ToggleAssets();
+	void DescribeAssets( idKit &ui );
+	void ShowInAssets();
+	void UseAsset( const editorAsset_t &asset );
 	void DescribeChooser( idKit &ui );
 	void DescribeArea( idKit &ui, idKitAreas::area_t area, idKitItem &item );
 	void DescribeViewport( idKit &ui, idKitAreas::area_t area );

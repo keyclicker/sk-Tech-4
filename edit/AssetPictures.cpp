@@ -18,10 +18,6 @@ namespace fs = std::filesystem;
 static const std::vector<const char *> pictureTypes = { "material", "model",
 	"entityDef", "particle" };
 
-// models that the renderer can load
-static constexpr const char *modelExtensions[] = { ".lwo", ".ase", ".ma",
-	".md5mesh" };
-
 /*
 ==============================================================================
 
@@ -227,11 +223,6 @@ static editResult_t<void> CheckSize( int size ) {
 	return {};
 }
 
-static editAsset_t AssetOf( const std::string &type, const std::string &name ) {
-	return type == "model" ? EditAsset_OfModel( name )
-						   : EditAsset_Make( type, name );
-}
-
 /*
 ================
 CheckSheet
@@ -367,7 +358,7 @@ static editResult_t<idJson> AssetPicture(
 
 	const std::string type = parms.GetString( "type" );
 	const std::string name = parms.GetString( "name" );
-	const editAsset_t asset = AssetOf( type, name );
+	const editAsset_t asset = EditAsset_OfKind( type, name );
 	const int         size = parms.GetInteger( "size" );
 
 	if ( const auto checked = CheckSize( size ); !checked ) {
@@ -443,36 +434,6 @@ static editResult_t<idJson> AssetPicture(
 ==============================================================================
 */
 
-/*
-================
-FindAll
-
-The names that a pattern fits to. Models are decls, and then the files
-================
-*/
-static std::vector<std::string> FindAll( const idEditDecls &decls,
-	const std::string &type, const std::string &pattern ) {
-	const declType_t         declType = EditDecl_TypeFromName( type );
-	std::vector<std::string> names;
-
-	for ( const editDeclPlace_t &place : decls.Decls() ) {
-		if ( place.decl->type == declType
-			&& EditFiles_Matches( place.decl->name, pattern ) ) {
-			names.push_back( place.decl->name );
-		}
-	}
-	if ( type == "model" ) {
-		for ( const char *extension : modelExtensions ) {
-			for ( std::string &path : EditFiles_Tree( "models", extension ) ) {
-				if ( EditFiles_Matches( path, pattern ) ) {
-					names.push_back( std::move( path ) );
-				}
-			}
-		}
-	}
-	return names;
-}
-
 // what is in front of the last slash that all names have in common
 static std::string CommonFolder( const std::vector<std::string> &names ) {
 	std::string common = names[0];
@@ -511,7 +472,8 @@ static editResult_t<idJson> AssetSheet(
 		return std::unexpected( checked.error() );
 	}
 
-	const std::vector<std::string> found = FindAll( decls, type, pattern );
+	const std::vector<std::string> found =
+		EditAssets_Find( decls, type, pattern );
 	if ( found.empty() ) {
 		return std::unexpected( editError_t{ .code = EDIT_NOT_FOUND,
 			.message = "no " + type + " fits to \"" + pattern + "\"",
@@ -525,7 +487,7 @@ static editResult_t<idJson> AssetSheet(
 	int                      numSkipped = 0;
 	size_t                   next = offset;
 	for ( ; next < found.size() && std::ssize( shown ) < limit; next++ ) {
-		if ( ingredients.Add( AssetOf( type, found[next] ) ) ) {
+		if ( ingredients.Add( EditAsset_OfKind( type, found[next] ) ) ) {
 			shown.push_back( found[next] );
 		} else {
 			numSkipped++;

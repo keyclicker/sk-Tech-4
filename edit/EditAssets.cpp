@@ -191,6 +191,41 @@ editAsset_t EditAsset_OfModel( std::string_view name ) {
 	return EditAsset_Make( TypeOfModel( name ), name );
 }
 
+editAsset_t EditAsset_OfKind( std::string_view kind, std::string_view name ) {
+	return kind == "model" ? EditAsset_OfModel( name )
+						   : EditAsset_Make( kind, name );
+}
+
+/*
+================
+EditAssets_Find
+
+Decls first, and then the files
+================
+*/
+std::vector<std::string> EditAssets_Find( const idEditDecls &decls,
+	std::string_view kind, std::string_view pattern ) {
+	const declType_t         type = EditDecl_TypeFromName( kind );
+	std::vector<std::string> names;
+
+	for ( const editDeclPlace_t &place : decls.Decls() ) {
+		if ( place.decl->type == type
+			&& EditFiles_Matches( place.decl->name, pattern ) ) {
+			names.push_back( place.decl->name );
+		}
+	}
+	if ( kind == "model" ) {
+		for ( const char *extension : { ".lwo", ".ase", ".ma", ".md5mesh" } ) {
+			for ( std::string &path : EditFiles_Tree( "models", extension ) ) {
+				if ( EditFiles_Matches( path, pattern ) ) {
+					names.push_back( std::move( path ) );
+				}
+			}
+		}
+	}
+	return names;
+}
+
 /*
 ==============================================================================
 

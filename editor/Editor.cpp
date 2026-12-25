@@ -9,7 +9,7 @@
 #include "Editor.h"
 
 static constexpr std::string_view CONTENTS[] = { "Camera", "Top", "Front",
-	"Side", "Outliner", "Inspector", "Problems", "History" };
+	"Side", "Outliner", "Inspector", "Problems", "History", "Assets" };
 static_assert( std::size( CONTENTS ) == idEditor::NUM_CONTENTS );
 
 static constexpr std::string_view LAYOUT =
@@ -84,6 +84,7 @@ editResult_t<void> idEditor::StartEngine() {
 		drawing = std::make_unique<idEditorDrawing>( device );
 		overlay = std::make_unique<idEditorOverlay>( device );
 		level = std::make_unique<idEditorLevel>( session );
+		assets = std::make_unique<idEditorAssets>( session, device );
 		recovery = std::make_unique<idEditRecovery>( session );
 	} catch ( const idException &error ) {
 		return std::unexpected(
@@ -502,6 +503,7 @@ void idEditor::DescribeChooser( idKit &ui ) {
 
 void idEditor::ResetAreas() {
 	areas = *idKitAreas::FromText( LAYOUT );
+	behindAssets.reset();
 	viewports.clear();
 }
 
@@ -612,6 +614,7 @@ void idEditor::DescribeArea(
 		case INSPECTOR: DescribeInspector( ui ); break;
 		case PROBLEMS: DescribeProblems( ui ); break;
 		case HISTORY: DescribeHistory( ui ); break;
+		case ASSETS: DescribeAssets( ui ); break;
 		default: DescribeViewport( ui, area ); break;
 	}
 }
@@ -707,6 +710,10 @@ void idEditor::DescribeMenus( idKit &ui ) {
 		if ( KitMenuItem( ui, "Look at selection", { .shortcut = "F" },
 				 { .disabled = selection.IsEmpty() } ) ) {
 			LookAtSelection();
+		}
+		if ( KitMenuItem( ui, "Assets", { .shortcut = "B" },
+				 { .disabled = !isOpen } ) ) {
+			ToggleAssets();
 		}
 		KitSeparator( ui );
 		if ( KitMenuItem(
@@ -818,6 +825,8 @@ void idEditor::DescribeSelectionMenu( idKit &ui ) {
 	} );
 	add( "Give brushes to the world", "", hasEntities,
 		[this] { GiveToWorld(); } );
+	add( "Show in assets", "Shift+B", hasEntities || hasBrushes,
+		[this] { ShowInAssets(); } );
 }
 
 void idEditor::DescribeAddMenu( idKit &ui ) {
@@ -922,6 +931,9 @@ void idEditor::Describe( idKit &ui ) {
 	}
 
 	scale = ui.Scale();
+	if ( assets ) {
+		assets->Begin();
+	}
 	for ( const auto &function : std::exchange( soon, {} ) ) {
 		function();
 	}
@@ -933,8 +945,9 @@ void idEditor::Describe( idKit &ui ) {
 
 	const auto isDescribed = [&]( const auto &entry ) {
 		const std::vector<idKitAreas::area_t> all = areas.All();
-		return std::ranges::contains( all, entry.first )
-			&& areas.Content( entry.first ) <= SIDE;
+		return behindAssets // some may come back
+			|| ( std::ranges::contains( all, entry.first )
+				&& areas.Content( entry.first ) <= SIDE );
 	};
 	std::erase_if(
 		viewports, [&]( const auto &entry ) { return !isDescribed( entry ); } );

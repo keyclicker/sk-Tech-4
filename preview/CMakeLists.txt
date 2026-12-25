@@ -5,7 +5,10 @@ if( NOT SKTECH4_EDITOR )
 	return()
 endif()
 
-add_library( preview STATIC Preview.cpp )
+add_library( preview STATIC
+	Preview.cpp
+	PreviewImages.cpp
+)
 target_link_libraries( preview PUBLIC host )
 
 add_library( preview-webgpu STATIC

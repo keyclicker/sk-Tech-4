@@ -193,6 +193,7 @@ void idPreview::Clear() {
 	world->InitGrid( idBounds( vec3_origin ), MAX_WORLD_SIZE );
 	models.clear();
 	joints.clear();
+	poses.Clear(); // one for each class, and there are hundreds
 
 	// at nothing, which stays if there is nothing to show
 	LookAt( { vec3_origin }, idVec3( 1.0f, 0.0f, 0.0f ) );
@@ -835,6 +836,48 @@ void idPreview::ShowParticle(
 	std::fill_n( entity.shaderParms, 4, 1.0f );
 
 	ShowRenderEntity( entity, facts );
+}
+
+/*
+================
+Preview_Note
+================
+*/
+std::string Preview_Note(
+	const previewAsset_t &asset, const previewFacts_t &facts ) {
+	const auto number = []( float value ) {
+		return std::to_string( idMath::Ftoi( value + 0.5f ) );
+	};
+
+	if ( facts.isBroken ) {
+		return "broken";
+	}
+	if ( facts.lacksImages ) {
+		return "lacks images";
+	}
+	if ( asset.type == previewType_t::MATERIAL ) {
+		if ( facts.look == "light" || facts.look == "fog" ) {
+			return facts.look;
+		}
+		std::string note =
+			number( asset.size.x ) + " x " + number( asset.size.y );
+		for ( const std::string &word : { facts.surface, facts.look } ) {
+			if ( word != "none" && word != "opaque" ) {
+				note += " " + word;
+			}
+		}
+		return note;
+	}
+
+	const idVec3 size = facts.bounds[1] - facts.bounds[0];
+	std::string  note =
+		number( size.x ) + " x " + number( size.y ) + " x " + number( size.z );
+	if ( facts.isMarker ) {
+		note += " no model";
+	} else if ( asset.type != previewType_t::PARTICLE ) {
+		note += ", " + std::to_string( facts.numTriangles ) + " tris";
+	}
+	return note;
 }
 
 /*

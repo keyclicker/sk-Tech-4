@@ -114,6 +114,7 @@ Areas of the toolkit, each shows what its user wants there. At the start:
   comes from. Changing one sets it, a button takes it back. With several
   selected, a value is shown if they agree, and set for all.
 - **Problems**: `map.check` and what the compiler said. A click goes there.
+- **Assets**: the asset browser, see below.
 - **Keys**: every shortcut. The menus show them, too.
 
 ## Mouse and keyboard
@@ -134,6 +135,7 @@ Nothing is only on a key, and nothing needs a mouse with more than two buttons.
 | ctrl while dragging | the grid the other way: off, or on |
 | [ ] | grid smaller, larger |
 | F | look at the selection |
+| B, shift + B | the asset browser, instead of the lower views. What the selection is made of, in it |
 | shift + D, delete | duplicate, delete |
 | ctrl + Z, ctrl + shift + Z, ctrl + S | undo, redo, save |
 | arrows, page up, page down | nudge by the grid |
@@ -142,6 +144,28 @@ Nothing is only on a key, and nothing needs a mouse with more than two buttons.
 
 G R S, X Y Z and shift + D are Blender's, the right button and the arrows are
 Radiant's, 1-4 follow neither.
+
+## The asset browser
+
+All materials, models, entities and particles of the game by the look: folders,
+a search in names, and a grid of pictures with name and size. Choosing a material
+also makes it that of the next brush, and "Paint" or a double click gives it to
+the selection. "Show in assets" goes the other way: to the material of a brush, the
+model of an entity, or its class.
+
+- Entities and particles have no folders, but a word that three or more begin
+  with is one: `monster_`.
+- What lacks a file is hidden, and so is an entity without a class in the code of
+  the game, like a kind of damage. "Unusable" shows them. Two thirds of the
+  materials of the demo lack an image.
+- Which ones these are is found out while the window goes on. The grid only grows
+  at its end meanwhile, so nothing moves away from the mouse.
+- `preview/` draws the pictures in the editor's own process, those in view first,
+  for 6 ms of each frame. None is drawn while something in a view follows the
+  mouse. The last 512 are kept, in 75 MB, and textures that only pictures need go
+  when they are more than 256 MB.
+- It shows the assets as they were when it was opened first. A file that is new
+  since then needs a new start of the editor.
 
 ## Drawing a viewport
 
@@ -174,12 +198,17 @@ view of 1920 x 1080, on the integrated GPU of the reference machine:
 | A frame while flying, lit | 33 ms | 2 to 48 ms |
 | From a move of the mouse to the picture while dragging a brush or a light | 33 ms | 25 to 33 ms |
 | Describing the window | 1 ms | 0.02 ms |
+| A frame while scrolling through all materials, with their pictures | 16 ms | 7 to 11 ms |
 
 A frame takes as long as there is much to see: 2 ms in front of a wall, the most
 when all of the level is in the view, because nothing is hidden behind anything.
 Lit that is 21 000 draws, three quarters of the time on the CPU, one draw after
 the other, and it misses the goal. `demo_mars_city1` is the same there, 42 ms, and
 a drag in it takes 15 to 19 ms.
+
+The asset browser makes neither flying nor a drag slower: below a camera and a
+view from above, with pictures still to draw, both take what they take with
+another panel there.
 
 `sktech4-editor --measure <map>` measures them.
 
@@ -198,10 +227,11 @@ a drag in it takes 15 to 19 ms.
 3. Tools: move, rotate, scale, create, delete, duplicate, undo, save, what
    changed.
 4. Problems, compile, run.
+5. The asset browser.
 
 Later, in this order unless something else is needed first: faces and textures of
-a brush, points of a patch, clipper; a browser for materials, models and sounds;
-a link to the running game (3.1.4).
+a brush, points of a patch, clipper; sounds in the asset browser; a link to the
+running game (3.1.4).
 
 ## What a page needs (3.4)
 

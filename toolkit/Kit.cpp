@@ -169,7 +169,8 @@ void idKit::FinishDescription() {
 		// made from the numbers before
 		kitMemory_t &remembered = memory[node.id];
 		if ( node.scrolled != node.scroll || remembered.content != node.content
-			|| remembered.room != node.rect.h ) {
+			|| remembered.room != node.rect.h
+			|| remembered.width != node.rect.w ) {
 			stale = true;
 		}
 
@@ -179,6 +180,7 @@ void idKit::FinishDescription() {
 		}
 		remembered.content = node.content;
 		remembered.room = node.rect.h;
+		remembered.width = node.rect.w;
 	}
 
 	if ( tree.caret.node != KIT_NO_NODE ) {

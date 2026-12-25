@@ -225,6 +225,9 @@ idKitRobot::result_t idScriptEditor::Do( const std::string &line ) {
 		Wait( seconds );
 	} else if ( command == "finish" ) {
 		FinishJob();
+		while ( editor.HasAssetWork() ) {
+			Draw();
+		}
 	} else if ( command == "theme" ) {
 		std::string name;
 		words >> name;
@@ -345,6 +348,24 @@ static void PrintTimes( const char *name, std::vector<double> times ) {
 		times[times.size() / 2], times[times.size() * 95 / 100], times.back() );
 }
 
+// Through all pictures of the asset browser, as fast as a wheel goes
+static void MeasureAssets( idScriptEditor &script ) {
+	constexpr int   NUM_FRAMES = 300;
+	constexpr float LINES = 6.0f; // of the wheel, between two frames
+
+	std::vector<double> times;
+	for ( int i = 0; i < NUM_FRAMES; i++ ) {
+		if ( !script.Robot().Scroll( "Assets > Assets", LINES ) ) {
+			return;
+		}
+		const auto frame = clock_type::now();
+		script.Draw();
+		script.Finish();
+		times.push_back( MillisecondsSince( frame ) );
+	}
+	PrintTimes( "looking through assets", std::move( times ) );
+}
+
 int Editor_Measure( const editorStart_t &start ) {
 	constexpr int NUM_FRAMES = 100;
 
@@ -403,36 +424,46 @@ int Editor_Measure( const editorStart_t &start ) {
 				fprintf( stderr, "%s\n", done.error().c_str() );
 			}
 		};
-		const auto drag = [&]( const char *name, editorItem_t item ) {
-			idKitRobot &robot = script.Robot();
-			editor.Select( { item } );
-			script.Draw();
-			need( robot.Hover( "Top > Top @ 0.5 0.5" ) );
-			need( robot.Key( "G" ) );
+		idKitRobot &robot = script.Robot();
+		const auto  drag = [&]( const char *name, editorItem_t item ) {
+            editor.Select( { item } );
+            script.Draw();
+            need( robot.Hover( "Top > Top @ 0.5 0.5" ) );
+            need( robot.Key( "G" ) );
 
-			std::vector<double> times;
-			for ( int i = 0; i < NUM_FRAMES; i++ ) {
-				const std::string place =
-					va( "Top > Top @ %f 0.6", 0.2 + 0.6 * i / NUM_FRAMES );
+            std::vector<double> times;
+            for ( int i = 0; i < NUM_FRAMES; i++ ) {
+                const std::string place =
+                    va( "Top > Top @ %f 0.6", 0.2 + 0.6 * i / NUM_FRAMES );
 
-				const auto frame = clock_type::now();
-				need( robot.Hover( place ) );
-				script.Draw();
-				script.Finish();
-				times.push_back( MillisecondsSince( frame ) );
-			}
-			need( robot.Key( "escape" ) );
-			PrintTimes( name, std::move( times ) );
+                const auto frame = clock_type::now();
+                need( robot.Hover( place ) );
+                script.Draw();
+                script.Finish();
+                times.push_back( MillisecondsSince( frame ) );
+            }
+            need( robot.Key( "escape" ) );
+            PrintTimes( name, std::move( times ) );
 		};
-		const idEditMap &map = editor.Level().Map();
+		const idEditMap   &map = editor.Level().Map();
+		const editorItem_t brush = { map.IdOf( 0 ),
+			map.NumPrimitives( 0 ) / 2 };
 		for ( int i = 1; i < map.NumEntities(); i++ ) {
 			if ( map.ClassName( i ) == "light" ) {
 				drag( "dragging a light", { map.IdOf( i ) } );
 				break;
 			}
 		}
-		drag(
-			"dragging a brush", { map.IdOf( 0 ), map.NumPrimitives( 0 ) / 2 } );
+		drag( "dragging a brush", brush );
+
+		// pictures of assets wait while a view is used
+		editor.SetAreas( *idKitAreas::FromText( "y0.6(x0.5(0,1),8)" ) );
+		script.Draw();
+		MeasureAssets( script );
+		drag( "dragging above assets", brush );
+		need( robot.PressOn( "Camera > Camera", kitButton_t::RIGHT ) );
+		fly( "flying above assets", editorShading_t::EVEN );
+		need( robot.Release() );
 		return EXIT_SUCCESS;
 	} );
 }

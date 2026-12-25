@@ -186,7 +186,9 @@ Outline:
       - [x] 3.3.4 Tools: move, rotate, scale, create, undo, save (#129)
       - [x] 3.3.5 Problems, compile, run (#132)
       - [ ] 3.3.6 Faces, textures, points of patches
-      - [ ] 3.3.7 Asset browser. `preview/` draws its pictures
+      - [ ] 3.3.7 Asset browser
+            - [x] To look at, and to paint with (#137)
+            - [ ] Models, entities and particles into a view
 - [ ] 3.4 Self-hosted web editor
 - [ ] Tag `stage-3-editor`
 
