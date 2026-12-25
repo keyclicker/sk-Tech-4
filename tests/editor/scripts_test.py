@@ -423,6 +423,91 @@ class AssetsTest(EditorCase):
         self.assertEqual(text.count("textures/studio/door"), before + 6)
 
 
+    BESIDE = """
+            size 1600 1000
+            areas x0.5(0,x0.5(8,y0.5(4,5)))
+            finish"""
+
+    def test_drag(self):
+        """Out of the browser it stands on the floor, as one step."""
+        self.use(self.BESIDE + """
+            click Kind > Models
+            finish
+            press Assets > figure
+            move Assets > Search
+            expect group:Carried
+            move Camera > Camera @ 0.5 0.9
+            expect no group:Carried
+            expect label:Add figure
+            move Camera > Camera @ 0.5 0.8
+            release
+            expect Outliner > Entities > func_animate_1
+            expect Inspector > model = figure
+            expect Inspector > Z = 0
+            key ctrl+Z
+            expect no Inspector > model
+            key ctrl+shift+Z
+
+            # taken back, and let go where nothing is
+            press Assets > figure
+            move Camera > Camera @ 0.5 0.8
+            key escape
+            expect label:Taken back
+            move Camera > Camera @ 0.5 0.7
+            release
+            press Assets > figure
+            move Camera > Camera @ 0.5 0.8
+            move Assets > Search
+            release
+            expect no Outliner > Entities > func_animate_2
+            key ctrl+S
+            """)
+        text = (self.project / "studio/maps/studio.map").read_text()
+        self.assertEqual(text.count("func_animate_"), 1)
+
+    def test_place(self):
+        """By the button, by a double click, and a door out of a brush."""
+        self.use(self.BESIDE + """
+            click Kind > Particles
+            finish
+            click Assets > Assets > test_smoke
+            click Assets > Place
+            expect Inspector > model = test_smoke.prt
+            click Kind > Entities
+            finish
+            click Assets > Search
+            type light
+            finish
+            double click Assets > light
+            expect Inspector > classname = light
+
+            key escape
+            click Assets > Search
+            key ctrl+A
+            type studio_door_slow
+            finish
+            double click Assets > studio_door_slow
+            expect label:Select the brushes that are to be a studio_door_slow
+            click Camera > Camera @ 0.5 0.95
+            click Assets > Make it
+            expect Inspector > classname = studio_door_slow
+            """)
+
+    def test_drop_material(self):
+        """On one brush, or on all that are selected."""
+        map_path = self.project / "studio/maps/studio.map"
+        before = map_path.read_text().count("textures/studio/door")
+        self.use(self.BESIDE + """
+            press Assets > textures/studio/door
+            move Camera > Camera @ 0.5 0.95
+            release
+            expect label:Paint with textures/studio/door
+            key ctrl+S
+            """)
+        self.assertEqual(map_path.read_text().count("textures/studio/door"),
+                         before + 6)
+
+
 class SafetyTest(EditorCase):
     """What isn't saved is not lost, and what others have saved neither."""
 

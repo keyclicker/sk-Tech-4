@@ -51,6 +51,13 @@ void idEditor::DescribeToolKeys( idKit &ui ) {
 }
 
 void idEditor::DescribeKeys( idKit &ui ) {
+	if ( carry ) {
+		if ( ui.Shortcut( KIT_KEY_ESCAPE ) && !carry->IsGivenUp() ) {
+			carry->GiveUp();
+			Say( "Taken back" );
+		}
+		return;
+	}
 	if ( tool.IsBusy() ) {
 		DescribeToolKeys( ui );
 		return;

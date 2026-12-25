@@ -50,6 +50,12 @@ public:
 	// How far it is to a wall, or to anything else that is drawn and made of
 	// brushes
 	std::optional<float> Distance( const editorRay_t &ray ) const;
+	// the same, and where it faces
+	struct surface_t {
+		float  distance;
+		idVec3 normal;
+	};
+	std::optional<surface_t> Surface( const editorRay_t &ray ) const;
 
 	// What the user can see at a pixel, the nearest first
 	struct sight_t {

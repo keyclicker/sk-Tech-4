@@ -66,7 +66,9 @@ Units go in and whole pixels come out, at any scale: an edge or a line is sharp
 at 125 % too. What doesn't fit gets smaller, and its text ends in dots.
 
 Lists, trees and grids describe only the rows that can be seen. The gallery has a
-list of 100 000.
+list of 100 000. A tile of a grid can be dragged out of it: the grid says which one
+the mouse has taken along and when it was let go, where that is and what it means is
+up to the program.
 
 ## Keyboard
 
@@ -121,8 +123,8 @@ tab, and one accent, the yellow of a warning sign on dark steel.
 ## Later
 
 - With the editor, when something needs them: text of several lines, expressions
-  in numbers, a color wheel, dragging things from one area to another, icons of
-  tools, rows of buttons that wrap, areas in a window of their own.
+  in numbers, a color wheel, icons of tools, rows of buttons that wrap, areas in a
+  window of their own.
 - Shortcuts as data, that the user can change and a menu shows by itself.
 - The tree for screen readers: AccessKit natively, ARIA in a page.
 

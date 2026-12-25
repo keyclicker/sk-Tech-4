@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <chrono>
 
+#include "../edit/AssetPlacement.h"
 #include "../edit/EditReferences.h"
 #include "EditorAssets.h"
 
@@ -17,7 +18,7 @@ static constexpr std::string_view KINDS[] = { "material", "model", "entityDef",
 // so many have to begin with the same word to be a folder
 constexpr int FEW = 3;
 
-static std::string_view KindOf( previewType_t type ) {
+std::string_view EditorAsset_KindOf( previewType_t type ) {
 	return KINDS[static_cast<size_t>( type )];
 }
 
@@ -84,7 +85,8 @@ void idEditorAssets::Read() {
 	}
 
 	std::map<std::string, int> numIn;
-	for ( std::string &name : EditAssets_Find( decls, KindOf( type ) ) ) {
+	for ( std::string &name :
+		EditAssets_Find( decls, EditorAsset_KindOf( type ) ) ) {
 		asset_t asset = { .name = std::move( name ) };
 		asset.label = Latin1ToUTF8( asset.name );
 		asset.folder = FolderOf( asset.label );
@@ -212,8 +214,8 @@ void idEditorAssets::Look( asset_t &asset ) {
 	if ( asset.state != state_t::UNKNOWN ) {
 		return;
 	}
-	bool isWhole =
-		ingredients->Add( EditAsset_OfKind( KindOf( type ), asset.name ) );
+	bool isWhole = ingredients->Add(
+		EditAsset_OfKind( EditorAsset_KindOf( type ), asset.name ) );
 
 	if ( type == previewType_t::ENTITY && isWhole ) {
 		const editDeclPlace_t *place = decls.Find( DECL_ENTITYDEF, asset.name );
@@ -299,10 +301,12 @@ bool idEditorAssets::Show( const editorAsset_t &asset ) {
 		Read();
 	}
 
-	const editAsset_t wanted = EditAsset_OfKind( KindOf( type ), asset.name );
-	const auto        found =
+	const editAsset_t wanted =
+		EditAsset_OfKind( EditorAsset_KindOf( type ), asset.name );
+	const auto found =
 		std::ranges::find_if( kind.assets, [&]( const asset_t &known ) {
-			return EditAsset_OfKind( KindOf( type ), known.name ) == wanted;
+			return EditAsset_OfKind( EditorAsset_KindOf( type ), known.name )
+				== wanted;
 		} );
 	if ( found == kind.assets.end() ) {
 		Find();
@@ -325,6 +329,63 @@ bool idEditorAssets::Show( const editorAsset_t &asset ) {
 		LookFurther( 1.0 );
 	}
 	return true;
+}
+
+/*
+==============================================================================
+
+    What an asset is like
+
+==============================================================================
+*/
+
+bool idEditorAssets::NeedsBrushes( const editorAsset_t &asset ) const {
+	return asset.type == previewType_t::ENTITY
+		&& EditClass_NeedsBrushes( decls, asset.name );
+}
+
+/*
+================
+idEditorAssets::BoundsOf
+
+A class says how large its thing is in the game. That of a figure begins at its
+feet, wherever the pose has them
+================
+*/
+idBounds idEditorAssets::BoundsOf( const editorAsset_t &asset ) const {
+	const idBounds nothing( vec3_origin );
+
+	if ( asset.type == previewType_t::ENTITY ) {
+		const editDeclPlace_t *place = decls.Find( DECL_ENTITYDEF, asset.name );
+		if ( !place ) {
+			return nothing;
+		}
+		idBounds bounds;
+		int      numRead = 0;
+		for ( const editInheritedKey_t &key : decls.Inherit( *place ).keys ) {
+			for ( int i = 0; i < 2; i++ ) {
+				const char *name = i == 0 ? "editor_mins" : "editor_maxs";
+				if ( EditText_Equal( key.key, name ) ) {
+					numRead += sscanf( key.value.c_str(), "%f %f %f",
+						&bounds[i].x, &bounds[i].y, &bounds[i].z );
+				}
+			}
+		}
+		if ( numRead == 6 ) {
+			return bounds;
+		}
+	}
+
+	const idEditorPictures::picture_t *picture = pictures.Find( asset );
+	return picture && !picture->facts.isBroken
+			&& asset.type != previewType_t::PARTICLE
+		? picture->facts.bounds
+		: nothing;
+}
+
+kitImage_t idEditorAssets::PictureOf( const editorAsset_t &asset ) const {
+	const idEditorPictures::picture_t *picture = pictures.Find( asset );
+	return picture ? picture->image : KIT_NO_IMAGE;
 }
 
 /*
@@ -492,13 +553,17 @@ std::optional<editorAssetEvent_t> idEditorAssets::DescribeGrid( idKit &ui ) {
 		pictures.Want( AssetAt( shown[tile] ) );
 	}
 
+	const auto tell = [&]( editorAssetEvent_t::type_t what ) {
+		return editorAssetEvent_t{ what, AssetAt( shown[event.row] ),
+			event.modifiers };
+	};
 	switch ( event.type ) {
 		case kitListEvent_t::CHOOSE:
 			Kind().chosen = shown[event.row];
-			return { { editorAssetEvent_t::CHOOSE,
-				AssetAt( shown[event.row] ) } };
-		case kitListEvent_t::OPEN:
-			return { { editorAssetEvent_t::USE, AssetAt( shown[event.row] ) } };
+			return tell( editorAssetEvent_t::CHOOSE );
+		case kitListEvent_t::OPEN: return tell( editorAssetEvent_t::USE );
+		case kitListEvent_t::DRAG: return tell( editorAssetEvent_t::DRAG );
+		case kitListEvent_t::DROP: return tell( editorAssetEvent_t::DROP );
 		default: return std::nullopt;
 	}
 }

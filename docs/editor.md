@@ -153,6 +153,23 @@ also makes it that of the next brush, and "Paint" or a double click gives it to
 the selection. "Show in assets" goes the other way: to the material of a brush, the
 model of an entity, or its class.
 
+A picture is dragged into a view, or "Place" puts the asset into the middle of the
+view that was used last:
+
+- `asset.place` makes the entity for it: a `func_static` for the file of a model, a
+  `func_animate` that stands idle for a decl of the type `model`, a `func_emitter`
+  for a particle.
+- In the camera it touches what is behind the mouse, a floor, a wall or a ceiling,
+  and lies on the grid along that. A model on the way is not in the way: only
+  brushes and patches are. In a flat view it is as deep as what was selected last.
+- The level has it already while it is dragged, so what is seen is what it will be.
+  It is one step of undo, and escape takes it back.
+- A door has the shape of its brushes. "Make it" makes one of the selected ones.
+- A material that is dropped on a brush is for that one, or for the whole
+  selection if the brush is in it.
+
+What it shows:
+
 - Entities and particles have no folders, but a word that three or more begin
   with is one: `monster_`.
 - What lacks a file is hidden, and so is an entity without a class in the code of
@@ -208,7 +225,8 @@ a drag in it takes 15 to 19 ms.
 
 The asset browser makes neither flying nor a drag slower: below a camera and a
 view from above, with pictures still to draw, both take what they take with
-another panel there.
+another panel there. A model that comes out of the browser into the largest level
+takes 33 ms from the mouse to the picture, as a brush does.
 
 `sktech4-editor --measure <map>` measures them.
 

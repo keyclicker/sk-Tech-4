@@ -566,6 +566,17 @@ TEST( list, grid ) {
 	test.Do( "key enter" );
 	CHECK_EQ( last.type, kitListEvent_t::OPEN );
 	CHECK_EQ( last.row, 999 );
+
+	// taken along, out of the grid and into it again
+	test.Do( "key home" );
+	test.Do( "press tile 1" );
+	CHECK_EQ( last.type, kitListEvent_t::CHOOSE );
+	test.Do( "move tile 2" );
+	CHECK_EQ( last.type, kitListEvent_t::DRAG );
+	CHECK_EQ( last.row, 1 );
+	test.Do( "release" );
+	CHECK_EQ( last.type, kitListEvent_t::DROP );
+	CHECK_EQ( last.row, 1 );
 }
 
 TEST( list, becomesShorter ) {

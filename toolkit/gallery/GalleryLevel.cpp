@@ -182,7 +182,7 @@ void idGallery::DescribeLevel( idKit &ui ) {
 			}
 			break;
 		}
-		case kitListEvent_t::NONE: break;
+		default: break;
 	}
 
 	if ( const auto menu = KitContextMenu( ui, around, "Entity" ) ) {

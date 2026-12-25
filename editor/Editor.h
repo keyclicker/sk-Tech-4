@@ -8,6 +8,7 @@
 #include "../edit/Operations.h"
 #include "../host/HostEngine.h"
 #include "EditorAssets.h"
+#include "EditorCarry.h"
 #include "EditorInspector.h"
 #include "EditorJobs.h"
 #include "EditorLevel.h"
@@ -183,6 +184,10 @@ private:
 	std::optional<chooser_t> chooser;
 	std::optional<idVec3>    menuPlace; // of the menu in a viewport
 
+	// an asset that the mouse takes from the browser into a view
+	std::unique_ptr<idEditorCarry> carry;
+	bool                           isCarried = false; // the button is held
+
 	// where everything was before the asset browser took some of the room
 	struct behindAssets_t {
 		idKitAreas       areas;
@@ -224,13 +229,19 @@ private:
 	void Delete();
 	void Duplicate();
 	void Nudge( int right, int up, int deep );
+	std::vector<editCall_t> PaintCalls(
+		const idEditorSelection &painted, const std::string &material ) const;
 	void SetMaterial( const std::string &material );
 	void MakeRoom();
-	idVec3 PlaceIn( const idEditorViewport &viewport, kitVec_t pixel ) const;
+	float SnapStep( bool isFree = false ) const;
+	idVec3 PlaceIn(
+		const idEditorViewport &viewport, kitVec_t pixel, float step ) const;
 	void AddEntity( const std::string &className );
 	void MakeEntity( const std::string &className );
 	void GiveToWorld();
 
+	// a step of the history is not finished
+	bool IsChanging() const { return tool.IsBusy() || carry; }
 	bool HasUnsaved();
 	void FollowUnsaved();
 	bool LookAtFiles();
@@ -264,6 +275,14 @@ private:
 	void DescribeAssets( idKit &ui );
 	void ShowInAssets();
 	void UseAsset( const editorAsset_t &asset );
+	idVec3 PlaceOn( const idEditorViewport &viewport, kitVec_t pixel,
+		const editorAsset_t &asset, float step ) const;
+	std::vector<editCall_t> CallsFor( const editorAsset_t &asset,
+		const idEditorViewport &viewport, kitVec_t pixel, float step ) const;
+	void Carry( const idKit &ui, const editorAsset_t &asset, bool isFree );
+	void FinishCarry();
+	bool FollowCarry();
+	void DescribeCarried( idKit &ui );
 	void DescribeChooser( idKit &ui );
 	void DescribeArea( idKit &ui, idKitAreas::area_t area, idKitItem &item );
 	void DescribeViewport( idKit &ui, idKitAreas::area_t area );
