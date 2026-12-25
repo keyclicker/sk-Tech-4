@@ -323,6 +323,26 @@ void Sys_GrabMouseCursor( bool grabIt ) {
 
 /*
 ================
+Sys_GetMousePosition
+================
+*/
+bool Sys_GetMousePosition( float &x, float &y ) {
+	int width, height;
+
+	if ( !sdlWindow || SDL_GetMouseFocus() != sdlWindow
+		|| SDL_GetWindowRelativeMouseMode( sdlWindow )
+		|| !SDL_GetWindowSize( sdlWindow, &width, &height ) ) {
+		return false;
+	}
+
+	SDL_GetMouseState( &x, &y );
+	x /= Max( width, 1 );
+	y /= Max( height, 1 );
+	return true;
+}
+
+/*
+================
 Sys_InitInput
 ================
 */

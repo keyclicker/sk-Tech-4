@@ -329,6 +329,10 @@ void Sys_EndMouseInputEvents();
 // when in windowed mode
 void Sys_GrabMouseCursor( bool grabIt );
 
+// Where the cursor of the system is in the window, from 0 to 1, down to the
+// lower right corner. False if it is somewhere else, or captured
+bool Sys_GetMousePosition( float &x, float &y );
+
 // The caller frees what it gets with Mem_Free, NULL if there is no text
 char *Sys_GetClipboardData();
 void Sys_SetClipboardData( const char *string );
@@ -488,6 +492,7 @@ public:
 
 	virtual sysEvent_t GenerateMouseButtonEvent( int button, bool down ) = 0;
 	virtual sysEvent_t GenerateMouseMoveEvent( int deltax, int deltay ) = 0;
+	virtual bool GetMousePosition( float &x, float &y ) = 0;
 
 	virtual void OpenURL( const char *url, bool quit ) = 0;
 	virtual void StartProcess( const char *exePath, bool quit ) = 0;
