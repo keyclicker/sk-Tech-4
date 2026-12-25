@@ -85,7 +85,7 @@ static editResult_t<idJson> ProjectRun(
 	const std::string map =
 		parms.Has( "map" ) ? parms.GetString( "map" ) : ( *project )->startMap;
 	if ( !map.empty() ) {
-		command->insert( command->end(), { "+map", map } );
+		command->append_range( EditGame_MapArguments( map ) );
 	}
 	command->append_range( parms.GetStrings( "arguments" ) );
 

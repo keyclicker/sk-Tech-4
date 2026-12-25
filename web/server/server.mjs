@@ -12,6 +12,10 @@
 //                                     write it. 409 if it isn't that version
 //                                     any more, "" stands for no file
 //   DELETE                            the same
+//   POST /api/jobs?session=<id>       compile a map. What the compiler prints
+//     { kind, map }                   comes as it does, and its answer at the
+//                                     end. It stops when nobody listens
+//   GET /engine/<path>                the engine's page, to play in
 
 import { createServer } from "node:http";
 import { extname } from "node:path";
@@ -23,6 +27,7 @@ import {
 	ChangedError, SharedFolder, UNSAVED, isContent, isGameData, isSaved,
 	isUnsaved,
 } from "./files.mjs";
+import { Jobs } from "./jobs.mjs";
 import { Session } from "./session.mjs";
 
 const TYPES = {
@@ -101,8 +106,10 @@ export class EditorServer {
 	#look = setInterval( () => this.#lookAtProject(), LOOK_AFTER );
 
 	// data: a folder with the game. project: its path and the name of its
-	// folder with the content. page: the folder with the built page
-	static async start( { data, project, page, address, port, origin } ) {
+	// folder with the content. page and engine: the folders with the built
+	// pages of the editor and of the engine. sk4: the program
+	static async start(
+		{ data, project, page, engine, sk4, address, port, origin } ) {
 		const server = new EditorServer;
 
 		const isOfContent = isContent( project.content );
@@ -115,6 +122,8 @@ export class EditorServer {
 		};
 		server.writable = [ `${ project.content }/maps/`, UNSAVED ];
 		server.page = await SharedFolder.open( page );
+		server.engine = await SharedFolder.open( engine );
+		server.jobs = new Jobs( { sk4, project: project.path, data } );
 
 		await new Promise( ( done, fail ) => {
 			server.#server.once( "error", fail );
@@ -131,6 +140,7 @@ export class EditorServer {
 
 	close() {
 		clearInterval( this.#look );
+		this.jobs.stop();
 		this.#server.closeAllConnections();
 		this.#server.close();
 	}
@@ -157,6 +167,11 @@ export class EditorServer {
 			if ( request.method === "GET" && url.pathname === "/api/events" ) {
 				this.#checkSession( url.searchParams );
 				this.#session.listen( response, PROTECTION );
+				return;
+			}
+			if ( request.method === "POST" && url.pathname === "/api/jobs" ) {
+				this.#checkSession( url.searchParams );
+				await this.#startJob( request, response );
 				return;
 			}
 			const { status = 200, body, headers } =
@@ -208,7 +223,10 @@ export class EditorServer {
 				break;
 			default:
 				if ( request.method === "GET" ) {
-					return this.#sendPage( path || "index.html", request );
+					return first === "engine"
+						? this.#sendPage( this.engine,
+							[ second, ...rest ].join( "/" ), request )
+						: this.#sendPage( this.page, path || "index.html", request );
 				}
 		}
 		throw new HttpError( 404, "there is nothing here" );
@@ -224,9 +242,13 @@ export class EditorServer {
 			throw new HttpError( 400, "a session needs an id" );
 		}
 
+		const isNew = !this.#session.isHeldBy( id );
 		const since = this.#session.take( id, insists === true );
 		if ( since !== null ) {
 			return jsonAnswer( 423, { since } );
+		}
+		if ( isNew ) {
+			this.jobs.stop();
 		}
 
 		const folders = Object.entries( this.folders );
@@ -258,6 +280,21 @@ export class EditorServer {
 		if ( news.changed.length || news.removed.length ) {
 			this.#session.tell( "files", news );
 		}
+	}
+
+	async #startJob( request, response ) {
+		const command = this.jobs.commandOf( await readQuestion( request ) );
+		if ( !command ) {
+			throw new HttpError( 400, "there is no such job" );
+		}
+		if ( this.jobs.isBusy ) {
+			throw new HttpError( 409, "another job is running" );
+		}
+
+		response.writeHead( 200, { ...PROTECTION, "Cache-Control": "no-store",
+			"Content-Type": "text/plain; charset=utf-8" } );
+		response.flushHeaders();
+		this.jobs.run( command, response );
 	}
 
 	/*
@@ -298,9 +335,9 @@ export class EditorServer {
 	}
 
 	// They go compressed, and only if the browser has another version
-	async #sendPage( path, request ) {
-		await this.page.look();		// it may have been built again
-		const entry = this.page.files.get( path );
+	async #sendPage( folder, path, request ) {
+		await folder.look();		// it may have been built again
+		const entry = folder.files.get( path );
 		if ( !entry ) {
 			throw new HttpError( 404, "there is no such page" );
 		}
@@ -316,7 +353,7 @@ export class EditorServer {
 
 		if ( !this.#packed.has( entry.version ) ) {
 			const bytes =
-				await this.page.read( path, entry.version, 0, entry.size )
+				await folder.read( path, entry.version, 0, entry.size )
 					.catch( () => null );
 			if ( !bytes ) {
 				throw new HttpError( 503, "it is being built" );

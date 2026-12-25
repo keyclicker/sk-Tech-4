@@ -308,6 +308,10 @@ class CliTest(Sk4Test):
         error = self.run_game("+quit", map="nix", code=FAILED)["error"]
         self.assertEqual(error["message"], "Can't find map maps/nix.map")
 
+        # a map may be named by its file, as everywhere
+        error = self.run_game("+quit", map="maps/nix.map", code=FAILED)["error"]
+        self.assertEqual(error["message"], "Can't find map maps/nix.map")
+
         # what the game writes is content of the project
         self.run_game("+dmap", "rooms", "+quit", map="")
         self.assertTrue((self.project / "my_project/maps/rooms.proc").exists())

@@ -32,6 +32,19 @@ editResult_t<std::vector<std::string>> EditGame_Command(
 	return command;
 }
 
+std::vector<std::string> EditGame_MapArguments( std::string_view map ) {
+	constexpr std::string_view folder = "maps/";
+	constexpr std::string_view extension = ".map";
+
+	if ( map.starts_with( folder ) ) {
+		map.remove_prefix( folder.size() );
+	}
+	if ( map.ends_with( extension ) ) {
+		map.remove_suffix( extension.size() );
+	}
+	return { "+map", std::string( map ) };
+}
+
 /*
 ================
 EditGame_Run

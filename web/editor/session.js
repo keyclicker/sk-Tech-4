@@ -40,6 +40,29 @@ export class Session {
 		}
 	}
 
+	// One of the jobs of the server, until it is over or the signal ends it.
+	// Tells what is printed, line by line
+	async run( job, signal, onLine ) {
+		const answer = await fetch( `api/jobs?session=${ this.id }`, {
+			method: "POST", body: JSON.stringify( job ), signal } );
+		if ( !answer.ok ) {
+			throw new Error( await answer.text() );
+		}
+
+		let rest = "";
+		const text = answer.body.pipeThrough( new TextDecoderStream );
+		for ( const reader = text.getReader(); ; ) {
+			const { value, done } = await reader.read();
+			if ( done ) {
+				break;
+			}
+			const lines = ( rest + value ).split( "\n" );
+			rest = lines.pop();
+			lines.forEach( onLine );
+		}
+		onLine( rest );
+	}
+
 	/*
 	 * Hear of it from now on:
 	 *

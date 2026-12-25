@@ -2,6 +2,7 @@
 
 target_sources( sktech4-editor PRIVATE
 	EditorPage.cpp
+	EditorPageJobs.cpp
 
 	../../sys/posix/posix_tool.cpp
 	../../sys/web/web_toolkit.cpp

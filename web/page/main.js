@@ -9,7 +9,8 @@ import {
 	storePacks,
 } from "./packs.js";
 import { createLamp } from "./lamp.js";
-import { startEngine } from "./engine.js";
+import { mountPacks, startEngine } from "./engine.js";
+import { Mouse } from "./mouse.js";
 
 const LOG_LINES = 400;
 
@@ -59,7 +60,7 @@ function showReady( note = "It is kept in this browser, ready to start." ) {
 }
 
 function showFailed( title, detail ) {
-	running = null;
+	stop();
 	$( "failed-title" ).textContent = title;
 	$( "failed-detail" ).textContent = detail;
 	$( "failed-log" ).textContent = log.slice( -40 ).join( "\n" );
@@ -203,10 +204,11 @@ $( "play" ).addEventListener( "click", async () => {
 	try {
 		const engine = await startEngine( {
 			canvas,
-			packs,
+			saves: "/save",
+			mountGame: ( FS ) => mountPacks( FS, packs, ( part ) =>
+				showBusy( "Loading the game", part ) ),
 			args: args.split( " " ).filter( Boolean ),
 
-			onProgress: ( part ) => showBusy( "Loading the game", part ),
 			onPrint: print,
 			onExit,
 		} );
@@ -218,11 +220,16 @@ $( "play" ).addEventListener( "click", async () => {
 		running = engine;
 		show( "running" );
 		engine.run();
-		shareMouse();
+		mouse.share( engine );
 	} catch ( error ) {
 		onCrash( error );
 	}
 } );
+
+function stop() {
+	running = null;
+	mouse.share( null );
+}
 
 function onExit( code ) {
 	if ( code ) {
@@ -233,7 +240,7 @@ function onExit( code ) {
 		return;
 	}
 
-	running = null;
+	stop();
 	leaveStage();
 	show( "ended" );
 }
@@ -269,37 +276,12 @@ for ( const button of document.querySelectorAll( "[data-reload]" ) ) {
 	button.addEventListener( "click", () => location.reload() );
 }
 
-// the mouse. The engine asks SDL for it, SDL asks the browser, and Esc takes
-// it back without asking anyone.
+// the mouse
 
-const hasMouse = () => document.pointerLockElement === canvas;
+const mouse = new Mouse( canvas, ( isFree ) =>
+	stage.classList.toggle( "mouse-free", isFree ) );
 
-function shareMouse() {
-	if ( running ) {
-		stage.classList.toggle( "mouse-free",
-			running.isMouseWanted() && !hasMouse() );
-		requestAnimationFrame( shareMouse );
-	}
-}
-
-document.addEventListener( "pointerlockchange", () => {
-	if ( running && !hasMouse() ) {
-		running.loseMouse();
-	}
-} );
-
-async function takeMouse() {
-	// a button that keeps the focus would answer to Enter and space
-	document.activeElement.blur();
-
-	try {
-		await canvas.requestPointerLock();
-	} catch {
-		// right after Esc the browser refuses, the next click will do
-	}
-}
-
-$( "capture" ).addEventListener( "click", takeMouse );
+$( "capture" ).addEventListener( "click", () => mouse.take() );
 
 canvas.addEventListener( "contextmenu", ( event ) => event.preventDefault() );
 
@@ -320,7 +302,7 @@ function leaveStage() {
 }
 
 $( "toggle-fullscreen" ).addEventListener( "click", () => {
-	takeMouse();
+	mouse.take();
 	running.goFullscreen();
 } );
 

@@ -88,6 +88,14 @@ export class ServerFiles {
 		this.#writable = writable;
 	}
 
+	// The same for another program, with the files as they are now
+	forAnother( { folders } ) {
+		const files = new ServerFiles( this.#session,
+			{ blockSize: this.#blockSize, folders, writable: [] } );
+		files.#blocks = this.#blocks;
+		return files;
+	}
+
 	/*
 	 * Blocks
 	 */

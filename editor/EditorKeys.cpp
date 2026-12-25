@@ -99,7 +99,7 @@ void idEditor::DescribeKeys( idKit &ui ) {
 		on( KIT_KEY_PAGE_UP, 0, [&] { Nudge( 0, 0, 1 ); } );
 		on( KIT_KEY_PAGE_DOWN, 0, [&] { Nudge( 0, 0, -1 ); } );
 
-		if ( !jobs.IsRunning() ) {
+		if ( !jobs->IsRunning() ) {
 			const auto start = [&]( int number, uint8_t modifiers,
 								   std::function<void()> function ) {
 				if ( ui.Shortcut(

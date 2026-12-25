@@ -5,11 +5,10 @@ import createEngine from "./sktech4.mjs";
 import { readPack } from "./packs.js";
 
 const DATA = "/data";
-const SAVE = "/save";
 
 // Packs go to the in-memory file system. canOwn makes it keep the very buffer
 // it is given, so half a gigabyte of game stays out of the wasm heap.
-async function mountPacks( FS, packs, onProgress ) {
+export async function mountPacks( FS, packs, onProgress ) {
 	const total = packs.reduce( ( sum, { file } ) => sum + file.size, 0 );
 	let done = 0;
 
@@ -26,16 +25,16 @@ async function mountPacks( FS, packs, onProgress ) {
 
 // Saved games and settings live in IndexedDB, which gets every file that the
 // engine writes as soon as it's closed.
-async function mountSaves( { FS, IDBFS } ) {
-	FS.mkdir( SAVE );
-	FS.mount( IDBFS, { autoPersist: true }, SAVE );
+async function mountSaves( { FS, IDBFS }, folder ) {
+	FS.mkdirTree( folder );
+	FS.mount( IDBFS, { autoPersist: true }, folder );
 
 	await new Promise( ( resolve, reject ) =>
 		FS.syncfs( true, ( error ) => error ? reject( error ) : resolve() ) );
 }
 
-// options: canvas, args, packs, onProgress( 0..1 ), onPrint( line ),
-// onExit( code )
+// options: canvas, args, mountGame( FS ), saves, a folder that the browser
+// keeps, onPrint( line ), onExit( code )
 export async function startEngine( options ) {
 	const engine = await createEngine( {
 		noInitialRun: true,
@@ -49,8 +48,8 @@ export async function startEngine( options ) {
 		requestFullscreen() {},
 	} );
 
-	await mountPacks( engine.FS, options.packs, options.onProgress );
-	await mountSaves( engine );
+	await options.mountGame( engine.FS );
+	await mountSaves( engine, options.saves );
 
 	return {
 		// blocks the page for the second that the engine needs to start,
@@ -60,5 +59,9 @@ export async function startEngine( options ) {
 		isMouseWanted: () => Boolean( engine._Web_IsMouseWanted() ),
 		loseMouse: () => engine._Web_LoseMouse(),
 		goFullscreen: () => engine.requestFullscreen(),
+
+		// before the page goes away
+		keepSaves: () => new Promise( ( done ) =>
+			engine.FS.syncfs( false, done ) ),
 	};
 }

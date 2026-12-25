@@ -831,3 +831,12 @@ server to the page is the sign that it is there, so a tab that is closed or has
 crashed frees the project by itself.
 Passed over: a file as a lock, which stays after a crash; to refuse the second one
 for good, as the first page may be open on another machine.
+
+## 135. A level is played in a frame over the editor
+
+The engine with its own memory, as the page of the engine has it: what a game does,
+or how it crashes, can't touch a level that isn't saved, and closing the frame gives
+all of it back.
+Passed over: the game in the engine that the editor has already, which is what makes
+it draw, and would have to be put back as it was; a tab of its own, which has to
+load every block again.
