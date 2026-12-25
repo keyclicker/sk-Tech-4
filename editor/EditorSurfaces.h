@@ -12,8 +12,8 @@
 
     Surfaces, as an operation on them is told
 
-    The faces that are selected, or all of the brushes and patches of the world
-    that are.
+    The faces that are selected, or all of the brushes and patches that are, by
+    themselves or with their entity.
 
 ==============================================================================
 */

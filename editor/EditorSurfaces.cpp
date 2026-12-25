@@ -86,7 +86,13 @@ editorSurfaces_t EditorSurfaces(
 	std::map<editorPlace_t, std::vector<int>> places;
 	for ( const editorItem_t &item : selection.Items() ) {
 		const int index = map.IndexOf( item.id );
-		if ( index == -1 || item.IsEntity() ) {
+		if ( index == -1 ) {
+			continue;
+		}
+		if ( item.IsEntity() ) {
+			for ( int i = 0; i < map.NumPrimitives( index ); i++ ) {
+				places.try_emplace( { index, i } );
+			}
 			continue;
 		}
 		std::vector<int> &sides = places[{ index, item.primitive }];

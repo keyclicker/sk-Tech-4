@@ -84,12 +84,12 @@ TEST( geometry, only_what_has_changed ) {
 	const editorChanges_t second = geometry.Update( map.get() );
 	CHECK_EQ( second.changed.size(), 1 );
 	CHECK_EQ( second.changed[0], map->IdOf( 0 ) );
-	CHECK( second.shifts.empty() );
+	CHECK( second.renumbered.empty() );
 	CHECK( geometry.Entities()[0].shapes[0] == floor );
 	CHECK( geometry.Entities()[0].shapes[2] != wall );
 }
 
-TEST( geometry, brushes_shift ) {
+TEST( geometry, brushes_get_other_numbers ) {
 	const auto       map = LoadRooms();
 	idEditorGeometry geometry;
 	geometry.Update( map.get() );
@@ -97,10 +97,22 @@ TEST( geometry, brushes_shift ) {
 	CHECK( map->RemovePrimitives( 0, std::array{ 3, 4 } ).has_value() );
 	const editorChanges_t changes = geometry.Update( map.get() );
 
-	CHECK_EQ( changes.shifts.size(), 1 );
-	CHECK_EQ( changes.shifts[0].first, 3 );
-	CHECK_EQ( changes.shifts[0].removed, 2 );
-	CHECK_EQ( changes.shifts[0].added, 0 );
+	CHECK_EQ( changes.renumbered.size(), 1 );
+	const std::vector<int> &numbers = changes.renumbered[0].numbers;
+	CHECK_EQ( numbers[2], 2 );
+	CHECK_EQ( numbers[3], -1 );
+	CHECK_EQ( numbers[4], -1 );
+	CHECK_EQ( numbers[5], 3 );
+
+	// one is changed and one is new, as after a cut
+	editBrush_t brush = *map->Brush( 0, 1 );
+	brush.sides[0].material = "textures/other";
+	CHECK( map->SetBrush( 0, 1, brush ).has_value() );
+	CHECK( map->AddBrush( 0, brush ).has_value() );
+	const editorChanges_t cut = geometry.Update( map.get() );
+	for ( int i = 0; const int number : cut.renumbered[0].numbers ) {
+		CHECK_EQ( number, i++ );
+	}
 }
 
 TEST( geometry, entities_keep_their_id ) {

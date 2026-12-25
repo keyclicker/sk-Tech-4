@@ -16,8 +16,8 @@
     Entities, and brushes and patches of the world. Those of another entity
     are selected with it. Or faces, the sides of any brush and whole patches:
     never together with the others, they are for other tools. It belongs to the
-window and not to the document, so it is neither saved nor undone, but it
-follows what happens there.
+    window and not to the document, so it is neither saved nor undone, but it
+    follows what happens there.
 
 ==============================================================================
 */

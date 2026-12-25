@@ -135,9 +135,11 @@ Nothing is only on a key, and nothing needs a mouse with more than two buttons.
 | middle drag, alt + left drag | orbit the selection (camera), pan |
 | wheel | closer, farther. While flying: speed |
 | G R S | move, rotate, scale at the mouse. Then X Y Z for an axis, digits for a distance, enter or click, escape |
-| 1 2 3 4 5 | tool: move, rotate, size, draw a brush, faces |
+| 1 2 3 4 5 6 7 | tool: move, rotate, size, draw a brush, faces, points, cut |
 | left with the faces tool | in the camera: select a face. Drag it: along its normal |
 | ctrl + left with it | go on with the texture of the selected face on this one |
+| left with the points tool | choose a corner, the middle of an edge or a point of a patch, shift for more. Drag it, or its arrows. A drag beside of them is a box |
+| left drag with the cut tool | a line to cut along: in a flat view, or on a face in the camera |
 | ctrl + C, ctrl + V | copy the look of a face, paste it |
 | ctrl while dragging | the grid the other way: off, or on |
 | [ ] | grid smaller, larger |
@@ -150,7 +152,7 @@ Nothing is only on a key, and nothing needs a mouse with more than two buttons.
 | F1 | this list |
 
 G R S, X Y Z and shift + D are Blender's, the right button and the arrows are
-Radiant's, 1-5 follow neither.
+Radiant's, 1-7 follow neither.
 
 ## The asset browser
 

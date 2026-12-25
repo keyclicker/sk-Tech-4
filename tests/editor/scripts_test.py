@@ -309,6 +309,84 @@ class EditorTest(EditorCase):
                    if line not in self.before.splitlines()]
         self.assertEqual(len(changed), 1, changed)
 
+    def test_points(self):
+        """Move an edge of a new brush, and more than it can take."""
+        self.use("""
+            size 1600 1000
+            click Brush
+            press Top > Top @ 0.6 0.4
+            move Top > Top @ 0.8 0.7
+            release
+            key 6
+            click Top > Top @ 0.8 0.7
+            key right
+            expect label:Move 2 points by 8 0 0
+            key ctrl+Z
+
+            click Top > Top @ 0.8 0.7
+            key G
+            key X
+            key 1
+            key 6
+            key enter
+            expect label:Move 2 points by 16 0 0   [16]
+            key R
+            expect label:Points can be moved, and nothing else
+            key delete
+            expect label:Points can only be moved. Esc lets go of them
+
+            # across the brush, that is no shape for one
+            key G
+            key X
+            key -
+            key 9
+            key 0
+            key 0
+            key enter
+            expect Inspector > a brush of the world
+
+            # the first escape is for the points
+            key escape
+            expect label:1 selected
+            key escape
+            expect no Selected
+            key ctrl+S
+            """)
+        text = (self.project / "studio/maps/studio.map").read_text()
+        self.assertEqual(text.count("// primitive"), self.before.count("// primitive") + 1)
+
+    def test_cut(self):
+        self.use("""
+            size 1600 1000
+            click Brush
+            press Top > Top @ 0.6 0.4
+            move Top > Top @ 0.8 0.7
+            release
+
+            key 7
+            press Top > Top @ 0.7 0.3
+            move Top > Top @ 0.7 0.35
+            release
+            expect label:Cut a brush
+            expect Inspector > 2 brushes of the world
+
+            click Left
+            press Top > Top @ 0.5 0.5
+            move Top > Top @ 0.9 0.5
+            release
+            expect label:Cut 2 brushes
+            expect Inspector > 2 brushes of the world
+
+            press Top > Top @ 0.1 0.1
+            move Top > Top @ 0.1 0.2
+            expect label:The line goes past the brushes
+            release
+            expect Inspector > 2 brushes of the world
+            key ctrl+S
+            """)
+        text = (self.project / "studio/maps/studio.map").read_text()
+        self.assertEqual(text.count("// primitive"), self.before.count("// primitive") + 2)
+
     def test_add_and_delete(self):
         self.use("""
             size 1600 1000

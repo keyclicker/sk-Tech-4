@@ -225,6 +225,7 @@ private:
 	void Save();
 
 	void SelectNew( const idJson &results ); // what they have made
+	void SelectMore( const idJson &results );
 	void FollowSelection();
 	void LookAtSelection();
 
@@ -235,6 +236,7 @@ private:
 	std::vector<editCall_t> PaintCalls(
 		const idEditorSelection &painted, const std::string &material ) const;
 	void SetMaterial( const std::string &material );
+	void MovePoints( const idVec3 &by );
 	void MoveTexture( int right, int up );
 	void SelectFaces( bool wantsFaces );
 	void AlignToFace( const idEditorViewport &viewport, kitVec_t pixel );

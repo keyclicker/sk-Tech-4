@@ -22,6 +22,8 @@ enum class editorTool_t : uint8_t {
 	SCALE,
 	BRUSH, // draws a new one
 	FACE,  // selects sides of brushes, and moves them
+	POINT, // the same for corners, edges and control points
+	CUT,   // in two, along a line
 
 	COUNT
 };

@@ -84,15 +84,10 @@ void idEditorSelection::Follow( const editorChanges_t &changes ) {
 	for ( editorItem_t item : items ) {
 		bool isGone = removed.contains( item.id );
 
-		for ( const editorChanges_t::shift_t &shift : changes.shifts ) {
-			if ( item.IsEntity() || shift.entityId != item.id
-				|| item.primitive < shift.first ) {
-				continue;
-			}
-			if ( item.primitive < shift.first + shift.removed ) {
-				isGone = true;
-			} else {
-				item.primitive += shift.added - shift.removed;
+		for ( const auto &[id, numbers] : changes.renumbered ) {
+			if ( !item.IsEntity() && id == item.id ) {
+				item.primitive = numbers[item.primitive];
+				isGone |= item.primitive == -1;
 			}
 		}
 		if ( !isGone ) {

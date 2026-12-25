@@ -3,8 +3,10 @@
 #pragma once
 
 #include "../edit/EditGesture.h"
+#include "EditorCut.h"
 #include "EditorHandles.h"
 #include "EditorLevel.h"
+#include "EditorPoints.h"
 #include "EditorSurfaces.h"
 
 /*
@@ -63,6 +65,7 @@ public:
 	explicit idEditorTool( idEditSession &session ) : session( session ) {}
 
 	editorTool_t kind = editorTool_t::MOVE;
+	editorKeep_t keep = editorKeep_t::BOTH; // of what is cut
 
 	// where the mouse is, and what is there
 	struct view_t {
@@ -72,6 +75,14 @@ public:
 		const editorGrid_t      &grid;
 		float                    scale; // pixels of a unit of the interface
 	};
+
+	// what the points tool works with, as long as it is in the hand
+	idEditorPoints points;
+	bool HasPoints() const {
+		return kind == editorTool_t::POINT && points.HasChosen();
+	}
+	void Follow(
+		const idEditorLevel &level, const idEditorSelection &selection );
 
 	//
 	// With the button held
@@ -109,8 +120,8 @@ public:
 	std::string Finish();
 	void Cancel();
 
-	// a brush that was drawn, once
-	std::optional<int> TakeDrawn() { return std::exchange( drawn, {} ); }
+	// What came of a brush that was drawn, or of those that were cut. Once
+	std::optional<idJson> TakeMade() { return std::exchange( made, {} ); }
 	// what a new brush is made of
 	std::string material;
 	// Where one begins and ends along the view: like a brush that the user has
@@ -132,7 +143,7 @@ private:
 	std::unique_ptr<idEditGesture> gesture;
 	editorTool_t                   doing = editorTool_t::MOVE;
 	editorSubject_t                subject;
-	editorSurfaces_t               surfaces; // instead, for a face
+	std::vector<editCall_t>        prepared; // instead, for faces and points
 	std::string                    name;     // of what it has a hold of
 	std::optional<idEditorDrag>    drag;
 	editorMotion_t                 motion;
@@ -141,13 +152,14 @@ private:
 	bool                           isByKey = false;
 	std::string                    typed;
 
-	// a new brush, two corners of it
-	bool     isDrawing = false;
-	idVec3   corners[2];
-	int      depthAxis = 2;
-	idBounds lastBrush = idBounds( vec3_origin, idVec3( 64, 64, 64 ) );
-	idVec3   lastMiddle = vec3_origin; // of what the user has looked at
-	std::optional<int> drawn;
+	// a new brush, two corners of it. Or a cut
+	bool        isDrawing = false;
+	idEditorCut cut;
+	idVec3      corners[2];
+	int         depthAxis = 2;
+	idBounds    lastBrush = idBounds( vec3_origin, idVec3( 64, 64, 64 ) );
+	idVec3      lastMiddle = vec3_origin; // of what the user has looked at
+	std::optional<idJson> made;
 
 	bool        isWaiting = false; // for Apply
 	bool        hasDone = false;   // the last try did something
@@ -155,16 +167,25 @@ private:
 
 	// a brush that was drawn can be made larger at once
 	editorTool_t HandleKind() const {
-		return kind == editorTool_t::BRUSH ? editorTool_t::SCALE
-			: kind == editorTool_t::FACE   ? editorTool_t::MOVE
-										   : kind;
+		switch ( kind ) {
+			case editorTool_t::BRUSH: return editorTool_t::SCALE;
+			case editorTool_t::FACE:
+			case editorTool_t::POINT: return editorTool_t::MOVE;
+			default: return kind;
+		}
 	}
 	bool HasHandles( const editorSubject_t &of ) const;
+	void Open( std::string step );
 	void Start( const view_t &view, editorTool_t what, editorGrip_t grip,
 		kitVec_t pixel, const idVec3 &anchor );
 	bool PressFace( const view_t &view, kitVec_t pixel );
 	void StartFace( const view_t &view, const editorItem_t &item,
 		kitVec_t pixel, const std::optional<idVec3> &anchor );
+	bool PressPoints( const view_t &view, kitVec_t pixel );
+	void StartPoints( const view_t &view, editorGrip_t grip, kitVec_t pixel,
+		const idVec3 &anchor );
+	bool StartCut( const view_t &view, kitVec_t pixel );
+	void DrawCut( const view_t &view, kitVec_t pixel, bool isFree );
 	void Want( const editorMotion_t &wanted );
 	editorGrip_t DefaultGrip( const view_t &view ) const;
 	std::vector<editCall_t> Calls() const;
@@ -173,5 +194,7 @@ private:
 	void StartBrush( const view_t &view, kitVec_t pixel );
 	void DrawBrush( const view_t &view, kitVec_t pixel, bool isFree );
 	idBounds BrushBounds() const;
+	void AddPoints( const view_t &view, std::optional<kitVec_t> at,
+		idEditorLines &lines ) const;
 	void Forget();
 };
