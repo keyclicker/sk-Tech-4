@@ -229,6 +229,11 @@ public:
 		const char *paks, char urls[MAX_STRING_CHARS] ) = 0;
 
 	virtual void GetMapLoadingGUI( char gui[MAX_STRING_CHARS] ) = 0;
+
+	// Is it played with the cursor of the system? Then nobody captures the
+	// mouse, and sys->GetMousePosition says where it is. A menu that covers
+	// the game takes the mouse as ever.
+	virtual bool HasCursor() const { return false; }
 };
 
 extern idGame *game;
@@ -388,7 +393,7 @@ extern idGameEdit *gameEdit;
 ==============================================================================
 */
 
-const int GAME_API_VERSION = 9;
+const int GAME_API_VERSION = 10;
 
 // What the engine gives to the game module, when it loads it.
 struct gameImport_t {

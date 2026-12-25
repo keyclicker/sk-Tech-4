@@ -133,6 +133,10 @@ sysEvent_t idSysLocal::GenerateMouseMoveEvent( int deltax, int deltay ) {
 	return { SE_MOUSE, deltax, deltay, 0, nullptr };
 }
 
+bool idSysLocal::GetMousePosition( float &x, float &y ) {
+	return Sys_GetMousePosition( x, y );
+}
+
 /*
 =================
 Sys_TimeStampToStr
