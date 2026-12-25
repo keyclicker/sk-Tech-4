@@ -449,7 +449,7 @@ std::optional<editorItem_t> idEditorInspector::DescribeLinks( idKit &ui ) {
 
 std::optional<editorItem_t> idEditorInspector::Describe( idKit &ui,
 	const idEditorLevel &level, const idEditorSelection &selection,
-	idEditorTexture &texture, const offer_t &offerOf ) {
+	idEditorTexture &texture, idEditorPatch &patch, const offer_t &offerOf ) {
 	if ( levelRevision != level.Revision()
 		|| selectionRevision != selection.Revision() ) {
 		Read( level, selection );
@@ -522,6 +522,7 @@ std::optional<editorItem_t> idEditorInspector::Describe( idKit &ui,
 				KitLabel( ui, material );
 			}
 		}
+		patch.Describe( ui );
 		texture.Describe( ui );
 	}
 	return chosen;

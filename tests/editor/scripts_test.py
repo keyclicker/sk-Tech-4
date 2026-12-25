@@ -387,6 +387,48 @@ class EditorTest(EditorCase):
         text = (self.project / "studio/maps/studio.map").read_text()
         self.assertEqual(text.count("// primitive"), self.before.count("// primitive") + 2)
 
+    def test_patches(self):
+        """Draw a bevel, close it, and give a cylinder more points."""
+        self.use("""
+            size 1600 1000
+            key 4
+            click Shape
+            click Bevel
+            press Top > Top @ 0.6 0.4
+            move Top > Top @ 0.8 0.7
+            release
+            expect Inspector > a patch of the world
+            expect Inspector > Columns = 3
+            click Inspector > Cap
+            click Inspector > Flip
+            expect label:Flip a patch
+
+            click Shape
+            click Cylinder
+            press Front > Front @ 0.5 0.6
+            move Front > Front @ 0.7 0.4
+            release
+            expect Inspector > Columns = 9
+            click Inspector > Columns
+            key ctrl+A
+            type 13
+            key enter
+            expect Inspector > Columns = 13
+            key ctrl+S
+            """)
+        text = (self.project / "studio/maps/studio.map").read_text()
+        self.assertEqual(text.count("patchDef"), self.before.count("patchDef") + 4)
+
+    def test_outliner_moves_flat_views(self):
+        self.use("""
+            size 1600 1000
+            click Outliner > Entities > light
+            click lamp_blue
+            key escape
+            click Top > Top @ 0.5 0.5
+            expect Inspector > lamp_blue
+            """)
+
     def test_add_and_delete(self):
         self.use("""
             size 1600 1000

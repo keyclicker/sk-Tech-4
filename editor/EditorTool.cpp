@@ -462,14 +462,7 @@ std::vector<editCall_t> idEditorTool::Calls() const {
 		return cut.Calls( keep );
 	}
 	if ( isDrawing ) {
-		const idBounds bounds = BrushBounds();
-		return { { "brush.create",
-			idJson::Object( {
-				{ "map", subject.map },
-				{ "material", idJson::FromUTF8( material ) },
-				{ "min", bounds[0] },
-				{ "max", bounds[1] },
-			} ) } };
+		return { BrushCall() };
 	}
 	if ( motion.IsNothing() ) {
 		return {};
@@ -569,7 +562,7 @@ std::string idEditorTool::Finish() {
 			points.Moved( motion.by );
 		}
 		if ( isDrawing && doing == editorTool_t::BRUSH ) {
-			lastBrush = BrushBounds();
+			RememberBrush( BrushBounds() );
 		}
 	}
 	Forget();
@@ -588,7 +581,9 @@ std::string idEditorTool::Text() const {
 	if ( isDrawing ) {
 		const idBounds bounds = BrushBounds();
 		const idVec3   size = bounds[1] - bounds[0];
-		return va( "Brush %g x %g x %g", size.x, size.y, size.z );
+		return va( "%s %g x %g x %g",
+			shape == editorForm_t::BOX ? "Brush" : "Patch", size.x, size.y,
+			size.z );
 	}
 	if ( !drag ) {
 		return {};
@@ -646,7 +641,9 @@ void idEditorTool::WorkAt( const idBounds &bounds, bool isBrush ) {
 		lastMiddle = bounds.GetCenter();
 	}
 	if ( isBrush || IsBusy() ) {
-		lastBrush = isBrush && !IsBusy() ? bounds : lastBrush;
+		if ( !IsBusy() ) {
+			RememberBrush( bounds );
+		}
 		return;
 	}
 	for ( int i = 0; i < 3; i++ ) {
@@ -656,11 +653,61 @@ void idEditorTool::WorkAt( const idBounds &bounds, bool isBrush ) {
 	}
 }
 
+// a patch can be flat, and a brush of no depth is none
+void idEditorTool::RememberBrush( const idBounds &bounds ) {
+	for ( int i = 0; i < 3; i++ ) {
+		const float depth = bounds[1][i] - bounds[0][i];
+		const float old = lastBrush[1][i] - lastBrush[0][i];
+		lastBrush[0][i] = bounds[0][i];
+		lastBrush[1][i] = bounds[0][i] + ( depth > 0.0f ? depth : old );
+	}
+}
+
+/*
+================
+idEditorTool::BrushCall
+
+A shape goes along the view. Its open side is where the user began to draw, and
+a flat one looks at the user
+================
+*/
+editCall_t idEditorTool::BrushCall() const {
+	static constexpr const char *SHAPES[] = { nullptr, "flat", "bevel",
+		"endcap", "cylinder" };
+	static constexpr const char *AXES[] = { "x", "y", "z" };
+
+	const idBounds bounds = BrushBounds();
+	idJson         parms = idJson::Object( {
+        { "map", subject.map },
+        { "material", idJson::FromUTF8( material ) },
+        { "min", bounds[0] },
+        { "max", bounds[1] },
+    } );
+	if ( shape == editorForm_t::BOX ) {
+		return { "brush.create", std::move( parms ) };
+	}
+
+	parms.Set( "shape", SHAPES[static_cast<int>( shape )] );
+	parms.Set( "axis", AXES[depthAxis] );
+	if ( shape == editorForm_t::FLAT ) {
+		parms.Set( "inside", isAlongAxis );
+		return { "patch.create", std::move( parms ) };
+	}
+
+	const idVec3 way = corners[1] - corners[0];
+	const bool   isLeft = way[( depthAxis + 1 ) % 3] < 0.0f;
+	const bool   isDown = way[( depthAxis + 2 ) % 3] < 0.0f;
+	const int    quarters = isDown ? ( isLeft ? 2 : 3 ) : ( isLeft ? 1 : 0 );
+	parms.Set( "turn", quarters * 90 );
+	return { "patch.create", std::move( parms ) };
+}
+
 void idEditorTool::StartBrush( const view_t &view, kitVec_t pixel ) {
 	subject = { .map = view.level.Path() };
 	depthAxis = ViewAxis( view.camera );
 
 	const editorRay_t ray = view.camera.RayAt( pixel );
+	isAlongAxis = ray.direction[depthAxis] > 0.0f;
 	if ( view.camera.IsFlat() ) {
 		corners[0] = ray.start;
 	} else if ( const auto point = PointUnder( view, pixel ) ) {

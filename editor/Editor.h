@@ -122,6 +122,7 @@ private:
 	idEditorOutliner  outliner;
 	idEditorInspector inspector;
 	idEditorTexture   texture;
+	idEditorPatch     patch;
 	idEditorProblems  problems;
 	idEditorJobs      jobs;
 
@@ -228,6 +229,7 @@ private:
 	void SelectMore( const idJson &results );
 	void FollowSelection();
 	void LookAtSelection();
+	void ShowSelection(); // in flat views that don't have it
 
 	void AskForWhole();
 	void Delete();

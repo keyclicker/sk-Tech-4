@@ -108,8 +108,9 @@ Areas of the toolkit, each shows what its user wants there. At the start:
 
 - **Viewport**: camera, top, front or side. Lit with the lights of the level,
   evenly lit, or wireframe.
-- **Outliner**: entities by class, with a search in names and classes. Brushes of
-  the world are not in it: nobody looks for number 2311 in a list.
+- **Outliner**: entities by class, with a search in names and classes. A flat view
+  that doesn't have the one that is chosen goes there. Brushes of the world are
+  not in the list: nobody looks for number 2311.
 - **Inspector**: the keys that the entity has, then those of its class by
   `class.show`, with type and help. An inherited value is grey and says where it
   comes from. Changing one sets it, a button takes it back. With several
@@ -117,6 +118,7 @@ Areas of the toolkit, each shows what its user wants there. At the start:
 - **Texture**, a part of the inspector for faces, brushes and patches. It has the
   scale, turn and place of the image as numbers, those of the face that was
   selected last, and buttons: fit, turn, mirror, copy, paste, align.
+- **Patch**, another part, for patches: columns and rows, flip, cap.
 - **Problems**: `map.check` and what the compiler said. A click goes there.
 - **Assets**: the asset browser, see below.
 - **Keys**: every shortcut. The menus show them, too.
@@ -153,6 +155,10 @@ Nothing is only on a key, and nothing needs a mouse with more than two buttons.
 
 G R S, X Y Z and shift + D are Blender's, the right button and the arrows are
 Radiant's, 1-7 follow neither.
+
+The brush tool draws patches, too: flat, bevel, end cap, cylinder, along the view.
+Where the drag begins is the inside of a bevel and the open end of an end cap, so
+nothing has to be turned afterwards.
 
 ## The asset browser
 

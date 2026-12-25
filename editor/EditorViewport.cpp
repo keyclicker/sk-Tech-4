@@ -47,6 +47,30 @@ static void AddEntity( idEditorLines &lines, const editorLook_t &look ) {
 	}
 }
 
+/*
+================
+AddSpot
+
+A light that shines on a target: a pyramid, its base is where the target is
+================
+*/
+static void AddSpot(
+	idEditorLines &lines, const editorLook_t &look, kitColor_t color ) {
+	const auto corner = [&]( int i ) {
+		const float right = i == 0 || i == 3 ? -1.0f : 1.0f;
+		const float up = i < 2 ? -1.0f : 1.0f;
+		return look.origin
+			+ ( look.lightTarget + look.lightRight * right + look.lightUp * up )
+			* look.axis;
+	};
+	for ( int i = 0; i < 4; i++ ) {
+		lines.Line( look.origin, corner( i ), color );
+		lines.Line( corner( i ), corner( ( i + 1 ) % 4 ), color );
+	}
+	lines.Line(
+		look.origin, look.origin + look.lightTarget * look.axis, color );
+}
+
 static void AddShapes( idEditorLines &lines, const editorEntity_t &entity,
 	kitColor_t color, float width = 1.0f ) {
 	for ( const editorShapePtr_t &shape : entity.shapes ) {
@@ -150,7 +174,9 @@ void idEditorOverlay::UpdateSelection(
 		if ( entity.shapes.empty() ) {
 			lines.Box( look->bounds, look->origin, look->axis, color, WIDTH );
 		}
-		if ( look->isLight && look->lightRadius != vec3_origin ) {
+		if ( look->isLight && look->lightRadius == vec3_origin ) {
+			AddSpot( lines, *look, color.WithAlpha( RADIUS_ALPHA ) );
+		} else if ( look->isLight ) {
 			lines.Box( idBounds( -look->lightRadius, look->lightRadius ),
 				look->origin, look->axis, color.WithAlpha( RADIUS_ALPHA ) );
 		}

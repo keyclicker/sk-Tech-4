@@ -32,6 +32,7 @@ idEditor::idEditor(
 	  session( table, engine, std::move( settings ) ),
 	  inspector( session, StepMaker() ),
 	  texture( session, StepMaker() ),
+	  patch( StepMaker() ),
 	  jobs( session.GetSettings().programs,
 		  session.GetSettings().project / idEditProject::LOCAL_FOLDER ),
 	  tool( session ) {
@@ -167,9 +168,9 @@ void idEditor::DescribeOutliner( idKit &ui ) {
 		return;
 	}
 	Select( choice->items );
-	if ( choice->isAimed ) {
-		soon.emplace_back( [this] { LookAtSelection(); } );
-	}
+	soon.emplace_back( [this, isAimed = choice->isAimed] {
+		isAimed ? LookAtSelection() : ShowSelection();
+	} );
 }
 
 void idEditor::DescribeInspector( idKit &ui ) {
@@ -187,8 +188,8 @@ void idEditor::DescribeInspector( idKit &ui ) {
 							  : EditAsset_InKey( key, kind, chosen->name ) )
 			.transform( Latin1ToUTF8 );
 	};
-	if ( const auto item =
-			 inspector.Describe( ui, *level, selection, texture, offerOf ) ) {
+	if ( const auto item = inspector.Describe(
+			 ui, *level, selection, texture, patch, offerOf ) ) {
 		Select( { *item } );
 	}
 }
@@ -909,6 +910,11 @@ void idEditor::DescribeAddMenu( idKit &ui ) {
 	};
 	if ( KitMenuItem( ui, "Brush", { .shortcut = "4" } ) ) {
 		tool.kind = editorTool_t::BRUSH;
+		tool.shape = editorForm_t::BOX;
+	}
+	if ( KitMenuItem( ui, "Patch" ) ) {
+		tool.kind = editorTool_t::BRUSH;
+		tool.shape = editorForm_t::CYLINDER;
 	}
 	add( "Light", "light" );
 	add( "Player start", "info_player_start" );
@@ -955,6 +961,18 @@ void idEditor::DescribeTools( idKit &ui ) {
 				 { .tip = "Which parts of the brush stay, seen along the line "
 						  "from where you begin it" } ) ) {
 			tool.keep = static_cast<editorKeep_t>( keep );
+		}
+	}
+	if ( tool.kind == editorTool_t::BRUSH ) {
+		static constexpr std::string_view SHAPES[] = { "Box", "Flat", "Bevel",
+			"End cap", "Cylinder" };
+
+		int shape = static_cast<int>( tool.shape );
+		if ( KitDropdown( ui, "Shape", shape, SHAPES,
+				 { .tip = "What is drawn: a brush, or a patch in a box of that "
+						  "size, along the view. Where you begin is inside of "
+						  "a bevel and the open end of an end cap" } ) ) {
+			tool.shape = static_cast<editorForm_t>( shape );
 		}
 	}
 	KitToggle( ui, "Snap", grid.isSnapping,
@@ -1024,6 +1042,7 @@ void idEditor::Describe( idKit &ui ) {
 		level->Follow( selection );
 		FollowSelection();
 		texture.Follow( *level, selection );
+		patch.Follow( *level, selection );
 		tool.Follow( *level, selection );
 		FollowUnsaved();
 	}
